@@ -1,13 +1,18 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
+import MobileMenu from './MobileMenu.vue'
 
 const router = useRouter()
+const route = useRoute()
 const searchOpen = ref(false)
+const menuOpen = ref(false)
 const query = ref('')
 const searchInput = ref<HTMLInputElement | null>(null)
+const primaryNav = ref<HTMLElement | null>(null)
+const indicatorStyle = ref<Record<string, string>>({ opacity: '0' })
 
 const links = [
   { to: '/', label: 'Статьи', icon: 'article' },
@@ -16,6 +21,19 @@ const links = [
   { href: 'https://story.mbradio.ru', label: 'Истории', icon: 'auto_stories' },
   { to: '/about', label: 'О нас', icon: 'info' },
 ]
+
+async function updateIndicator() {
+  await nextTick()
+  const nav = primaryNav.value
+  const active = nav?.querySelector<HTMLElement>('.router-link-active')
+  if (!nav || !active) return
+  const navRect = nav.getBoundingClientRect()
+  const activeRect = active.getBoundingClientRect()
+  indicatorStyle.value = { width: `${activeRect.width}px`, transform: `translateX(${activeRect.left - navRect.left}px)`, opacity: '1' }
+}
+
+onMounted(updateIndicator)
+watch(() => route.fullPath, updateIndicator)
 
 async function openSearch() {
   searchOpen.value = true
@@ -38,14 +56,16 @@ function submitSearch() {
 
 <template>
   <header class="header container" :class="{ 'header--search': searchOpen }">
-    <form v-if="searchOpen" class="header-search" role="search" @submit.prevent="submitSearch">
+    <Transition name="header-swap" mode="out-in">
+    <form v-if="searchOpen" key="search" class="header-search" role="search" @submit.prevent="submitSearch">
       <AppIcon name="search" :size="22" />
       <input ref="searchInput" v-model="query" type="search" placeholder="Поиск по заголовкам" aria-label="Поиск по заголовкам" @keydown.esc="closeSearch" />
       <button type="submit">Найти</button>
       <button type="button" class="header-search__close" aria-label="Закрыть поиск" @click="closeSearch"><AppIcon name="close" /></button>
     </form>
-    <template v-else>
-    <nav class="nav nav--primary" aria-label="Основная навигация">
+    <div v-else key="navigation" class="header-content">
+    <nav ref="primaryNav" class="nav nav--primary" aria-label="Основная навигация">
+      <span class="nav__indicator" :style="indicatorStyle" aria-hidden="true"></span>
       <template v-for="link in links" :key="link.label">
         <a v-if="link.href" :href="link.href"><AppIcon :name="link.icon" :size="16" />{{ link.label }}</a>
         <RouterLink v-else :to="link.to!"><AppIcon :name="link.icon" :size="16" />{{ link.label }}</RouterLink>
@@ -58,6 +78,8 @@ function submitSearch() {
       <button class="circle-link" type="button" aria-label="Открыть поиск" @click="openSearch"><AppIcon name="search" :size="18" /></button>
       <SocialLinks />
     </nav>
-    </template>
+    </div>
+    </Transition>
   </header>
+  <MobileMenu :open="menuOpen" :links="links" @toggle="menuOpen = !menuOpen" @close="menuOpen = false" />
 </template>
