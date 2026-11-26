@@ -11,12 +11,12 @@ const slides = [
 ]
 const current = ref(0)
 function go(index: number) { current.value = (index + slides.length) % slides.length }
-const { dragging, dragOffset, pointerDown, pointerMove, pointerUp } = useSwipe(() => go(current.value - 1), () => go(current.value + 1), 60)
+const { dragging, dragOffset, pointerDown, pointerMove, pointerUp, pointerCancel } = useSwipe(() => go(current.value - 1), () => go(current.value + 1), 60)
 </script>
 
 <template>
   <section class="hero container" aria-label="Главные материалы">
-    <div class="hero__viewport" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerUp" @pointercancel="pointerUp">
+    <div class="hero__viewport" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerUp" @pointercancel="pointerCancel">
       <div class="hero__track" :class="{ dragging }" :style="{ transform: `translateX(calc(-${current * 100}% + ${dragOffset}px))` }">
         <RouterLink v-for="slide in slides" :key="slide.id" :to="`/publication/${slide.id}`" class="hero__slide"><img :src="slide.image" :alt="slide.title" /></RouterLink>
       </div>

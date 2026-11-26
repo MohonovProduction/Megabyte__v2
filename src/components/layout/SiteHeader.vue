@@ -2,6 +2,7 @@
 import { nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import SocialIcon from '@/components/ui/SocialIcon.vue'
 
 const router = useRouter()
 const searchOpen = ref(false)
@@ -9,11 +10,11 @@ const query = ref('')
 const searchInput = ref<HTMLInputElement | null>(null)
 
 const links = [
-  { to: '/', label: 'Статьи' },
-  { to: '/podcasts', label: 'Подкасты' },
-  { to: '/newspapers', label: 'На бумаге' },
-  { href: 'https://story.mbradio.ru', label: 'Истории' },
-  { to: '/about', label: 'О нас' },
+  { to: '/', label: 'Статьи', icon: 'article' },
+  { to: '/podcasts', label: 'Подкасты', icon: 'podcasts' },
+  { to: '/newspapers', label: 'На бумаге', icon: 'newspaper' },
+  { href: 'https://story.mbradio.ru', label: 'Истории', icon: 'auto_stories' },
+  { to: '/about', label: 'О нас', icon: 'info' },
 ]
 
 async function openSearch() {
@@ -46,8 +47,8 @@ function submitSearch() {
     <template v-else>
     <nav class="nav nav--primary" aria-label="Основная навигация">
       <template v-for="link in links" :key="link.label">
-        <a v-if="link.href" :href="link.href">{{ link.label }}</a>
-        <RouterLink v-else :to="link.to!">{{ link.label }}</RouterLink>
+        <a v-if="link.href" :href="link.href"><AppIcon :name="link.icon" :size="16" />{{ link.label }}</a>
+        <RouterLink v-else :to="link.to!"><AppIcon :name="link.icon" :size="16" />{{ link.label }}</RouterLink>
       </template>
     </nav>
     <RouterLink class="brand" to="/" aria-label="Мегабайт Медиа">
@@ -55,9 +56,9 @@ function submitSearch() {
     </RouterLink>
     <nav class="nav nav--actions" aria-label="Социальные сети и поиск">
       <button class="circle-link" type="button" aria-label="Открыть поиск" @click="openSearch"><AppIcon name="search" :size="18" /></button>
-      <a class="circle-link social" href="https://vk.com/mb.news">VK</a>
-      <a class="circle-link social" href="https://www.youtube.com/channel/UCegddXXdbb8UqwLtjkjCTxA">YT</a>
-      <a class="circle-link social" href="https://t.me/megabyte_media">TG</a>
+      <a class="circle-link social social--vk" href="https://vk.com/mb.news" aria-label="Мегабайт во ВКонтакте"><SocialIcon name="vk" /></a>
+      <a class="circle-link social social--youtube" href="https://www.youtube.com/channel/UCegddXXdbb8UqwLtjkjCTxA" aria-label="Мегабайт на YouTube"><SocialIcon name="youtube" /></a>
+      <a class="circle-link social social--telegram" href="https://t.me/megabyte_media" aria-label="Мегабайт в Telegram"><SocialIcon name="telegram" /></a>
     </nav>
     </template>
   </header>

@@ -11,7 +11,7 @@ const nudging = ref(false)
 let observer: IntersectionObserver | undefined
 
 function go(index: number) { current.value = (index + props.slides.length) % props.slides.length }
-const { dragging, dragOffset, pointerDown, pointerMove, pointerUp } = useSwipe(() => go(current.value - 1), () => go(current.value + 1))
+const { dragging, dragOffset, pointerDown, pointerMove, pointerUp, pointerCancel } = useSwipe(() => go(current.value - 1), () => go(current.value + 1))
 
 onMounted(() => {
   observer = new IntersectionObserver(([entry]) => {
@@ -29,7 +29,7 @@ onBeforeUnmount(() => observer?.disconnect())
 <template>
   <section ref="root" class="rail-card publication-carousel">
     <div class="rail-title"><strong>{{ title }}</strong><span>Листайте</span></div>
-    <div class="publication-carousel__viewport" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerUp" @pointercancel="pointerUp">
+    <div class="publication-carousel__viewport" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerUp" @pointercancel="pointerCancel">
       <div class="publication-carousel__track" :class="{ nudging, dragging }" :style="{ transform: `translateX(calc(-${current * 100}% + ${dragOffset}px))` }">
         <img v-for="slide in slides" :key="slide.image + slide.alt" :src="slide.image" :alt="slide.alt" />
       </div>
