@@ -1,4 +1,4 @@
-export type Topic = 'all' | 'study' | 'science' | 'life' | 'leisure'
+export type Topic = 'all' | 'study' | 'science' | 'daily' | 'entertainment'
 
 export interface Publication {
   id: number

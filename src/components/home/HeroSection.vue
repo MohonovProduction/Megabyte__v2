@@ -1,13 +1,8 @@
 <template>
-  <section class="hero container">
-    <p class="eyebrow">Главное</p>
-    <div class="hero__card">
-      <div>
-        <p class="hero__meta">Мегабайт Медиа</p>
-        <h1>Медиа о людях, технологиях и студенческой жизни</h1>
-        <p>Собираем истории Петербурга и объясняем сложное понятным языком.</p>
-      </div>
-      <span class="hero__counter">1 / 1</span>
-    </div>
+  <section class="hero container" aria-label="Главные материалы">
+    <RouterLink to="/publication/5976" class="hero__slide">
+      <img src="https://mbradio.ru/_next/image?url=https%3A%2F%2Fstorage.yandexcloud.net%2Fmegabyte-media%2Fimages%2Fpost%2Fbanners%2F54%25D0%25BA%25D0%25B8%25D0%25BD%25D0%25BE.png&w=1920&q=72" alt="Кино для философа" />
+    </RouterLink>
+    <div class="hero__controls"><strong>Главное</strong><span>1 / 4</span><div class="hero__dots"><i class="active"></i><i></i><i></i><i></i></div><button aria-label="Предыдущий слайд">←</button><button aria-label="Следующий слайд">→</button></div>
   </section>
 </template>
