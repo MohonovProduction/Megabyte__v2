@@ -2,6 +2,9 @@
 import { storeToRefs } from 'pinia'
 import { usePublicationsStore } from '@/stores/publications'
 import type { Topic } from '@/types/content'
+import BaseChip from '@/components/atoms/BaseChip.vue'
+import ArticleCard from '@/components/molecules/ArticleCard.vue'
+import SectionHeading from '@/components/molecules/SectionHeading.vue'
 
 const store = usePublicationsStore()
 const { activeTopic, filteredItems } = storeToRefs(store)
@@ -17,16 +20,13 @@ const topicLabels: Record<Exclude<Topic, 'all'>, string> = {
 
 <template>
   <section class="feed container">
-    <div class="section-heading"><h2>Лента</h2><span>{{ filteredItems.length }}</span></div>
+    <SectionHeading title="Лента" :count="filteredItems.length" />
     <div class="progress"><i></i></div>
     <div class="filters" aria-label="Фильтр по темам">
-        <button v-for="topic in topics" :key="topic.value" :class="{ active: activeTopic === topic.value }" @click="store.setTopic(topic.value)">{{ topic.label }}</button>
+      <BaseChip v-for="topic in topics" :key="topic.value" :active="activeTopic === topic.value" :label="topic.label" @select="store.setTopic(topic.value)" />
     </div>
     <div class="cards">
-      <RouterLink v-for="item in filteredItems" :key="item.id" class="article-card" :to="`/publication/${item.id}`">
-        <div class="article-card__image"><img v-if="item.image" :src="item.image" :alt="item.title" loading="lazy" /><span class="article-card__badge">{{ topicLabels[item.topic] }}</span></div>
-        <div class="article-card__copy"><time>{{ item.date }}</time><h3>{{ item.title }}</h3><p>{{ item.excerpt }}</p></div>
-      </RouterLink>
+      <ArticleCard v-for="item in filteredItems" :key="item.id" :item="item" :topic-label="topicLabels" />
     </div>
   </section>
 </template>

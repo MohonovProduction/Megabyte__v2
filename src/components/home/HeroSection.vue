@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
+import IconButton from '@/components/atoms/IconButton.vue'
+import CarouselDots from '@/components/molecules/CarouselDots.vue'
 import { useSwipe } from '@/composables/useSwipe'
 
 const slides = [
@@ -21,6 +22,6 @@ const { dragging, dragOffset, pointerDown, pointerMove, pointerUp, pointerCancel
         <RouterLink v-for="slide in slides" :key="slide.id" :to="`/publication/${slide.id}`" class="hero__slide"><img :src="slide.image" :alt="slide.title" /></RouterLink>
       </div>
     </div>
-    <div class="hero__controls"><strong>Главное</strong><span>{{ current + 1 }} / {{ slides.length }}</span><div class="hero__dots"><button v-for="(_, index) in slides" :key="index" :class="{ active: current === index }" :aria-label="`Слайд ${index + 1}`" @click="go(index)"></button></div><button aria-label="Предыдущий слайд" @click="go(current - 1)"><AppIcon name="arrow_back" /></button><button aria-label="Следующий слайд" @click="go(current + 1)"><AppIcon name="arrow_forward" /></button></div>
+    <div class="hero__controls"><strong>Главное</strong><span>{{ current + 1 }} / {{ slides.length }}</span><CarouselDots class-name="hero__dots" label="Главные материалы" :count="slides.length" :current="current" @select="go" /><IconButton icon="arrow_back" label="Предыдущий слайд" @click="go(current - 1)" /><IconButton icon="arrow_forward" label="Следующий слайд" @click="go(current + 1)" /></div>
   </section>
 </template>

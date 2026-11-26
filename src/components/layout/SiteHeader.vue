@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import AppIcon from '@/components/ui/AppIcon.vue'
-import SocialIcon from '@/components/ui/SocialIcon.vue'
+import AppIcon from '@/components/atoms/AppIcon.vue'
+import SocialLinks from '@/components/molecules/SocialLinks.vue'
 
 const router = useRouter()
 const searchOpen = ref(false)
@@ -56,9 +56,7 @@ function submitSearch() {
     </RouterLink>
     <nav class="nav nav--actions" aria-label="Социальные сети и поиск">
       <button class="circle-link" type="button" aria-label="Открыть поиск" @click="openSearch"><AppIcon name="search" :size="18" /></button>
-      <a class="circle-link social social--vk" href="https://vk.com/mb.news" aria-label="Мегабайт во ВКонтакте"><SocialIcon name="vk" /></a>
-      <a class="circle-link social social--youtube" href="https://www.youtube.com/channel/UCegddXXdbb8UqwLtjkjCTxA" aria-label="Мегабайт на YouTube"><SocialIcon name="youtube" /></a>
-      <a class="circle-link social social--telegram" href="https://t.me/megabyte_media" aria-label="Мегабайт в Telegram"><SocialIcon name="telegram" /></a>
+      <SocialLinks />
     </nav>
     </template>
   </header>

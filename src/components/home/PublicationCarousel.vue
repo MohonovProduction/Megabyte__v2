@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
+import AppIcon from '@/components/atoms/AppIcon.vue'
+import CarouselDots from '@/components/molecules/CarouselDots.vue'
+import RailHeading from '@/components/molecules/RailHeading.vue'
 import { useSwipe } from '@/composables/useSwipe'
 
 interface Slide { image: string; alt: string }
@@ -28,13 +30,13 @@ onBeforeUnmount(() => observer?.disconnect())
 
 <template>
   <section ref="root" class="rail-card publication-carousel">
-    <div class="rail-title"><strong>{{ title }}</strong><span>Листайте</span></div>
+    <RailHeading :title="title" meta="Листайте" />
     <div class="publication-carousel__viewport" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerUp" @pointercancel="pointerCancel">
       <div class="publication-carousel__track" :class="{ nudging, dragging }" :style="{ transform: `translateX(calc(-${current * 100}% + ${dragOffset}px))` }">
         <img v-for="slide in slides" :key="slide.image + slide.alt" :src="slide.image" :alt="slide.alt" />
       </div>
     </div>
-    <div class="carousel-dots" role="tablist" :aria-label="`${title}: выбор выпуска`"><button v-for="(_, index) in slides" :key="index" :class="{ active: current === index }" :aria-label="`Выпуск ${index + 1}`" @click="go(index)"></button></div>
+    <CarouselDots class-name="carousel-dots" :label="`${title}: выбор выпуска`" :count="slides.length" :current="current" @select="go" />
     <RouterLink class="rail-cta" :to="archiveTo">Все {{ title.toLowerCase() }} <AppIcon name="arrow_forward" /></RouterLink>
   </section>
 </template>

@@ -3,7 +3,8 @@ import { onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { usePlayerStore } from '@/stores/player'
 import type { Podcast } from '@/types/content'
-import AppIcon from '@/components/ui/AppIcon.vue'
+import AppIcon from '@/components/atoms/AppIcon.vue'
+import RailHeading from '@/components/molecules/RailHeading.vue'
 
 const store = usePlayerStore()
 const { listenedIds, playing, current } = storeToRefs(store)
@@ -18,7 +19,7 @@ onMounted(store.hydrate)
 
 <template>
   <section class="rail-card podcast-rail">
-    <div class="rail-title"><strong>Подкасты</strong><span>3 новых</span></div>
+    <RailHeading title="Подкасты" meta="3 новых" />
     <button v-for="podcast in podcasts" :key="podcast.id" class="pod-row" :class="{ listened: listenedIds.includes(podcast.id) }" @click="store.toggle(podcast)">
       <img :src="podcast.image" :alt="podcast.title" /><span>{{ podcast.title }}<small v-if="listenedIds.includes(podcast.id)">Прослушано</small></span><b><AppIcon :name="playing && current?.id === podcast.id ? 'pause' : 'play_arrow'" :size="16" filled /></b>
     </button>
