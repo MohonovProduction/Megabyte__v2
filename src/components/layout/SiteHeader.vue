@@ -1,4 +1,12 @@
 <script setup lang="ts">
+import { nextTick, ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+const searchOpen = ref(false)
+const query = ref('')
+const searchInput = ref<HTMLInputElement | null>(null)
+
 const links = [
   { to: '/', label: 'Статьи' },
   { to: '/podcasts', label: 'Подкасты' },
@@ -6,23 +14,50 @@ const links = [
   { href: 'https://story.mbradio.ru', label: 'Истории' },
   { to: '/about', label: 'О нас' },
 ]
+
+async function openSearch() {
+  searchOpen.value = true
+  await nextTick()
+  searchInput.value?.focus()
+}
+
+function closeSearch() {
+  searchOpen.value = false
+  query.value = ''
+}
+
+function submitSearch() {
+  const q = query.value.trim()
+  if (!q) return
+  router.push({ name: 'search', query: { q } })
+  closeSearch()
+}
 </script>
 
 <template>
-  <header class="header container">
-    <RouterLink class="brand" to="/" aria-label="Мегабайт Медиа">
-      <img src="https://megabyte-media.storage.yandexcloud.net/images/general/mb-logo.svg" alt="Мегабайт Медиа" />
-      <span>Молодёжное медиа<br />из Петербурга</span>
-    </RouterLink>
-    <nav class="nav" aria-label="Основная навигация">
+  <header class="header container" :class="{ 'header--search': searchOpen }">
+    <form v-if="searchOpen" class="header-search" role="search" @submit.prevent="submitSearch">
+      <span aria-hidden="true">⌕</span>
+      <input ref="searchInput" v-model="query" type="search" placeholder="Поиск по заголовкам" aria-label="Поиск по заголовкам" @keydown.esc="closeSearch" />
+      <button type="submit">Найти</button>
+      <button type="button" class="header-search__close" aria-label="Закрыть поиск" @click="closeSearch">×</button>
+    </form>
+    <template v-else>
+    <nav class="nav nav--primary" aria-label="Основная навигация">
       <template v-for="link in links" :key="link.label">
         <a v-if="link.href" :href="link.href">{{ link.label }}</a>
         <RouterLink v-else :to="link.to!">{{ link.label }}</RouterLink>
       </template>
-      <RouterLink class="circle-link" to="/search" aria-label="Поиск">⌕</RouterLink>
+    </nav>
+    <RouterLink class="brand" to="/" aria-label="Мегабайт Медиа">
+      <img src="https://megabyte-media.storage.yandexcloud.net/images/general/mb-logo.svg" alt="Мегабайт Медиа" />
+    </RouterLink>
+    <nav class="nav nav--actions" aria-label="Социальные сети и поиск">
+      <button class="circle-link" type="button" aria-label="Открыть поиск" @click="openSearch">⌕</button>
       <a class="circle-link social" href="https://vk.com/mb.news">VK</a>
       <a class="circle-link social" href="https://www.youtube.com/channel/UCegddXXdbb8UqwLtjkjCTxA">YT</a>
       <a class="circle-link social" href="https://t.me/megabyte_media">TG</a>
     </nav>
+    </template>
   </header>
 </template>
