@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import AppIcon from '@/components/ui/AppIcon.vue'
 
 const router = useRouter()
 const searchOpen = ref(false)
@@ -37,10 +38,10 @@ function submitSearch() {
 <template>
   <header class="header container" :class="{ 'header--search': searchOpen }">
     <form v-if="searchOpen" class="header-search" role="search" @submit.prevent="submitSearch">
-      <span aria-hidden="true">⌕</span>
+      <AppIcon name="search" :size="22" />
       <input ref="searchInput" v-model="query" type="search" placeholder="Поиск по заголовкам" aria-label="Поиск по заголовкам" @keydown.esc="closeSearch" />
       <button type="submit">Найти</button>
-      <button type="button" class="header-search__close" aria-label="Закрыть поиск" @click="closeSearch">×</button>
+      <button type="button" class="header-search__close" aria-label="Закрыть поиск" @click="closeSearch"><AppIcon name="close" /></button>
     </form>
     <template v-else>
     <nav class="nav nav--primary" aria-label="Основная навигация">
@@ -53,7 +54,7 @@ function submitSearch() {
       <img src="https://megabyte-media.storage.yandexcloud.net/images/general/mb-logo.svg" alt="Мегабайт Медиа" />
     </RouterLink>
     <nav class="nav nav--actions" aria-label="Социальные сети и поиск">
-      <button class="circle-link" type="button" aria-label="Открыть поиск" @click="openSearch">⌕</button>
+      <button class="circle-link" type="button" aria-label="Открыть поиск" @click="openSearch"><AppIcon name="search" :size="18" /></button>
       <a class="circle-link social" href="https://vk.com/mb.news">VK</a>
       <a class="circle-link social" href="https://www.youtube.com/channel/UCegddXXdbb8UqwLtjkjCTxA">YT</a>
       <a class="circle-link social" href="https://t.me/megabyte_media">TG</a>

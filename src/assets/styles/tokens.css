@@ -1,0 +1,14 @@
+:root {
+  --font-primary: var(--font-medeo-sans), "Medeo Sans", sans-serif;
+  --color-ink: #101010;
+  --color-background: #fbf8f8;
+  --color-surface: #ffffff;
+  --color-line: #e3ded9;
+  --color-muted: #666360;
+  --color-accent: #ff0045;
+  --color-music: #ffcc00;
+  --radius-card: 22px;
+  --radius-small: 14px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(16 16 16 / 4%), 0 12px 32px -18px rgb(16 16 16 / 22%);
+}
