@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount } from 'vue'
+import { useGridPagination } from '@/composables/useGridPagination'
+import { ref, onBeforeUnmount } from 'vue'
 import { storeToRefs } from 'pinia'
 import { topicLabels, usePublicationsStore } from '@/stores/publications'
 import type { Topic } from '@/types/content'
@@ -18,12 +19,13 @@ const swipe = useSwipe(
   () => { if (!loading.value && page.value < pageCount.value) void store.selectPage(page.value + 1) },
 )
 
-if (!items.value.length && !loading.value) void store.selectPage(page.value)
+const section = ref<HTMLElement>()
+const { sizes, changeSize } = useGridPagination(section, () => '--article-columns', store.selectSize, storeToRefs(store).rows)
 onBeforeUnmount(swipe.cancel)
 </script>
 
 <template>
-  <section class="editorial-section" aria-labelledby="feed-title">
+  <section ref="section" class="editorial-section" aria-labelledby="feed-title">
     <h2 id="feed-title" class="editorial-section__heading">Лента</h2>
     <div class="editorial-filters" role="group" aria-label="Фильтр по темам">
       <BaseChip v-for="(label, topic) in topics" :key="topic" :label="label" :active="topic === activeTopic" @select="store.setTopic(topic as Topic)" />
@@ -42,6 +44,6 @@ onBeforeUnmount(swipe.cancel)
       <ArticleCard v-for="item in items" :key="item.id" :item="item" />
     </EditorialList>
     <ContentStatus :loading="loading" :error="error" :empty="!items.length" list-id="feed-list" @load="store.retry" />
-    <ContentPagination v-if="total || loading" :pending="!total" :page="page" :pages="pageCount" :size="total ? size : requestedSize" label="Лента" list-id="feed-list" @page-change="store.selectPage" @size-change="store.selectSize" />
+    <ContentPagination v-if="total || loading" :pending="!total" :page="page" :pages="pageCount" :size="total ? size : requestedSize" label="Лента" list-id="feed-list" @page-change="store.selectPage" :sizes="sizes" @size-change="changeSize" />
   </section>
 </template>

@@ -1,21 +1,23 @@
 <script setup lang="ts">
-import { ref, toRef, watch } from 'vue'
-import { fetchAuthor } from '@/api/articles'
+import {ref, toRef, watch} from 'vue'
+import {fetchAuthor} from '@/api/articles'
 import AuthorPublications from '@/components/author/AuthorPublications.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
-import { useRouteResource } from '@/composables/useRouteResource'
+import {useRouteResource} from '@/composables/useRouteResource'
 
 const props = defineProps<{ id: string }>()
-const { data: author, status, load } = useRouteResource(toRef(props, 'id'), fetchAuthor)
+const {data: author, status, load} = useRouteResource(toRef(props, 'id'), fetchAuthor)
 const avatarFailed = ref(false)
-watch(author, () => { avatarFailed.value = false })
+watch(author, () => {
+  avatarFailed.value = false
+})
 </script>
 
 <template>
   <div class="reader-page">
     <template v-if="author">
       <header class="reader-heading author-heading">
-        <img v-if="author.avatar && !avatarFailed" :src="author.avatar" alt="" class="author-heading__avatar" @error="avatarFailed = true" />
+        <img v-if="author.avatar && !avatarFailed" :src="author.avatar" alt="" class="author-heading__avatar" @error="avatarFailed = true"/>
         <div>
           <h1>{{ author.name }}</h1>
           <p v-if="author.role" class="editorial-meta">{{ author.role }}</p>
@@ -27,12 +29,12 @@ watch(author, () => { avatarFailed.value = false })
           </ul>
         </div>
       </header>
-      <AuthorPublications :key="id" :id="id" />
+      <AuthorPublications :key="id" :id="id"/>
     </template>
     <div v-else-if="status === 'missing'" class="reader-heading">
       <h1>Профиль не найден</h1>
       <RouterLink class="reader-link" :to="{ name: 'home' }">На главную</RouterLink>
     </div>
-    <ContentStatus v-else :loading="status === 'loading'" :error="status === 'error'" :empty="false" @load="load" />
+    <ContentStatus v-else :loading="status === 'loading'" :error="status === 'error'" :empty="false" @load="load"/>
   </div>
 </template>

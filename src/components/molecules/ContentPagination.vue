@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
-import { defaultPageSizes, type PageSize } from '@/composables/useNumberedContent'
+import { type PageSize } from '@/composables/useNumberedContent'
 
-const props = withDefaults(defineProps<{ page: number; pages: number; size: PageSize; listId: string; label: string; sizes?: readonly PageSize[]; pending?: boolean }>(), { sizes: () => defaultPageSizes })
+const props = defineProps<{ page: number; pages: number; size: PageSize; listId: string; label: string; sizes: readonly PageSize[]; pending?: boolean }>()
 defineEmits<{ pageChange: [page: number]; sizeChange: [size: PageSize] }>()
 
 const entries = computed(() => {

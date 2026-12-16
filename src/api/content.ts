@@ -24,4 +24,4 @@ export async function fetchPage<T>(path: string, offset: number, limit: number, 
 export const fetchFeatured = () => fetchPage<Preview>('/api/catalog/banners/', 0, 4)
 export const fetchPapers = (type: 'newspaper' | 'newton', offset: number, limit: number, signal?: AbortSignal) =>
   fetchPage<Paper>(`/api/papers/${type}/`, offset, limit, signal)
-export const fetchPodcastSeries = (offset: number) => fetchPage<PodcastSeries>('/api/podcasts/', offset, 4)
+export const fetchPodcastSeries = (offset: number, limit: number) => fetchPage<PodcastSeries>('/api/podcasts/', offset, limit)

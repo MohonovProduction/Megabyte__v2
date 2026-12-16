@@ -3,6 +3,7 @@ import {bindPrepositions} from '@/utils/editorialContent'
 import {ref, toRef, watch} from 'vue'
 import {fetchArticle, recordArticleView} from '@/api/articles'
 import AppIcon from '@/components/atoms/AppIcon.vue'
+import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import ArticleBody from '@/components/article/ArticleBody.vue'
 import ArticleRecommendations from '@/components/article/ArticleRecommendations.vue'
 import ArticleByline from '@/components/molecules/ArticleByline.vue'
@@ -35,7 +36,7 @@ watch(article, (value) => {
     <template v-if="article">
       <article :key="id" class="reader-article">
         <header class="reader-hero" :class="{ 'reader-hero--covered': article.cover && !coverFailed }">
-          <img v-if="article.cover && !coverFailed" class="reader-cover" :src="article.cover" alt="" fetchpriority="high" decoding="async" @error="coverFailed = true"/>
+          <DecodedImage v-if="article.cover && !coverFailed" class="reader-cover" :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
           <div class="reader-heading">
             <h1>{{ bindPrepositions(article.title) }}</h1>
             <p v-if="article.minutes" class="reader-reading-time editorial-meta">

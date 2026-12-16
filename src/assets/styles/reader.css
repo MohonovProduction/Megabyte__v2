@@ -129,6 +129,13 @@ body:has(.reader-page)::after { content: none; }
   border-radius: var(--radius-small);
 }
 
+.reader-figure__media:has(> .decoded-image--loading) {
+  min-height: var(--space-16);
+  border-radius: var(--radius-small);
+}
+
+.reader-hero:has(> .decoded-image--loading) { background-color: var(--color-muted); }
+
 .reader-prose figcaption { color: var(--color-muted); font: var(--type-meta); }
 .reader-quote { padding-inline-start: var(--space-5); border-inline-start: var(--focus-width) solid var(--color-accent); }
 .reader-gallery__frame {

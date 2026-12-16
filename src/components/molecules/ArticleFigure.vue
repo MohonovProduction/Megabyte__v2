@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import EditorialInline from '@/components/atoms/EditorialInline.vue'
-import type { ArticleImage } from '@/types/article'
+import DecodedImage from '@/components/atoms/DecodedImage.vue'
+import type {ArticleImage} from '@/types/article'
 
 defineProps<{ image: ArticleImage }>()
 </script>
 
 <template>
   <figure class="reader-figure">
-    <img :src="image.url" :alt="image.alt" loading="lazy" decoding="async" />
-    <EditorialInline v-if="image.caption" tag="figcaption" :text="image.caption" />
+    <div class="reader-figure__media">
+      <DecodedImage :src="image.url" :alt="image.alt" loading="lazy"/>
+    </div>
+    <EditorialInline v-if="image.caption" tag="figcaption" :text="image.caption"/>
   </figure>
 </template>

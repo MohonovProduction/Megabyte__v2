@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { useGridColumns } from '@/composables/useGridColumns'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { fetchPodcastSeries } from '@/api/content'
 import { fetchEpisodes } from '@/api/mocks/home'
@@ -14,14 +15,16 @@ const player = usePlayerStore()
 const audio = ref<HTMLAudioElement>()
 const { currentId, status } = storeToRefs(player)
 const episodes = usePagedContent(fetchEpisodes, (item) => item.id)
-const series = usePagedContent(fetchPodcastSeries, (item) => item.id)
+const section = ref<HTMLElement>()
+const seriesColumns = useGridColumns(section, () => '--archive-columns')
+const series = usePagedContent((offset) => fetchPodcastSeries(offset, seriesColumns.value), (item) => item.id)
 void episodes.loadMore()
-void series.loadMore()
+onMounted(() => { void series.loadMore() })
 onBeforeUnmount(() => { if (audio.value) player.stop(audio.value) })
 </script>
 
 <template>
-  <section class="editorial-section" aria-labelledby="podcasts-title">
+  <section ref="section" class="editorial-section" aria-labelledby="podcasts-title">
     <audio ref="audio" preload="none" @ended="player.ended" @error="player.playbackError" />
     <h2 id="podcasts-title" class="editorial-section__heading">Подкасты</h2>
     <div class="editorial-subsection">
@@ -33,7 +36,7 @@ onBeforeUnmount(() => { if (audio.value) player.stop(audio.value) })
     </div>
     <div class="editorial-subsection">
       <h3 class="editorial-subsection__heading">Серии</h3>
-      <EditorialList id="series-list" grid-class="" :loading="series.loading.value" :placeholders="series.loading.value ? 4 : 0">
+      <EditorialList id="series-list" grid-class="" :loading="series.loading.value" :placeholders="series.loading.value ? seriesColumns : 0">
         <ArchiveCard v-for="item in series.items.value" :key="item.id" :title="item.title" :cover="item.cover" :to="{ name: 'podcast', params: { id: item.id } }" />
       </EditorialList>
       <ContentStatus :loading="series.loading.value" :error="series.error.value" :empty="!series.items.value.length" :more="series.nextOffset.value !== null" list-id="series-list" @load="series.loadMore" />
