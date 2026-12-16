@@ -1,15 +1,48 @@
 <script setup lang="ts">
-import {nextTick, ref} from 'vue'
-import {useRouter} from 'vue-router'
+import {nextTick, onMounted, onUnmounted, ref, watch} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import MobileMenu from './MobileMenu.vue'
 
 const router = useRouter()
+const route = useRoute()
+const header = ref<HTMLElement | null>(null)
+const hiddenOnScroll = ref(false)
 const searchOpen = ref(false)
 const menuOpen = ref(false)
 const query = ref('')
 const searchInput = ref<HTMLInputElement | null>(null)
+const scrollThreshold = 12
+let scrollAnchor = 0
+
+function updateHeaderVisibility() {
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+  const position = Math.max(0, Math.min(window.scrollY, maxScroll))
+
+  if (position <= (header.value?.offsetHeight ?? 0) || searchOpen.value || menuOpen.value || header.value?.contains(document.activeElement)) {
+    hiddenOnScroll.value = false
+    scrollAnchor = position
+    return
+  }
+
+  if (hiddenOnScroll.value && position > scrollAnchor) scrollAnchor = position
+  if (!hiddenOnScroll.value && position < scrollAnchor) scrollAnchor = position
+  if (Math.abs(position - scrollAnchor) < scrollThreshold) return
+
+  hiddenOnScroll.value = position > scrollAnchor
+  scrollAnchor = position
+}
+
+onMounted(() => {
+  scrollAnchor = window.scrollY
+  window.addEventListener('scroll', updateHeaderVisibility, {passive: true})
+})
+onUnmounted(() => window.removeEventListener('scroll', updateHeaderVisibility))
+watch(() => route.fullPath, () => {
+  hiddenOnScroll.value = false
+  scrollAnchor = window.scrollY
+})
 
 const links = [
   {to: '/', label: 'Статьи', icon: 'article'},
@@ -39,7 +72,8 @@ function submitSearch() {
 </script>
 
 <template>
-  <header class="header container" :class="{ 'header--search': searchOpen }">
+  <header ref="header" class="header container"
+    :class="{ 'header--search': searchOpen, 'header--scroll-hidden': hiddenOnScroll && !searchOpen && !menuOpen }">
     <Transition name="header-swap" mode="out-in">
       <form v-if="searchOpen" key="search" class="header-search" role="search" @submit.prevent="submitSearch">
         <AppIcon name="search" :size="22"/>

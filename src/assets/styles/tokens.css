@@ -78,6 +78,9 @@
   --type-reader-heading: 700 26px / 30px var(--font-primary);
   --reader-measure: 65ch;
   --reader-cover-width: 960px;
+  --reader-cover-min-height: clamp(18rem, 55vw, 32rem);
+  --reader-cover-scrim: linear-gradient(180deg, transparent, rgb(0 0 0 / 88%));
+  --reader-gallery-height: min(70svh, 36rem);
   --reader-min-height: 60vh;
   --author-avatar-size: 112px;
   --author-content-min: 240px;
@@ -97,5 +100,6 @@
   --motion-list-offset: var(--space-2);
   --paper-cover-frame: 3 / 4;
   --skeleton-line: 1em;
+  --skeleton-duration: 1500ms;
   --skeleton-secondary-line: 1.5em;
 }

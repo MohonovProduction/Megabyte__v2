@@ -295,7 +295,25 @@ body:has(.editorial-home)::after { content: none; }
 
 .editorial-skeleton__cover,
 .editorial-skeleton__line,
-.editorial-skeleton__action { background: var(--color-cover-placeholder); }
+.editorial-skeleton__action,
+.editorial-shimmer {
+  background: var(--color-cover-placeholder) linear-gradient(
+    105deg,
+    transparent 35%,
+    var(--color-surface) 50%,
+    transparent 65%
+  ) 100% 0 / 240% 100% no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.editorial-skeleton__cover, .editorial-skeleton__line, .editorial-skeleton__action, .editorial-shimmer) {
+    animation: editorial-shimmer var(--skeleton-duration) linear infinite;
+  }
+}
+
+@keyframes editorial-shimmer {
+  to { background-position: 0 0; }
+}
 
 .editorial-skeleton__cover {
   aspect-ratio: var(--cover-landscape);
