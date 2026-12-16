@@ -5,10 +5,15 @@ import SocialLinks from '@/components/molecules/SocialLinks.vue'
 <template>
   <footer class="footer">
     <div class="container footer__inner">
-      <span>© Мегабайт Медиа, 18+</span>
+      <div class="footer__about">
+        <p>Мегабайт — это студенческое СМИ на базе Университета ИТМО. Наша цель — помочь провести студенческие годы познавательно, активно и полезно</p>
+        <span>© Мегабайт Медиа, 18+</span>
+      </div>
       <div class="footer__links">
         <RouterLink to="/about">Контакты</RouterLink>
-        <SocialLinks variant="footer" />
+        <nav class="footer__social-links" aria-label="Социальные сети «Мегабайта»">
+          <SocialLinks variant="footer" />
+        </nav>
       </div>
     </div>
   </footer>

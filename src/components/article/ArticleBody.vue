@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import EditorialInline from '@/components/atoms/EditorialInline.vue'
+import ArticleFigure from '@/components/molecules/ArticleFigure.vue'
+import ArticleGallery from '@/components/molecules/ArticleGallery.vue'
+import type { ArticleBlock } from '@/types/article'
+
+defineProps<{ blocks: ArticleBlock[] }>()
+
+function alignment(value?: string) {
+  return value === 'center' || value === 'right' ? value : undefined
+}
+</script>
+
+<template>
+  <div class="reader-prose">
+    <template v-for="(block, index) in blocks" :key="index">
+      <EditorialInline v-if="block.kind === 'paragraph'" tag="p" :text="block.text" :data-align="alignment(block.alignment)" />
+      <EditorialInline v-else-if="block.kind === 'heading'" :tag="`h${block.level}`" :text="block.text" />
+      <ArticleFigure v-else-if="block.kind === 'image'" :image="block.image" />
+      <figure v-else-if="block.kind === 'quote'" class="reader-quote" :data-align="alignment(block.alignment)">
+        <EditorialInline tag="blockquote" :text="block.text" />
+        <EditorialInline v-if="block.caption" tag="figcaption" :text="block.caption" />
+      </figure>
+      <ArticleGallery v-else :images="block.images" />
+    </template>
+  </div>
+</template>

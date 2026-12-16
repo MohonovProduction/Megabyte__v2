@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import { ref, toRef, watch } from 'vue'
+import { fetchAuthor } from '@/api/articles'
+import AuthorPublications from '@/components/author/AuthorPublications.vue'
+import ContentStatus from '@/components/molecules/ContentStatus.vue'
+import { useRouteResource } from '@/composables/useRouteResource'
+
+const props = defineProps<{ id: string }>()
+const { data: author, status, load } = useRouteResource(toRef(props, 'id'), fetchAuthor)
+const avatarFailed = ref(false)
+watch(author, () => { avatarFailed.value = false })
+</script>
+
+<template>
+  <div class="reader-page">
+    <template v-if="author">
+      <header class="reader-heading author-heading">
+        <img v-if="author.avatar && !avatarFailed" :src="author.avatar" alt="" class="author-heading__avatar" @error="avatarFailed = true" />
+        <div>
+          <h1>{{ author.name }}</h1>
+          <p v-if="author.role" class="editorial-meta">{{ author.role }}</p>
+          <p v-if="author.description" class="author-heading__bio">{{ author.description }}</p>
+          <ul v-if="author.socials.length" class="author-heading__socials">
+            <li v-for="social in author.socials" :key="social.href">
+              <a class="reader-link" :href="social.href">{{ social.label }}</a>
+            </li>
+          </ul>
+        </div>
+      </header>
+      <AuthorPublications :key="id" :id="id" />
+    </template>
+    <div v-else-if="status === 'missing'" class="reader-heading">
+      <h1>Профиль не найден</h1>
+      <RouterLink class="reader-link" :to="{ name: 'home' }">На главную</RouterLink>
+    </div>
+    <ContentStatus v-else :loading="status === 'loading'" :error="status === 'error'" :empty="false" @load="load" />
+  </div>
+</template>

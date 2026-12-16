@@ -1,34 +1,72 @@
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import type { Podcast } from '@/types/content'
+import type { Episode } from '@/types/content'
 
 export const usePlayerStore = defineStore('player', () => {
-  const current = ref<Podcast | null>(null)
-  const playing = ref(false)
-  const listenedIds = ref<number[]>([])
+  const currentId = ref<number | null>(null)
+  const status = ref<'idle' | 'loading' | 'playing' | 'error'>('idle')
+  let request = 0
 
-  function hydrate() {
+  function clearSource(media: HTMLAudioElement) {
+    media.pause()
+    media.removeAttribute('src')
+    media.load()
+  }
+
+  function stop(media: HTMLAudioElement) {
+    request++
+    clearSource(media)
+    currentId.value = null
+    status.value = 'idle'
+  }
+
+  async function toggle(episode: Episode, media: HTMLAudioElement) {
+    if (episode.id === currentId.value && (status.value === 'playing' || status.value === 'loading')) {
+      request++
+      if (status.value === 'loading') {
+        clearSource(media)
+        currentId.value = null
+      } else {
+        media.pause()
+      }
+      status.value = 'idle'
+      return
+    }
+
+    if (episode.id !== currentId.value || status.value === 'error') {
+      media.pause()
+      media.src = episode.source
+      currentId.value = episode.id
+    }
+
+    const attempt = ++request
+    status.value = 'loading'
+
+    const timeout = setTimeout(() => {
+      if (attempt === request && status.value === 'loading') {
+        request++
+        clearSource(media)
+        status.value = 'error'
+      }
+    }, 15_000)
+
     try {
-      listenedIds.value = JSON.parse(localStorage.getItem('mb-listened-podcasts') || '[]')
+      await media.play()
+      if (attempt === request) status.value = 'playing'
     } catch {
-      listenedIds.value = []
+      if (attempt === request) status.value = 'error'
+    } finally {
+      clearTimeout(timeout)
     }
   }
 
-  function markListened(id: number) {
-    if (!listenedIds.value.includes(id)) listenedIds.value.push(id)
-    localStorage.setItem('mb-listened-podcasts', JSON.stringify(listenedIds.value))
+  function ended() {
+    if (status.value === 'playing') status.value = 'idle'
   }
 
-  function toggle(podcast?: Podcast) {
-    if (podcast) {
-      current.value = podcast
-      markListened(podcast.id)
-    }
-    playing.value = !playing.value
+  function playbackError() {
+    if (status.value === 'playing') status.value = 'error'
   }
 
-  const listenedCount = computed(() => listenedIds.value.length)
-
-  return { current, playing, listenedIds, listenedCount, hydrate, markListened, toggle }
+  return { currentId, status, toggle, stop, ended, playbackError }
 })

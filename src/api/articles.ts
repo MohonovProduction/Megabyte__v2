@@ -1,0 +1,123 @@
+import { apiClient } from './client'
+import { fetchPage } from './content'
+import type { Article, ArticleBlock, ArticleImage, ArticlePreview, Author, Contributor } from '@/types/article'
+import { formatEditorialDate, webUrl } from '@/utils/editorialContent'
+
+function record(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {}
+}
+
+function string(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function array(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : []
+}
+
+function image(value: unknown): ArticleImage | undefined {
+  const data = record(value)
+  const url = webUrl(record(data.file).url ?? data.url)
+  if (url) return { url, caption: string(data.caption), alt: string(data.alt) }
+}
+
+function articleBlock(value: unknown): ArticleBlock | undefined {
+  const entry = record(value)
+  const data = record(entry.data)
+  const text = string(data.text)
+  const tune = record(entry.tunes).blockAlignment
+  const alignment = string(record(tune).alignment ?? tune ?? data.alignment)
+
+  switch (entry.type) {
+    case 'paragraph':
+      return { kind: 'paragraph', text, alignment }
+    case 'Header':
+    case 'header': {
+      const level = Number(data.level)
+      return { kind: 'heading', text, level: Number.isInteger(level) ? Math.min(6, Math.max(2, level)) : 2 }
+    }
+    case 'Image':
+    case 'image': {
+      const figure = image(data)
+      if (figure) return { kind: 'image', image: figure }
+      return
+    }
+    case 'Quote':
+    case 'quote':
+      return { kind: 'quote', text, caption: string(data.caption), alignment }
+    case 'carousel': {
+      const images = array(entry.data).map(image).filter((frame): frame is ArticleImage => Boolean(frame))
+      if (images.length) return { kind: 'gallery', images }
+    }
+  }
+}
+
+function contributor(value: unknown): Contributor {
+  const data = record(value)
+  return { id: Number(data.id), name: string(data.name), role: string(data.role) }
+}
+
+function preview(value: unknown): ArticlePreview {
+  const data = record(value)
+  const topic = data.topic
+  return {
+    id: Number(data.id),
+    title: string(data.title),
+    cover: webUrl(data.cover),
+    excerpt: string(data.description),
+    date: formatEditorialDate(string(data.published_date)),
+    topic: topic === 'study' || topic === 'science' || topic === 'daily' || topic === 'entertainment' ? topic : undefined,
+  }
+}
+
+export async function fetchArticle(id: string, signal?: AbortSignal): Promise<Article> {
+  const { data } = await apiClient.get<Record<string, unknown>>(`/api/catalog/articles/${id}`, { signal })
+  const rawBlocks = record(data.body).blocks
+  const blocks = Array.isArray(rawBlocks) && Number(data.generation) === 2 ? rawBlocks : null
+  const normalized = blocks?.map(articleBlock).filter((block): block is ArticleBlock => Boolean(block))
+  const minutes = Number(data.reading_time)
+  return {
+    id: Number(data.id),
+    title: string(data.title),
+    cover: webUrl(data.cover),
+    publishedAt: string(data.published_date) || undefined,
+    minutes: Number.isInteger(minutes) && minutes > 0 ? minutes : undefined,
+    blocks: normalized?.length || blocks?.length === 0 ? normalized ?? [] : null,
+    hasUnknownBlocks: Boolean(normalized && normalized.length !== blocks?.length),
+    authors: array(data.authors).map(contributor).filter((person) => person.name),
+  }
+}
+
+export async function fetchRecommendations(id: string, signal?: AbortSignal) {
+  const { data } = await apiClient.get<unknown[]>(`/api/catalog/articles/${id}/recommended/`, { signal })
+  return data.map(preview).filter((item) => item.title && Number.isSafeInteger(item.id) && item.id > 0)
+}
+
+export async function fetchAuthor(id: string, signal?: AbortSignal): Promise<Author> {
+  const { data } = await apiClient.get<Record<string, unknown>>(`/api/authors/${id}`, { signal })
+  return {
+    ...contributor(data),
+    avatar: webUrl(data.avatar),
+    description: string(data.description) || undefined,
+    socials: array(data.socials).flatMap((value) => {
+      const social = record(value)
+      const href = webUrl(social.link)
+      const label = string(social.label) || string(social.type)
+      return href && label ? [{ href, label }] : []
+    }),
+  }
+}
+
+export async function fetchAuthorArticles(id: string, offset: number, limit: number, signal?: AbortSignal) {
+  const page = await fetchPage<unknown>(`/api/authors/${id}/articles/`, offset, limit, signal)
+  return {
+    ...page,
+    items: page.items.map(preview).filter((item) => item.title && Number.isSafeInteger(item.id) && item.id > 0),
+  }
+}
+
+export function recordArticleView(id: string) {
+  return apiClient.post(`/api/catalog/articles/viewed/${id}`)
+}

@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import { fetchPapers } from '@/api/content'
+import ArchiveSection from '@/components/home/ArchiveSection.vue'
+import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
+
+const props = defineProps<{ id: string; title: string; type: 'newspaper' | 'newton' }>()
+const fetchPage = (offset: number, limit: number, signal?: AbortSignal) => fetchPapers(props.type, offset, limit, signal)
+</script>
+
+<template>
+  <ArchiveSection :id="id" :title="title" :fetch-page="fetchPage" :item-key="(item) => item.id" :fit-rows="type === 'newton'" paper>
+    <template #default="{ item }">
+      <ArchiveCard :title="item.title" :cover="item.cover" :to="{ name: 'newspaper', params: { id: item.id } }" paper />
+    </template>
+  </ArchiveSection>
+</template>

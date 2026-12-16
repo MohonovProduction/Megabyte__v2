@@ -15,3 +15,30 @@ export interface Podcast {
   subtitle: string
   audioUrl?: string
 }
+
+export interface Preview {
+  id: number
+  title: string
+  cover?: string
+}
+
+export interface Paper extends Preview {
+  date: string
+}
+
+export interface PodcastSeries extends Preview {
+  description: string
+  episodes_count: number | string
+}
+
+export interface Episode extends Preview {
+  series: string
+  date: string
+  source: string
+}
+
+export interface Story {
+  href: string
+  image?: string
+  title: string
+}

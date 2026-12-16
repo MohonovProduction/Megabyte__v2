@@ -4,6 +4,8 @@ export function useSwipe(onPrevious: () => void, onNext: () => void, threshold =
   const dragging = ref(false)
   const dragOffset = ref(0)
   let startX = 0
+  let startY = 0
+  let blockClick = false
   let pointerId: number | null = null
   let captureTarget: HTMLElement | null = null
 
@@ -23,13 +25,15 @@ export function useSwipe(onPrevious: () => void, onNext: () => void, threshold =
   }
 
   function pointerDown(event: PointerEvent) {
-    if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
     reset()
+    blockClick = false
     pointerId = event.pointerId
     startX = event.clientX
+    startY = event.clientY
     dragging.value = true
     captureTarget = event.currentTarget as HTMLElement
-    captureTarget.setPointerCapture?.(event.pointerId)
+
     window.addEventListener('pointerup', pointerUp)
     window.addEventListener('pointercancel', pointerCancel)
     window.addEventListener('blur', cancel)
@@ -41,21 +45,40 @@ export function useSwipe(onPrevious: () => void, onNext: () => void, threshold =
       reset()
       return
     }
-    dragOffset.value = event.clientX - startX
+    const delta = event.clientX - startX
+    if (Math.abs(delta) <= Math.abs(event.clientY - startY)) return
+    dragOffset.value = delta
+    if (Math.abs(delta) >= threshold && !captureTarget?.hasPointerCapture(event.pointerId)) {
+      captureTarget?.setPointerCapture(event.pointerId)
+    }
   }
 
   function pointerUp(event: PointerEvent) {
     if (!dragging.value || event.pointerId !== pointerId) return
-    if (dragOffset.value > threshold) onPrevious()
-    else if (dragOffset.value < -threshold) onNext()
+    const deltaX = event.clientX - startX
+    const deltaY = event.clientY - startY
+    const isSwipe = Math.abs(deltaX) >= threshold && Math.abs(deltaX) > Math.abs(deltaY)
+    blockClick = isSwipe || Math.abs(dragOffset.value) >= threshold
     reset()
+
+    if (isSwipe) {
+      if (deltaX > 0) onPrevious()
+      else onNext()
+    }
   }
 
   function pointerCancel(event: PointerEvent) {
     if (event.pointerId === pointerId) reset()
   }
 
+  function suppressClick(event: MouseEvent) {
+    if (!blockClick || event.detail === 0) return
+    blockClick = false
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
   function cancel() { reset() }
 
-  return { dragging, dragOffset, pointerDown, pointerMove, pointerUp, pointerCancel, cancel }
+  return { dragging, dragOffset, pointerDown, pointerMove, pointerUp, pointerCancel, suppressClick, cancel }
 }

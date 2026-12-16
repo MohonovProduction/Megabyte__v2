@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { toRef } from 'vue'
+import { fetchRecommendations } from '@/api/articles'
+import ArticleCard from '@/components/molecules/ArticleCard.vue'
+import ContentStatus from '@/components/molecules/ContentStatus.vue'
+import { useRouteResource } from '@/composables/useRouteResource'
+
+const props = defineProps<{ id: string }>()
+const { data, status, load } = useRouteResource(toRef(props, 'id'), fetchRecommendations)
+</script>
+
+<template>
+  <section v-if="status !== 'missing' && (status !== 'ready' || data?.length)" class="editorial-section" aria-labelledby="related-title">
+    <h2 id="related-title" class="reader-section-heading">Ещё почитать по теме</h2>
+    <div v-if="data?.length" class="editorial-grid editorial-grid--articles">
+      <ArticleCard v-for="item in data" :key="item.id" :item="item" />
+    </div>
+    <ContentStatus :loading="status === 'loading'" :error="status === 'error'" :empty="false" @load="load" />
+  </section>
+</template>
