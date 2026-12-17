@@ -32,8 +32,16 @@ body:has(.editorial-home)::after { content: none; }
 
 .editorial-section {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--section-content-gap);
   min-width: 0;
+}
+
+.editorial-home .editorial-section > .editorial-section__heading {
+  margin-block: 0 calc(var(--heading-gap) - var(--section-content-gap));
+}
+.editorial-section > .switches { margin-top: 0; }
+.editorial-section > .content-pagination {
+  margin-top: calc(var(--pagination-spacing) - var(--section-content-gap));
 }
 
 .editorial-section__heading,

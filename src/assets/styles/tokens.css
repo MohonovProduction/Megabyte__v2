@@ -28,7 +28,11 @@
   --container-max: 1280px;
   --page-gutter: var(--space-4);
   --column-gap: var(--space-4);
-  --section-gap: var(--space-10);
+  --section-gap: var(--space-12);
+  --heading-gap: var(--space-4);
+  --section-content-gap: var(--space-4);
+  --pagination-spacing: var(--space-6);
+  --podcast-columns: 2;
   --page-columns: 4;
   --archive-columns: 2;
   --article-columns: 1;
@@ -59,6 +63,10 @@
     --archive-columns: 4;
     --article-columns: 3;
     --section-gap: var(--space-16);
+    --heading-gap: var(--space-6);
+    --section-content-gap: var(--space-5);
+    --pagination-spacing: var(--space-8);
+    --podcast-columns: 4;
   }
 }
 
@@ -67,6 +75,7 @@
     --page-gutter: var(--space-12);
     --column-gap: var(--space-6);
     --page-columns: 12;
+    --podcast-columns: 6;
     --type-display: 700 56px / 58px var(--font-primary);
     --type-section: 700 64px / 72px var(--font-primary);
     --type-card: 600 24px / 28px var(--font-primary);

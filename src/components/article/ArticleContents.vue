@@ -4,6 +4,20 @@ const sections = ref<{id:string; title:string}[]>([])
 const active = ref('')
 const dialog = ref<HTMLDialogElement>()
 const expanded = ref(false)
+let pointerInside = false
+function pointerEnter() {
+  pointerInside = true
+  expanded.value = true
+}
+function pointerLeave(event: MouseEvent) {
+  pointerInside = false
+  expanded.value = expanded.value && (event.currentTarget as HTMLElement).matches(':focus-within')
+}
+function leaveFocus(event: FocusEvent) {
+  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null) && !pointerInside) {
+    expanded.value = false
+  }
+}
 let headings: HTMLElement[] = []
 function update() {
   const current = headings.filter(el => el.getBoundingClientRect().top <= window.innerHeight * .3).pop()
@@ -31,9 +45,9 @@ function open() {
 <template>
   <template v-if="sections.length">
     <nav class="toc" aria-label="Оглавление" :class="{expanded}"
-      @mouseenter="expanded = true" @mouseleave="expanded = ($event.currentTarget as HTMLElement).matches(':focus-within')"
-      @focusin="expanded = true" @focusout="expanded = false"
-      @keydown.esc="expanded = false">
+      @mouseenter="pointerEnter" @mouseleave="pointerLeave"
+      @focusin="expanded = true" @focusout="leaveFocus"
+      @keydown.esc.stop="expanded = false">
       <a v-for="s in sections" :key="s.id" :href="'#'+s.id" :aria-label="s.title"
         :aria-current="active === s.id ? 'location' : undefined" @click.prevent="jump(s.id)">
         <span>{{ s.title }}</span><i/>
