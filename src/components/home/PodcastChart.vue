@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
-import { usePodcastChartStore } from '@/stores/podcastChart'
-import { usePlayerStore } from '@/stores/player'
-import type { Episode } from '@/types/content'
+import {computed, onMounted} from 'vue'
+import {usePodcastChartStore} from '@/stores/podcastChart'
+import {usePlayerStore} from '@/stores/player'
+import type {Episode} from '@/types/content'
 import EditorialCover from '@/components/atoms/EditorialCover.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 
-const props = withDefaults(defineProps<{ id: string; limit?: number }>(), { limit: 5 })
+const props = withDefaults(defineProps<{ id: string; limit?: number }>(), {limit: 5})
 const chart = usePodcastChartStore()
 const player = usePlayerStore()
 const items = computed(() => chart.chart?.items.slice(0, props.limit) ?? [])
@@ -22,15 +22,20 @@ const loading = computed(() => controlsActive.value && player.status === 'loadin
 function isCurrent(episode: Episode) {
   return player.track?.id === episode.id && player.track.source === episode.source
 }
+
 function move(step: number) {
   const episode = items.value[selectedIndex.value + step]
   if (episode) void player.toggle(episode)
 }
+
 function clock(value: number) {
   const seconds = Math.floor(value)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
-onMounted(() => { void chart.load() })
+
+onMounted(() => {
+  void chart.load()
+})
 </script>
 
 <template>
@@ -41,11 +46,12 @@ onMounted(() => { void chart.load() })
         <div class="podcast-chart__copy">
           <p class="editorial-meta">{{ selected.series }}</p>
           <h3>{{ selected.title }}</h3>
-          <p v-if="controlsActive && player.status === 'error'" class="editorial-meta" role="status">Аудио недоступно. Попробуй ещё раз.</p>
+          <p v-if="controlsActive && player.status === 'error'" class="editorial-meta" role="status">Аудио недоступно.
+            Попробуй ещё раз.</p>
           <div v-if="controlsActive && player.duration" class="podcast-chart__timeline">
             <span>{{ clock(player.position) }}</span>
             <input type="range" min="0" :max="player.duration" step="1" :value="player.position" aria-label="Позиция воспроизведения"
-              :aria-valuetext="clock(player.position)" @input="player.seek(Number(($event.target as HTMLInputElement).value))"/>
+                   :aria-valuetext="clock(player.position)" @input="player.seek(Number(($event.target as HTMLInputElement).value))"/>
             <span>{{ clock(player.duration) }}</span>
           </div>
           <div class="podcast-chart__controls">
@@ -65,7 +71,7 @@ onMounted(() => { void chart.load() })
       <ol class="podcast-chart__list">
         <li v-for="episode in items" :key="episode.id">
           <button type="button" class="podcast-chart__row" :aria-current="episode.id === selected.id ? 'true' : undefined"
-            :aria-label="`${isCurrent(episode) && player.status === 'playing' ? 'Пауза' : 'Слушать'}: ${episode.title}`" @click="player.toggle(episode)">
+                  :aria-label="`${isCurrent(episode) && player.status === 'playing' ? 'Пауза' : 'Слушать'}: ${episode.title}`" @click="player.toggle(episode)">
             <EditorialCover :src="episode.cover"/>
             <span class="podcast-chart__title">{{ episode.title }}</span>
             <span class="editorial-meta podcast-chart__series">{{ episode.series }}</span>
@@ -93,7 +99,9 @@ onMounted(() => { void chart.load() })
     <p v-else-if="!chart.error" class="editorial-meta" role="status">Выпусков пока нет.</p>
     <div v-if="chart.error || chart.chart?.incomplete" class="editorial-status">
       <p role="status">{{ chart.error ? 'Не удалось загрузить выпуски.' : 'Часть серий сейчас недоступна.' }}</p>
-      <button class="editorial-button" type="button" :disabled="chart.loading" @click="chart.load(true)">Повторить запрос</button>
+      <button class="editorial-button" type="button" :disabled="chart.loading" @click="chart.load(true)">Повторить
+        запрос
+      </button>
     </div>
   </section>
 </template>
