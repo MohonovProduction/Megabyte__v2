@@ -56,7 +56,11 @@ function articleBlock(value: unknown): ArticleBlock | undefined {
 
 function contributor(value: unknown): Contributor {
   const data = record(value)
-  return { id: Number(data.id), name: string(data.name), role: string(data.role) }
+  const rawName = string(data.name)
+  const parts = rawName.split(/\s+/)
+  // Both article credits and profiles currently use "Фамилия Имя".
+  const name = parts.length === 2 ? parts.reverse().join(' ') : rawName
+  return { id: Number(data.id), name, role: string(data.role) }
 }
 
 function preview(value: unknown): ArticlePreview {
@@ -86,6 +90,7 @@ export async function fetchArticle(id: string, signal?: AbortSignal): Promise<Ar
     minutes: Number.isInteger(minutes) && minutes > 0 ? minutes : undefined,
     blocks: normalized?.length || blocks?.length === 0 ? normalized ?? [] : null,
     hasUnknownBlocks: Boolean(normalized && normalized.length !== blocks?.length),
+    tags: [...new Set(array(data.tag).map(string).filter(Boolean))],
     authors: array(data.authors).map(contributor).filter((person) => person.name),
   }
 }

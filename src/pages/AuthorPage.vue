@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {ref, toRef, watch} from 'vue'
 import {fetchAuthor} from '@/api/articles'
+import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 import AuthorPublications from '@/components/author/AuthorPublications.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import {useRouteResource} from '@/composables/useRouteResource'
@@ -14,7 +15,7 @@ watch(author, () => {
 </script>
 
 <template>
-  <div class="reader-page">
+  <div class="reader-page" :aria-busy="status === 'loading'">
     <template v-if="author">
       <header class="reader-heading author-heading">
         <img v-if="author.avatar && !avatarFailed" :src="author.avatar" alt="" class="author-heading__avatar" @error="avatarFailed = true"/>
@@ -35,6 +36,7 @@ watch(author, () => {
       <h1>Профиль не найден</h1>
       <RouterLink class="reader-link" :to="{ name: 'home' }">На главную</RouterLink>
     </div>
-    <ContentStatus v-else :loading="status === 'loading'" :error="status === 'error'" :empty="false" @load="load"/>
+    <EditorialSkeleton v-else-if="status === 'loading'" variant="compact"/>
+    <ContentStatus v-else :loading="false" :error="status === 'error'" :empty="false" @load="load"/>
   </div>
 </template>

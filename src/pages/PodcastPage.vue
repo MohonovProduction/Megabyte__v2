@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { toRef } from 'vue'
+import { useRouteResource } from '@/composables/useRouteResource'
+import { fetchSeries } from '@/api/content'
+import { usePlayerStore } from '@/stores/player'
+import EditorialCover from '@/components/atoms/EditorialCover.vue'
+import EpisodeCard from '@/components/molecules/EpisodeCard.vue'
+import ContentStatus from '@/components/molecules/ContentStatus.vue'
+import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
+
+const props = defineProps<{ id: string }>()
+const { data, status, load } = useRouteResource(toRef(props, 'id'), fetchSeries)
+const player = usePlayerStore()
+</script>
+<template>
+  <div class="editorial-home" :aria-busy="status === 'loading'">
+    <RouterLink class="reader-link" to="/podcasts">Все подкасты</RouterLink>
+    <template v-if="data">
+      <header class="series-heading">
+        <EditorialCover :src="data.cover" eager/>
+        <div><h1>{{ data.title }}</h1><p>{{ data.description }}</p></div>
+      </header>
+      <section class="reader-prose">
+        <h2>Выпуски</h2>
+        <p v-if="!data.episodes.length">Выпусков пока нет.</p>
+        <EpisodeCard v-for="episode in data.episodes" :key="episode.id" :episode="episode" detail
+          :status="player.track?.source === episode.source ? player.status : 'idle'" @toggle="player.toggle(episode)"/>
+      </section>
+    </template>
+    <template v-else-if="status === 'loading'">
+      <EditorialSkeleton variant="compact"/>
+      <EditorialSkeleton v-for="i in 3" :key="i" variant="episode"/>
+    </template>
+    <h1 v-else-if="status === 'missing'">Серия не найдена</h1>
+    <ContentStatus v-else :loading="false" error :empty="false" @load="load"/>
+  </div>
+</template>

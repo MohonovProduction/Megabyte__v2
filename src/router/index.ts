@@ -20,26 +20,24 @@ const router = createRouter({
         {
             path: '/podcasts',
             name: 'podcasts',
-            component: () => import('@/pages/SectionPage.vue'),
-            props: {section: 'Подкасты'}
+            component: () => import('@/pages/PodcastsPage.vue')
         },
         {
             path: '/podcasts/:id',
             name: 'podcast',
-            component: () => import('@/pages/SectionPage.vue'),
-            props: {section: 'Подкаст'}
+            component: () => import('@/pages/PodcastPage.vue'),
+            props: true
         },
         {
             path: '/newspapers',
             name: 'newspapers',
-            component: () => import('@/pages/SectionPage.vue'),
-            props: {section: 'На бумаге'}
+            component: () => import('@/pages/NewspapersPage.vue')
         },
         {
             path: '/newspapers/:id',
             name: 'newspaper',
-            component: () => import('@/pages/SectionPage.vue'),
-            props: {section: 'Выпуск'}
+            component: () => import('@/pages/NewspaperPage.vue'),
+            props: true
         },
         {path: '/about', name: 'about', component: () => import('@/pages/SectionPage.vue'), props: {section: 'О нас'}},
         {

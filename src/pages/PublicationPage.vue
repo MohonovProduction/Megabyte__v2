@@ -4,6 +4,7 @@ import {ref, toRef, watch} from 'vue'
 import {fetchArticle, recordArticleView} from '@/api/articles'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
+import ArticleContents from '@/components/article/ArticleContents.vue'
 import ArticleBody from '@/components/article/ArticleBody.vue'
 import ArticleRecommendations from '@/components/article/ArticleRecommendations.vue'
 import ArticleByline from '@/components/molecules/ArticleByline.vue'
@@ -35,6 +36,9 @@ watch(article, (value) => {
   <div class="reader-page" :aria-busy="status === 'loading'">
     <template v-if="article">
       <article :key="id" class="reader-article">
+        <div v-if="article.tags.length" class="tag-row">
+          <span v-for="tag in article.tags" :key="tag">{{ tag }}</span>
+        </div>
         <header class="reader-hero" :class="{ 'reader-hero--covered': article.cover && !coverFailed }">
           <DecodedImage v-if="article.cover && !coverFailed" class="reader-cover" :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
           <div class="reader-heading">
@@ -45,12 +49,13 @@ watch(article, (value) => {
             </p>
           </div>
         </header>
+        <ArticleByline :authors="article.authors" :published-at="article.publishedAt"/>
+        <ArticleContents v-if="article.blocks"/>
         <ArticleBody v-if="article.blocks" :blocks="article.blocks"/>
         <div v-if="article.blocks === null || article.hasUnknownBlocks" class="reader-prose">
           <p v-if="article.blocks === null">Этот формат статьи доступен на действующем сайте.</p>
           <a :href="`https://mbradio.ru/publication/${id}`">Читать оригинал статьи</a>
         </div>
-        <ArticleByline :authors="article.authors" :published-at="article.publishedAt"/>
       </article>
       <ArticleRecommendations :key="id" :id="id"/>
     </template>

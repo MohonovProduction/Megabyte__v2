@@ -6,7 +6,7 @@ import SocialLinks from '@/components/molecules/SocialLinks.vue'
   <footer class="footer">
     <div class="container footer__inner">
       <div class="footer__about">
-        <p>Мегабайт — это студенческое СМИ на базе Университета ИТМО. Наша цель — помочь провести студенческие годы познавательно, активно и полезно</p>
+        <p>Мегабайт — это молодёжное СМИ на базе Университета ИТМО. Наша цель — помочь провести студенческие годы познавательно, активно и полезно</p>
         <span>© Мегабайт Медиа, 18+</span>
       </div>
       <div class="footer__links">

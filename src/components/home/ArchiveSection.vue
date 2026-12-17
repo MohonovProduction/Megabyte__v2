@@ -1,11 +1,11 @@
 <script setup lang="ts" generic="T">
-import { useGridPagination } from '@/composables/useGridPagination'
-import { onScopeDispose, ref } from 'vue'
-import type { ContentPage } from '@/api/content'
+import {useGridPagination} from '@/composables/useGridPagination'
+import {onScopeDispose, ref} from 'vue'
+import type {ContentPage} from '@/api/content'
 import ContentPagination from '@/components/molecules/ContentPagination.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import EditorialList from '@/components/molecules/EditorialList.vue'
-import { useNumberedContent } from '@/composables/useNumberedContent'
+import {useNumberedContent} from '@/composables/useNumberedContent'
 
 const props = defineProps<{
   id: string
@@ -13,35 +13,42 @@ const props = defineProps<{
   fetchPage: (offset: number, limit: number, signal?: AbortSignal) => Promise<ContentPage<T>>
   itemKey: (item: T) => string | number
   paper?: boolean
+  catalog?: boolean
 }>()
 const section = ref<HTMLElement>()
 let controller: AbortController | undefined
 
 
-const { items, page, size, total, pageCount, loading, error, requestedSize, selectPage, selectSize, retry } =
-  useNumberedContent((offset, limit) => {
-    controller?.abort()
-    controller = new AbortController()
-    return props.fetchPage(offset, limit, controller.signal)
-  })
+const {items, page, size, total, pageCount, loading, error, requestedSize, selectPage, selectSize, retry} =
+    useNumberedContent((offset, limit) => {
+      controller?.abort()
+      controller = new AbortController()
+      return props.fetchPage(offset, limit, controller.signal)
+    })
 
-const { sizes, changeSize } = useGridPagination(section, () => props.paper ? '--archive-columns' : '--article-columns', selectSize)
+const {
+  sizes,
+  changeSize
+} = useGridPagination(section, () => (props.paper || props.catalog) ? '--archive-columns' : '--article-columns', selectSize)
 onScopeDispose(() => controller?.abort())
 </script>
 
 <template>
   <section ref="section" class="editorial-section" :aria-labelledby="`${id}-title`">
-    <h2 :id="`${id}-title`" class="editorial-section__heading">{{ title }}</h2>
+    <component :is="catalog ? 'h1' : 'h2'" :id="`${id}-title`" class="editorial-section__heading">{{
+        title
+      }}
+    </component>
     <EditorialList
-      :id="`${id}-list`"
-      :grid-class="paper ? 'editorial-grid--paper' : 'editorial-grid--articles'"
-      :variant="paper ? 'paper' : undefined"
-      :loading="loading"
-      :placeholders="loading && !items.length ? requestedSize : 0"
+        :id="`${id}-list`"
+        :grid-class="catalog ? 'series-grid' : paper ? 'editorial-grid--paper' : 'editorial-grid--articles'"
+        :variant="paper ? 'paper' : undefined"
+        :loading="loading"
+        :placeholders="loading && !items.length ? requestedSize : 0"
     >
-      <slot v-for="item in items" :key="itemKey(item)" :item="item" />
+      <slot v-for="item in items" :key="itemKey(item)" :item="item"/>
     </EditorialList>
-    <ContentStatus :loading="loading" :error="error" :empty="!items.length" :list-id="`${id}-list`" @load="retry" />
-    <ContentPagination v-if="total || loading" :pending="!total" :page="page" :pages="pageCount" :size="total ? size : requestedSize" :sizes="sizes" :label="title" :list-id="`${id}-list`" @page-change="selectPage" @size-change="changeSize" />
+    <ContentStatus :loading="loading" :error="error" :empty="!items.length" :list-id="`${id}-list`" @load="retry"/>
+    <ContentPagination v-if="total || loading" :pending="!total" :page="page" :pages="pageCount" :size="total ? size : requestedSize" :sizes="sizes" :label="title" :list-id="`${id}-list`" @page-change="selectPage" @size-change="changeSize"/>
   </section>
 </template>

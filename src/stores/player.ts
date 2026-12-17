@@ -5,6 +5,10 @@ import type { Episode } from '@/types/content'
 export const usePlayerStore = defineStore('player', () => {
   const currentId = ref<number | null>(null)
   const status = ref<'idle' | 'loading' | 'playing' | 'error'>('idle')
+  const track = ref<Episode>()
+  const media = new Audio()
+  media.addEventListener('ended', ended)
+  media.addEventListener('error', playbackError)
   let request = 0
 
   function clearSource(media: HTMLAudioElement) {
@@ -13,14 +17,17 @@ export const usePlayerStore = defineStore('player', () => {
     media.load()
   }
 
-  function stop(media: HTMLAudioElement) {
+  function stop() {
+    track.value = undefined
     request++
     clearSource(media)
     currentId.value = null
     status.value = 'idle'
   }
 
-  async function toggle(episode: Episode, media: HTMLAudioElement) {
+  async function toggle(episode: Episode) {
+    if (track.value?.source !== episode.source) currentId.value = null
+    track.value = episode
     if (episode.id === currentId.value && (status.value === 'playing' || status.value === 'loading')) {
       request++
       if (status.value === 'loading') {
@@ -68,5 +75,5 @@ export const usePlayerStore = defineStore('player', () => {
     if (status.value === 'playing') status.value = 'error'
   }
 
-  return { currentId, status, toggle, stop, ended, playbackError }
+  return { track, currentId, status, toggle, stop, ended, playbackError }
 })

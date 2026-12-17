@@ -12,6 +12,7 @@
   "dependencies": {
     "axios": "^1.13.2",
     "medeo-font": "^1.1.0",
+    "pdfjs-dist": "^5.4.624",
     "pinia": "^3.0.4",
     "simple-icons": "^16.38.1",
     "typography": "^0.16.24",

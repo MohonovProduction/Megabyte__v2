@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import PaperSection from '@/components/home/PaperSection.vue'
+const route = useRoute()
+const magazine = computed(() => ['newton', 'magazine'].includes(String(route.query.type)))
+</script>
+<template>
+  <div class="editorial-home">
+    <header>
+      <h1 class="editorial-section__heading">На бумаге</h1>
+      <nav class="switches" aria-label="Тип издания">
+        <RouterLink to="/newspapers?type=newspaper" :aria-pressed="!magazine">Газета</RouterLink>
+        <RouterLink to="/newspapers?type=newton" :aria-pressed="magazine">NewTone</RouterLink>
+      </nav>
+    </header>
+    <PaperSection v-if="magazine" id="magazine" title="Журнал NewTone" type="newton"/>
+    <PaperSection v-else id="newspapers" title="Газета" type="newspaper"/>
+  </div>
+</template>

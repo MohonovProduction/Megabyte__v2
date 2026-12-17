@@ -1,3 +1,4 @@
+import { webUrl } from '@/utils/editorialContent'
 import type { Paper, PodcastSeries, Preview } from '@/types/content'
 import { apiClient } from './client'
 
@@ -25,3 +26,24 @@ export const fetchFeatured = () => fetchPage<Preview>('/api/catalog/banners/', 0
 export const fetchPapers = (type: 'newspaper' | 'newton', offset: number, limit: number, signal?: AbortSignal) =>
   fetchPage<Paper>(`/api/papers/${type}/`, offset, limit, signal)
 export const fetchPodcastSeries = (offset: number, limit: number) => fetchPage<PodcastSeries>('/api/podcasts/', offset, limit)
+
+export async function fetchIssue(id: string, signal: AbortSignal) {
+  const { data } = await apiClient.get<Paper & { pdf: string; type: string }>('/api/papers/' + id, { signal })
+  return { ...data, pdf: webUrl(data.pdf), cover: webUrl(data.cover) }
+}
+
+interface SeriesEpisode {
+  id: number
+  title: string
+  releaseDate: string
+  description?: string
+  source: string
+}
+
+export async function fetchSeries(id: string, signal: AbortSignal) {
+  const { data } = await apiClient.get<PodcastSeries & { series: SeriesEpisode[] }>('/api/podcasts/' + id, { signal })
+  const episodes = (data.series ?? []).map(item => ({
+    ...item, date: item.releaseDate, series: data.title, cover: data.cover,
+  })).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+  return { ...data, episodes }
+}

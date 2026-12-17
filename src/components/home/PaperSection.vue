@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { fetchPapers } from '@/api/content'
+import {formatEditorialDate} from '@/utils/editorialContent'
+import {fetchPapers} from '@/api/content'
 import ArchiveSection from '@/components/home/ArchiveSection.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 
@@ -10,7 +11,7 @@ const fetchPage = (offset: number, limit: number, signal?: AbortSignal) => fetch
 <template>
   <ArchiveSection :id="id" :title="title" :fetch-page="fetchPage" :item-key="(item) => item.id" paper>
     <template #default="{ item }">
-      <ArchiveCard :title="item.title" :cover="item.cover" :to="{ name: 'newspaper', params: { id: item.id } }" paper />
+      <ArchiveCard :title="item.title" :meta="formatEditorialDate(item.date)" :cover="item.cover" :to="{ name: 'newspaper', params: { id: item.id } }" paper/>
     </template>
   </ArchiveSection>
 </template>

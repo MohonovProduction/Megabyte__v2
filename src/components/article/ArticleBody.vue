@@ -15,7 +15,7 @@ function alignment(value?: string) {
   <div class="reader-prose">
     <template v-for="(block, index) in blocks" :key="index">
       <EditorialInline v-if="block.kind === 'paragraph'" tag="p" :text="block.text" :data-align="alignment(block.alignment)"/>
-      <EditorialInline v-else-if="block.kind === 'heading'" :tag="`h${block.level}`" :text="block.text"/>
+      <EditorialInline v-else-if="block.kind === 'heading'" :id="'section-' + index" tabindex="-1" :tag="`h${block.level}`" :text="block.text"/>
       <ArticleFigure v-else-if="block.kind === 'image'" :image="block.image"/>
       <figure v-else-if="block.kind === 'quote'" class="reader-quote" :data-align="alignment(block.alignment)">
         <EditorialInline tag="blockquote" :text="block.text"/>
