@@ -15,7 +15,7 @@ defineEmits<{ toggle: [] }>()
       <span class="editorial-meta">{{ detail ? formatEditorialDate(episode.date) : episode.series }}</span>
       <h3>{{ episode.title }}</h3>
       <p v-if="detail && episode.description">{{ episode.description }}</p>
-      <p v-if="status === 'error'" class="editorial-meta" role="status">Аудио недоступно. Попробуйте ещё раз.</p>
+      <p v-if="status === 'error' || !episode.source" class="editorial-meta" role="status">Аудио недоступно. Попробуйте ещё раз.</p>
     </div>
     <button
       class="episode-card__play"

@@ -7,3 +7,7 @@ withDefaults(defineProps<{ name: string; size?: number; filled?: boolean }>(), {
       name
     }}</span>
 </template>
+
+<style scoped>
+.app-icon { inline-size: 1em; block-size: 1em; overflow: hidden; white-space: nowrap; flex: none; }
+</style>

@@ -35,10 +35,10 @@ onScopeDispose(() => controller?.abort())
 
 <template>
   <section ref="section" class="editorial-section" :aria-labelledby="`${id}-title`">
-    <component :is="catalog ? 'h1' : 'h2'" :id="`${id}-title`" class="editorial-section__heading">{{
+    <h2 :id="`${id}-title`" class="editorial-section__heading">{{
         title
       }}
-    </component>
+    </h2>
     <EditorialList
         :id="`${id}-list`"
         :grid-class="catalog ? 'series-grid series-grid--catalog' : paper ? 'editorial-grid--paper' : 'editorial-grid--articles'"

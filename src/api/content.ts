@@ -41,10 +41,49 @@ interface SeriesEpisode {
   source: string
 }
 
-export async function fetchSeries(id: string, signal: AbortSignal) {
+export async function fetchSeries(id: string, signal?: AbortSignal) {
   const { data } = await apiClient.get<PodcastSeries & { series: SeriesEpisode[] }>('/api/podcasts/' + id, { signal })
   const episodes = (data.series ?? []).map(item => ({
-    ...item, date: item.releaseDate, series: data.title, cover: data.cover,
+    ...item, date: item.releaseDate, series: data.title, cover: webUrl(data.cover),
+    source: webUrl(item.source) ?? '',
   })).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
   return { ...data, episodes }
+}
+
+export async function fetchPodcastChart() {
+  const seriesIds = new Set<number>()
+  let offset: number | null = 0
+  while (offset !== null) {
+    const page: ContentPage<PodcastSeries> = await fetchPodcastSeries(offset, 30)
+    for (const series of page.items) {
+      if (Number.isSafeInteger(series.id) && series.id > 0) seriesIds.add(series.id)
+    }
+    const next = page.nextOffset
+    offset = next !== null && next > offset ? next : null
+  }
+
+  const queue = [...seriesIds]
+  const episodes: Awaited<ReturnType<typeof fetchSeries>>['episodes'] = []
+  let failedSeries = 0
+  await Promise.all(Array.from({ length: Math.min(queue.length, 4) }, async () => {
+    for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
+      try {
+        const series = await fetchSeries(String(id))
+        episodes.push(...series.episodes.filter(episode => episode.title && episode.source && Number.isFinite(Date.parse(episode.date))))
+      } catch {
+        failedSeries++
+      }
+    }
+  }))
+  if (failedSeries && !episodes.length) throw new Error('Podcast chart unavailable')
+
+  const seen = new Set<number>()
+  return {
+    items: episodes.sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || b.id - a.id).filter(episode => {
+      if (seen.has(episode.id)) return false
+      seen.add(episode.id)
+      return true
+    }).slice(0, 5),
+    incomplete: failedSeries > 0,
+  }
 }

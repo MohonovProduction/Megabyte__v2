@@ -53,7 +53,7 @@
   transition: background-color var(--motion-feedback), color var(--motion-feedback);
 }
 .switches > * { min-height: var(--size-tap); cursor: pointer; }
-.switches > :is(:hover,[aria-pressed=true]) { color: var(--color-surface); background: var(--color-ink); }
+.switches > :is(:hover,[aria-pressed=true],[aria-current=page]) { color: var(--color-surface); background: var(--color-ink); }
 .paper-pair, .story-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--column-gap); }
 .paper-pair .editorial-card__title { font: var(--type-compact); }
 .series-card .editorial-cover, .series-heading .editorial-cover { aspect-ratio: var(--cover-square); }
@@ -73,6 +73,9 @@
 .issue img { width:100%; }
 .pdf-sheet { position:relative; aspect-ratio:var(--paper-ratio); width:100%; }
 .pdf-sheet :is(canvas,img) { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.pdf-reader__error, .pdf-sheet__error { display:grid; justify-items:start; gap:var(--space-2); padding:var(--space-4); background:var(--color-surface); }
+.pdf-sheet__error { position:absolute; inset:auto var(--space-2) var(--space-2); }
+.pdf-reader__error :is(p,a), .pdf-sheet__error p { margin:0; }
 .reader-byline li { display:flex; gap:var(--space-3); align-items:center; }
 .reader-byline li img { width:var(--space-12); height:var(--space-12); object-fit:cover; border-radius:50%; }
 .reader-byline li p { margin:0; }
@@ -166,4 +169,59 @@ html:has(.toc-sheet[open]) { overflow:hidden; }
 .mini-player :focus-visible { outline:var(--focus-width) solid var(--color-surface); }
 @media (prefers-reduced-motion: reduce) {
   .switches > *, .tag-row span, .toc, .toc a, .toc a span, .toc i { transition:none; }
+}
+
+.podcast-chart {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.podcast-chart__caption { margin: 0; }
+.podcast-chart__hero {
+  padding: clamp(var(--space-3), 3vw, var(--space-8));
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  display: grid;
+  gap: var(--column-gap);
+  align-items: center;
+}
+.podcast-chart__copy { min-width: 0; display: grid; gap: var(--space-3); overflow-wrap: anywhere; }
+.podcast-chart__copy :is(h3,p) { margin: 0; }
+.podcast-chart__copy .editorial-meta { font: var(--type-meta); }
+.podcast-chart__cover { aspect-ratio: 16 / 9; }
+.podcast-chart__cover img { object-fit: contain; }
+.podcast-chart__controls, .podcast-chart__timeline { display: flex; align-items: center; gap: var(--space-2); }
+.podcast-chart__controls button { min-width: var(--size-tap); padding: 0; font-size: 22px; }
+.podcast-chart__controls button:disabled, .episode-card__play:disabled { opacity: .5; cursor: default; }
+.podcast-chart__controls .podcast-chart__play { background: var(--color-accent); color: var(--color-surface); font-size: 16px; }
+.podcast-chart__timeline { font: var(--type-meta); }
+.podcast-chart__timeline input { min-width: 0; min-height: var(--size-tap); width: 100%; accent-color: var(--color-accent); }
+.podcast-chart__list { list-style: none; display: grid; gap: var(--space-2); margin: 0; padding: 0; }
+.podcast-chart__row {
+  display: grid;
+  grid-template-columns: var(--size-tap) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+  min-height: var(--size-tap);
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.podcast-chart__row[aria-current] { border-inline-start: var(--space-1) solid var(--color-accent); }
+.podcast-chart__row .editorial-cover { aspect-ratio: 1; grid-row: span 3; border-radius: var(--space-2); }
+.podcast-chart__row :is(strong,span,time) { grid-column: 2; }
+.podcast-chart__skeleton { display: grid; gap: var(--space-2); }
+.podcast-chart__skeleton-play { width: var(--size-tap); }
+.podcast-series-anchor { min-height: 120px; }
+@media (min-width: 768px) {
+  .podcast-chart__hero { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .podcast-chart__row { grid-template-columns: var(--size-tap) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 8rem); }
+  .podcast-chart__row .editorial-cover { grid-row: auto; }
+  .podcast-chart__row :is(strong,span,time) { grid-column: auto; }
 }

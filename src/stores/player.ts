@@ -6,13 +6,26 @@ export const usePlayerStore = defineStore('player', () => {
   const currentId = ref<number | null>(null)
   const status = ref<'idle' | 'loading' | 'playing' | 'error'>('idle')
   const track = ref<Episode>()
+  const position = ref(0)
+  const duration = ref<number>()
   const media = new Audio()
+  function updateTime() {
+    position.value = Number.isFinite(media.currentTime) ? media.currentTime : 0
+    duration.value = Number.isFinite(media.duration) && media.duration > 0 ? media.duration : undefined
+  }
+  function seek(value: number) {
+    if (duration.value && Number.isFinite(value)) media.currentTime = Math.max(0, Math.min(duration.value, value))
+  }
+  media.addEventListener('timeupdate', updateTime)
+  media.addEventListener('durationchange', updateTime)
   media.addEventListener('ended', ended)
   media.addEventListener('error', playbackError)
   let request = 0
 
   function clearSource(media: HTMLAudioElement) {
     media.pause()
+    position.value = 0
+    duration.value = undefined
     media.removeAttribute('src')
     media.load()
   }
@@ -26,6 +39,7 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   async function toggle(episode: Episode) {
+    if (!episode.source) return
     if (track.value?.source !== episode.source) currentId.value = null
     track.value = episode
     if (episode.id === currentId.value && (status.value === 'playing' || status.value === 'loading')) {
@@ -42,6 +56,8 @@ export const usePlayerStore = defineStore('player', () => {
 
     if (episode.id !== currentId.value || status.value === 'error') {
       media.pause()
+      position.value = 0
+      duration.value = undefined
       media.src = episode.source
       currentId.value = episode.id
     }
@@ -75,5 +91,5 @@ export const usePlayerStore = defineStore('player', () => {
     if (status.value === 'playing') status.value = 'error'
   }
 
-  return { track, currentId, status, toggle, stop, ended, playbackError }
+  return { track, currentId, status, position, duration, seek, toggle, stop, ended, playbackError }
 })

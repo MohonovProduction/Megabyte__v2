@@ -86,6 +86,7 @@ export async function fetchArticle(id: string, signal?: AbortSignal): Promise<Ar
     id: Number(data.id),
     title: string(data.title),
     cover: webUrl(data.cover),
+    description: string(data.description) || undefined,
     publishedAt: string(data.published_date) || undefined,
     minutes: Number.isInteger(minutes) && minutes > 0 ? minutes : undefined,
     blocks: normalized?.length || blocks?.length === 0 ? normalized ?? [] : null,

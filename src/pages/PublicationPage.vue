@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {bindPrepositions} from '@/utils/editorialContent'
-import {ref, toRef, watch} from 'vue'
+import {computed, ref, toRef, watch} from 'vue'
+import {useRoute} from 'vue-router'
 import {fetchArticle, recordArticleView} from '@/api/articles'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
@@ -13,6 +14,8 @@ import {useRouteResource} from '@/composables/useRouteResource'
 
 const props = defineProps<{ id: string }>()
 const {data: article, status, load} = useRouteResource(toRef(props, 'id'), fetchArticle)
+const route = useRoute()
+const editorialLayout = computed(() => route.query.layout === 'editorial')
 const coverFailed = ref(false)
 const plural = new Intl.PluralRules('ru')
 const minuteForms = {one: 'минута', few: 'минуты', many: 'минут', other: 'минут', zero: 'минут', two: 'минуты'}
@@ -36,10 +39,19 @@ watch(article, (value) => {
   <div class="reader-page" :aria-busy="status === 'loading'">
     <template v-if="article">
       <article :key="id" class="reader-article">
-        <div v-if="article.tags.length" class="tag-row">
-          <span v-for="tag in article.tags" :key="tag">{{ tag }}</span>
-        </div>
-        <header class="reader-hero" :class="{ 'reader-hero--covered': article.cover && !coverFailed }">
+        <template v-if="editorialLayout">
+          <header class="reader-heading reader-editorial-heading">
+            <h1>{{ bindPrepositions(article.title) }}</h1>
+            <p v-if="article.description" class="reader-deck">{{ bindPrepositions(article.description) }}</p>
+            <p v-if="article.minutes" class="reader-reading-time editorial-meta">
+              Время чтения: {{ article.minutes }} {{ minuteForms[plural.select(article.minutes)] }}
+            </p>
+          </header>
+          <figure v-if="article.cover && !coverFailed" class="reader-editorial-cover">
+            <DecodedImage :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
+          </figure>
+        </template>
+        <header v-else class="reader-hero" :class="{ 'reader-hero--covered': article.cover && !coverFailed }">
           <DecodedImage v-if="article.cover && !coverFailed" class="reader-cover" :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
           <div class="reader-heading">
             <h1>{{ bindPrepositions(article.title) }}</h1>
@@ -49,6 +61,9 @@ watch(article, (value) => {
             </p>
           </div>
         </header>
+        <div v-if="article.tags.length" class="tag-row reader-tags" aria-label="Теги">
+          <span v-for="tag in article.tags" :key="tag">{{ tag }}</span>
+        </div>
         <ArticleByline :authors="article.authors" :published-at="article.publishedAt"/>
         <ArticleContents v-if="article.blocks"/>
         <ArticleBody v-if="article.blocks" :blocks="article.blocks"/>
@@ -60,6 +75,10 @@ watch(article, (value) => {
       <ArticleRecommendations :key="id" :id="id"/>
     </template>
     <div v-else-if="status === 'loading'" class="reader-article" aria-hidden="true">
+      <div v-if="editorialLayout" class="reader-heading reader-editorial-heading">
+        <span class="editorial-skeleton__line editorial-shimmer"/>
+        <span class="editorial-skeleton__line editorial-skeleton__line--short editorial-shimmer"/>
+      </div>
       <div class="reader-hero reader-hero--covered reader-hero--skeleton editorial-shimmer">
         <div class="reader-heading">
           <span class="editorial-skeleton__line" />
