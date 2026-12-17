@@ -1,11 +1,9 @@
-body:has(.reader-page) {
+.site-shell--reader {
   background: var(--color-background);
   animation: none;
 }
 
-body:has(.reader-page)::after { content: none; }
-
-.site-shell:has(.reader-page) :is(.header, .footer__inner) {
+.site-shell--reader :is(.header, .footer__inner) {
   background: var(--color-background);
   box-shadow: none;
   backdrop-filter: none;
@@ -199,3 +197,28 @@ body:has(.reader-page)::after { content: none; }
   .reader-page * { transition: none; }
   .reader-gallery__frame { scroll-behavior: auto; }
 }
+
+.reader-tags {
+  width: min(100%, var(--reader-measure));
+  margin: 0 auto;
+  font: var(--type-reader);
+}
+.reader-tags span { max-width: 100%; overflow-wrap: anywhere; }
+.reader-editorial-heading { display: grid; gap: var(--space-4); }
+.reader-editorial-heading .reader-deck {
+  margin: 0;
+  font: 400 clamp(18px, 2.4vw, 24px) / 1.35 var(--font-primary);
+  color: var(--color-muted);
+}
+.reader-editorial-heading .reader-reading-time {
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+}
+.reader-editorial-cover {
+  width: 100%;
+  aspect-ratio: var(--cover-landscape);
+  margin: 0;
+  background: var(--color-cover-placeholder);
+}
+.reader-editorial-cover img { width: 100%; height: 100%; object-fit: cover; }

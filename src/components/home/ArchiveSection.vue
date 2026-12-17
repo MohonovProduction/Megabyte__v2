@@ -29,19 +29,19 @@ const {items, page, size, total, pageCount, loading, error, requestedSize, selec
 const {
   sizes,
   changeSize
-} = useGridPagination(section, () => (props.paper || props.catalog) ? '--archive-columns' : '--article-columns', selectSize)
+} = useGridPagination(section, () => props.catalog ? '--podcast-columns' : props.paper ? '--archive-columns' : '--article-columns', selectSize)
 onScopeDispose(() => controller?.abort())
 </script>
 
 <template>
   <section ref="section" class="editorial-section" :aria-labelledby="`${id}-title`">
-    <component :is="catalog ? 'h1' : 'h2'" :id="`${id}-title`" class="editorial-section__heading">{{
+    <h2 :id="`${id}-title`" class="editorial-section__heading">{{
         title
       }}
-    </component>
+    </h2>
     <EditorialList
         :id="`${id}-list`"
-        :grid-class="catalog ? 'series-grid' : paper ? 'editorial-grid--paper' : 'editorial-grid--articles'"
+        :grid-class="catalog ? 'series-grid series-grid--catalog' : paper ? 'editorial-grid--paper' : 'editorial-grid--articles'"
         :variant="paper ? 'paper' : undefined"
         :loading="loading"
         :placeholders="loading && !items.length ? requestedSize : 0"

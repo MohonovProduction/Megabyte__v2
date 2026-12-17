@@ -2,7 +2,14 @@ import {createRouter, createWebHistory} from 'vue-router'
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
-    scrollBehavior: () => ({top: 0}),
+    scrollBehavior(to, _from, savedPosition) {
+        if (savedPosition) return {...savedPosition, behavior: 'instant'}
+        if (to.hash) return {
+            el: to.hash,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        }
+        return {top: 0, behavior: 'instant'}
+    },
     routes: [
         {path: '/', name: 'home', component: () => import('@/pages/HomePage.vue')},
         {

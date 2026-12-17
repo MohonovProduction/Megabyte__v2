@@ -10,8 +10,11 @@
   --gradient-mint: #c7f2e8;
 }
 
-html { background: #eef5ff; }
 body {
+  min-height: 100dvh;
+  background: var(--color-background);
+}
+body:has(.site-shell--legacy) {
   position: relative;
   isolation: isolate;
   background:
@@ -26,7 +29,7 @@ body {
 body::before {
   content: none;
 }
-body::after {
+body:has(.site-shell--legacy)::after {
   content: "";
   position: fixed;
   z-index: -1;

@@ -10,8 +10,8 @@ const magazine = computed(() => ['newton', 'magazine'].includes(String(route.que
     <header>
       <h1 class="editorial-section__heading">На бумаге</h1>
       <nav class="switches" aria-label="Тип издания">
-        <RouterLink to="/newspapers?type=newspaper" :aria-pressed="!magazine">Газета</RouterLink>
-        <RouterLink to="/newspapers?type=newton" :aria-pressed="magazine">NewTone</RouterLink>
+        <RouterLink to="/newspapers?type=newspaper" :aria-current="!magazine ? 'page' : undefined">Газета</RouterLink>
+        <RouterLink to="/newspapers?type=newton" :aria-current="magazine ? 'page' : undefined">NewTone</RouterLink>
       </nav>
     </header>
     <PaperSection v-if="magazine" id="magazine" title="Журнал NewTone" type="newton"/>

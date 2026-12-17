@@ -22,6 +22,7 @@ export interface Contributor {
 }
 
 export interface Article extends Preview {
+  description?: string
   tags: string[]
   blocks: ArticleBlock[] | null
   hasUnknownBlocks: boolean
