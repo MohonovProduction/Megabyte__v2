@@ -4,8 +4,7 @@ import { usePodcastChartStore } from '@/stores/podcastChart'
 import { usePlayerStore } from '@/stores/player'
 import type { Episode } from '@/types/content'
 import EditorialCover from '@/components/atoms/EditorialCover.vue'
-import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
-import { formatEditorialDate } from '@/utils/editorialContent'
+import AppIcon from '@/components/atoms/AppIcon.vue'
 
 const props = withDefaults(defineProps<{ id: string; limit?: number }>(), { limit: 5 })
 const chart = usePodcastChartStore()
@@ -37,7 +36,6 @@ onMounted(() => { void chart.load() })
 <template>
   <section class="podcast-chart" :aria-labelledby="`${id}-heading`" :aria-busy="chart.loading">
     <h2 :id="`${id}-heading`" class="editorial-subsection__heading">Чарт выпусков</h2>
-    <p class="editorial-meta podcast-chart__caption">По дате публикации</p>
     <template v-if="selected">
       <div class="podcast-chart__hero">
         <div class="podcast-chart__copy">
@@ -51,11 +49,15 @@ onMounted(() => { void chart.load() })
             <span>{{ clock(player.duration) }}</span>
           </div>
           <div class="podcast-chart__controls">
-            <button type="button" class="editorial-button" :disabled="selectedIndex === 0" aria-label="Предыдущий выпуск" @click="move(-1)">‹</button>
-            <button type="button" class="editorial-button podcast-chart__play" :aria-label="playing ? 'Пауза' : loading ? 'Отменить загрузку' : 'Воспроизвести выпуск'" @click="player.toggle(selected)">
-              <span aria-hidden="true">{{ playing ? 'Ⅱ' : loading ? '×' : '▶' }}</span>
+            <button type="button" class="podcast-chart__skip" :disabled="selectedIndex === 0" aria-label="Предыдущий выпуск" @click="move(-1)">
+              <AppIcon name="skip_previous"/>
             </button>
-            <button type="button" class="editorial-button" :disabled="selectedIndex === items.length - 1" aria-label="Следующий выпуск" @click="move(1)">›</button>
+            <button type="button" class="episode-card__play" :aria-label="playing ? 'Пауза' : loading ? 'Отменить загрузку' : 'Воспроизвести выпуск'" @click="player.toggle(selected)">
+              <AppIcon :name="playing ? 'pause' : loading ? 'close' : 'play_arrow'"/>
+            </button>
+            <button type="button" class="podcast-chart__skip" :disabled="selectedIndex === items.length - 1" aria-label="Следующий выпуск" @click="move(1)">
+              <AppIcon name="skip_next"/>
+            </button>
           </div>
         </div>
         <EditorialCover class="podcast-chart__cover" :src="selected.cover" eager/>
@@ -65,15 +67,14 @@ onMounted(() => { void chart.load() })
           <button type="button" class="podcast-chart__row" :aria-current="episode.id === selected.id ? 'true' : undefined"
             :aria-label="`${isCurrent(episode) && player.status === 'playing' ? 'Пауза' : 'Слушать'}: ${episode.title}`" @click="player.toggle(episode)">
             <EditorialCover :src="episode.cover"/>
-            <strong>{{ episode.title }}</strong>
-            <span class="editorial-meta">{{ episode.series }}</span>
-            <time class="editorial-meta" :datetime="episode.date">{{ formatEditorialDate(episode.date) }}</time>
+            <span class="podcast-chart__title">{{ episode.title }}</span>
+            <span class="editorial-meta podcast-chart__series">{{ episode.series }}</span>
           </button>
         </li>
       </ol>
     </template>
-    <div v-else-if="chart.loading || !chart.chart && !chart.error" class="podcast-chart__skeleton">
-      <div class="podcast-chart__hero" aria-hidden="true">
+    <div v-else-if="chart.loading || !chart.chart && !chart.error" class="podcast-chart__skeleton" aria-hidden="true">
+      <div class="podcast-chart__hero">
         <div class="podcast-chart__copy">
           <span class="editorial-skeleton__line"/>
           <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
@@ -81,9 +82,15 @@ onMounted(() => { void chart.load() })
         </div>
         <div class="podcast-chart__cover editorial-shimmer"/>
       </div>
-      <EditorialSkeleton v-for="i in limit" :key="i" variant="episode"/>
+      <div class="podcast-chart__list">
+        <div v-for="i in limit" :key="i" class="podcast-chart__row">
+          <div class="editorial-cover editorial-shimmer"/>
+          <span class="editorial-skeleton__line podcast-chart__title"/>
+          <span class="editorial-skeleton__line podcast-chart__series"/>
+        </div>
+      </div>
     </div>
-    <p v-else-if="!chart.error" role="status">Выпусков пока нет.</p>
+    <p v-else-if="!chart.error" class="editorial-meta" role="status">Выпусков пока нет.</p>
     <div v-if="chart.error || chart.chart?.incomplete" class="editorial-status">
       <p role="status">{{ chart.error ? 'Не удалось загрузить выпуски.' : 'Часть серий сейчас недоступна.' }}</p>
       <button class="editorial-button" type="button" :disabled="chart.loading" @click="chart.load(true)">Повторить запрос</button>
