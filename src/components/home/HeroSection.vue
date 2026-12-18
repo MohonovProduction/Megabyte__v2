@@ -15,7 +15,7 @@ void loadMore()
 </script>
 
 <template>
-  <section class="editorial-section" aria-labelledby="featured-title">
+  <section class="editorial-section editorial-section--hero" aria-labelledby="featured-title">
     <h1 id="featured-title" class="sr-only">Главное</h1>
     <div class="featured-grid" :aria-busy="loading">
       <ArticleCard v-if="items[0]" :item="items[0]" variant="featured"/>
