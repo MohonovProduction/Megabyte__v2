@@ -30,18 +30,20 @@ function close() {
 </script>
 
 <template>
-  <aside v-if="player.track" ref="panel" class="mini-player" :class="{ 'mini-player--inline': inline }" aria-label="Плеер">
-    <PodcastPlayButton class="mini-player__toggle" :status="player.status" :episode-title="player.track.title"
-                       @toggle="player.track && player.toggle(player.track)"/>
-    <div class="mini-player__copy">
-      <strong class="mini-player__title" :title="player.track.title">{{ player.track.title }}</strong>
-      <span class="mini-player__meta" :title="player.track.series">{{ player.track.series }}</span>
-      <span class="mini-player__status" role="status">{{ player.status === 'error' ? 'Нет аудио' : player.status === 'loading' ? 'Загрузка…' : '' }}</span>
-    </div>
-    <PodcastTimeline :key="player.track.source" class="mini-player__timeline"
-                     :duration="player.duration ?? player.durations.get(player.track.source)"
-                     :position="player.position" :available="player.canSeek"
-                     :label="`Позиция воспроизведения: ${player.track.title}`" @seek="player.seek"/>
-    <IconButton class="mini-player__close" icon="close" label="Закрыть плеер" @click="close"/>
-  </aside>
+  <Transition name="mini-player">
+    <aside v-if="player.track" ref="panel" class="mini-player" :class="{ 'mini-player--inline': inline }" aria-label="Плеер">
+      <PodcastPlayButton class="mini-player__toggle" :status="player.status" :episode-title="player.track.title"
+                         @toggle="player.track && player.toggle(player.track)"/>
+      <div class="mini-player__copy">
+        <strong class="mini-player__title" :title="player.track.title">{{ player.track.title }}</strong>
+        <span class="mini-player__meta" :title="player.track.series">{{ player.track.series }}</span>
+        <span class="mini-player__status" role="status">{{ player.status === 'error' ? 'Нет аудио' : player.status === 'loading' ? 'Загрузка…' : '' }}</span>
+      </div>
+      <PodcastTimeline :key="player.track.source" class="mini-player__timeline"
+                       :duration="player.duration ?? player.durations.get(player.track.source)"
+                       :position="player.position" :available="player.canSeek"
+                       :label="`Позиция воспроизведения: ${player.track.title}`" @seek="player.seek"/>
+      <IconButton class="mini-player__close" icon="close" label="Закрыть плеер" @click="close"/>
+    </aside>
+  </Transition>
 </template>

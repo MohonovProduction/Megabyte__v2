@@ -77,6 +77,24 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) { scroll-padding-bl
     overflow-y: auto;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .mini-player-enter-active {
+    transition: opacity var(--motion-player-enter) var(--motion-easing),
+                transform var(--motion-player-enter) var(--motion-player-overshoot);
+  }
+  .mini-player-leave-active {
+    transition: opacity var(--motion-player-leave) var(--motion-easing),
+                transform var(--motion-player-leave) var(--motion-easing);
+    pointer-events: none;
+  }
+  .mini-player-enter-from, .mini-player-leave-to {
+    opacity: 0;
+    transform: translateY(calc(100% + var(--player-edge)));
+  }
+  .mini-player--inline.mini-player-enter-from, .mini-player--inline.mini-player-leave-to {
+    transform: translateY(var(--space-2));
+  }
+}
 .toc-sheet button {
   flex: none;
   display: grid;
