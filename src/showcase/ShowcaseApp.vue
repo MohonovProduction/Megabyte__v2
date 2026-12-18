@@ -1,0 +1,207 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import AppIcon from '@/components/atoms/AppIcon.vue'
+import BaseChip from '@/components/atoms/BaseChip.vue'
+import EditorialCover from '@/components/atoms/EditorialCover.vue'
+import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
+import IconButton from '@/components/atoms/IconButton.vue'
+import ContentPagination from '@/components/molecules/ContentPagination.vue'
+import ContentStatus from '@/components/molecules/ContentStatus.vue'
+import EditorialList from '@/components/molecules/EditorialList.vue'
+import ArticleBody from '@/components/article/ArticleBody.vue'
+import SiteFooter from '@/components/layout/SiteFooter.vue'
+import StateMatrix from './StateMatrix.vue'
+import TokenGallery from './TokenGallery.vue'
+import { chipStates, listStates, sampleArticle, sections } from './fixtures'
+
+const chipSelected = ref(false)
+const iconSelected = ref(false)
+const page = ref(1)
+const pageSize = ref(4)
+const sizes = [4, 8, 12] as const
+const retryMessage = ref('')
+</script>
+
+<template>
+  <div class="site-shell--editorial showcase">
+    <a class="showcase__skip" href="#showcase-main">К примерам</a>
+    <header class="showcase__header">
+      <p class="editorial-meta">Мегабайт / дизайн-система</p>
+      <h1>Витрина компонентов</h1>
+      <p>Служебное превью. Здесь используются компоненты и стили сайта, а данные в примерах демонстрационные.</p>
+    </header>
+
+    <div class="showcase__content">
+      <nav class="showcase__nav" aria-label="Разделы витрины">
+        <a v-for="section in sections" :key="section.id" :href="'#' + section.id">{{ section.title }}</a>
+      </nav>
+
+      <main id="showcase-main" class="showcase__main" tabindex="-1">
+        <section v-for="section in sections" :id="section.id" :key="section.id"
+                 class="showcase__section" :aria-labelledby="section.id + '-title'" tabindex="-1">
+          <div class="showcase__intro">
+            <h2 :id="section.id + '-title'">{{ section.title }}</h2>
+            <p class="editorial-meta">{{ section.description }}</p>
+          </div>
+
+          <template v-if="section.id === 'atoms'">
+            <StateMatrix id="chip-states" title="BaseChip · фильтр" :states="chipStates">
+              <template #sample="{ state }">
+                <div class="editorial-filters">
+                  <BaseChip label="Учёба" :active="state.active" :disabled="state.disabled"/>
+                </div>
+              </template>
+            </StateMatrix>
+            <div class="showcase__sample">
+              <h3>Интерактивные примеры</h3>
+              <div class="showcase__row editorial-filters">
+                <BaseChip label="Наука" :active="chipSelected" @select="chipSelected = !chipSelected"/>
+                <IconButton
+                  class="editorial-button"
+                  :icon="iconSelected ? 'bookmark_added' : 'bookmark'"
+                  label="Закладка"
+                  :aria-pressed="iconSelected"
+                  @click="iconSelected = !iconSelected"
+                />
+                <AppIcon name="podcasts"/>
+              </div>
+              <p class="editorial-meta">Перейди клавишей Tab к кнопкам, чтобы проверить реальный фокус.</p>
+            </div>
+            <div class="showcase__sample">
+              <h3>EditorialCover · заглушка</h3>
+              <EditorialCover class="showcase__cover"/>
+            </div>
+          </template>
+
+          <template v-else-if="section.id === 'molecules'">
+            <StateMatrix id="list-states" title="ContentStatus · состояния выдачи" :states="listStates">
+              <template #sample="{ state }">
+                <ContentStatus
+                  :loading="state.loading"
+                  :error="state.error"
+                  :empty="state.empty"
+                  @load="retryMessage = 'Кнопка нажата. Витрина не отправляет запрос.'"
+                />
+              </template>
+            </StateMatrix>
+            <p v-if="retryMessage" role="status" class="editorial-meta">{{ retryMessage }}</p>
+            <div class="showcase__sample">
+              <h3>ContentPagination · страницы и объём</h3>
+              <p id="showcase-page-info" aria-live="polite">Страница {{ page }} из 7, по {{ pageSize }} материалов.</p>
+              <ContentPagination :page="page" :pages="7" :size="pageSize" :sizes="sizes"
+                                 list-id="showcase-page-info" label="Демонстрационная выдача"
+                                 @page-change="page = $event" @size-change="pageSize = $event; page = 1"/>
+            </div>
+          </template>
+
+          <template v-else-if="section.id === 'organisms'">
+            <div class="showcase__sample">
+              <h3>ArticleBody · текст и цитата</h3>
+              <ArticleBody :blocks="sampleArticle"/>
+            </div>
+            <div class="showcase__sample">
+              <h3>Редакционная выдача · каркас загрузки</h3>
+              <EditorialList id="showcase-editorial-list" grid-class="editorial-grid--articles"
+                             :loading="true" :placeholders="3" variant="article"/>
+            </div>
+          </template>
+
+          <template v-else-if="section.id === 'layout'">
+            <div class="showcase__sample">
+              <h3>«Главное» · редакционная сетка</h3>
+              <p class="editorial-meta">Сетка страницы на собственных скелетонах: широкий блок и колонка компактных материалов.</p>
+              <div class="featured-grid">
+                <EditorialSkeleton variant="featured"/>
+                <div class="featured-grid__list">
+                  <EditorialSkeleton v-for="index in 2" :key="index" variant="compact"/>
+                </div>
+              </div>
+            </div>
+            <div class="showcase__sample">
+              <h3>SiteFooter · подвал</h3>
+              <p class="editorial-meta">Предпросмотр каркаса. Ссылки внутри примера неактивны.</p>
+              <SiteFooter inert/>
+            </div>
+          </template>
+
+          <TokenGallery v-else/>
+        </section>
+      </main>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.showcase {
+  max-inline-size: var(--container-max);
+  margin-inline: auto;
+  padding: var(--space-8) var(--page-gutter) var(--section-gap);
+}
+.showcase__skip {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--page-gutter);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  z-index: 1;
+  clip-path: inset(50%);
+}
+.showcase__skip:focus { clip-path: none; }
+.showcase :focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--space-1); }
+.showcase__header { display: grid; gap: var(--space-3); padding-block-end: var(--section-content-gap); }
+.showcase__header h1 { font: var(--type-display); }
+.showcase__header > p:last-child { max-inline-size: var(--reader-measure); }
+.showcase__header :is(h1,p), .showcase__intro :is(h2,p), .showcase__sample > :is(h3,p) { margin: 0; }
+.showcase__content {
+  display: grid;
+  gap: var(--space-8) var(--column-gap);
+  align-items: start;
+}
+.showcase__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--color-line);
+}
+.showcase__nav a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--size-tap);
+  padding-inline: var(--space-3);
+  background: var(--color-surface);
+  border-radius: var(--radius-pill);
+  font: var(--type-compact);
+}
+.showcase__nav a:hover { color: var(--color-accent); }
+.showcase__main { display: grid; gap: var(--section-gap); min-inline-size: 0; }
+.showcase__section {
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--section-content-gap);
+  scroll-margin-block-start: var(--space-6);
+}
+.showcase__intro { display: grid; gap: var(--space-2); }
+.showcase__intro h2 { font: var(--type-reader-heading); }
+.showcase__sample {
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--section-content-gap);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+.showcase__sample :deep(.footer) { padding: 0; }
+.showcase__sample :deep(.footer__inner) { width: 100%; }
+.showcase__cover { inline-size: min(100%, var(--compact-cover)); }
+.showcase__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+@media (min-width: 1200px) {
+  .showcase__content { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); }
+  .showcase__nav {
+    display: grid;
+    position: sticky;
+    inset-block-start: var(--space-4);
+  }
+}
+</style>

@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
+    "showcase:build": "vue-tsc -b && vite build --mode showcase",
+    "showcase:preview": "vite preview --mode showcase --open /showcase.html",
     "typecheck": "vue-tsc -b"
   },
   "dependencies": {
