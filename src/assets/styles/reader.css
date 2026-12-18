@@ -165,10 +165,16 @@
   scroll-snap-align: start;
 }
 
+.reader-gallery__slide .reader-figure__media {
+  display: grid;
+  place-items: center;
+  block-size: var(--reader-gallery-height);
+}
 .reader-gallery__slide img {
-  width: 100%;
-  height: var(--reader-gallery-height);
-  object-fit: contain;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: var(--reader-gallery-height);
 }
 
 .reader-gallery__controls { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
