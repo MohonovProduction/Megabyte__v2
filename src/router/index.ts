@@ -80,9 +80,14 @@ const router = createRouter({
     ],
 })
 
-router.beforeEach(() => {
+router.beforeEach(to => {
     cancelWheelInertia()
     pendingScroll?.abort()
+    if (to.name === 'about' && to.query.tab === 'official') {
+        const query = { ...to.query }
+        delete query.tab
+        return { name: 'about', query, hash: '#official' }
+    }
 })
 
 export default router

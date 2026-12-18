@@ -3,6 +3,14 @@ import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import { about, mediaRegistration } from '@/content/about'
+
+const sections = [
+  { id: 'formats', title: 'Что мы делаем' },
+  { id: 'team', title: 'Кто делает «Мегабайт»' },
+  { id: 'projects', title: 'Проекты' },
+  { id: 'contacts', title: 'Контакты редакции' },
+  { id: 'official', title: 'Официальная информация' },
+] as const
 </script>
 
 <template>
@@ -17,8 +25,16 @@ import { about, mediaRegistration } from '@/content/about'
         </RouterLink>
       </header>
 
+      <nav class="about-contents" aria-label="На этой странице">
+        <ul>
+          <li v-for="section in sections" :key="section.id">
+            <RouterLink :to="{ name: 'about', hash: '#' + section.id }">{{ section.title }}</RouterLink>
+          </li>
+        </ul>
+      </nav>
+
       <section class="editorial-section" aria-labelledby="formats">
-        <AnchorHeading id="formats" class="about-heading">Что мы делаем</AnchorHeading>
+        <AnchorHeading id="formats" class="about-heading" in-gutter>Что мы делаем</AnchorHeading>
         <ul class="about-grid">
           <li v-for="format in about.formats" :key="format.to" class="about-panel">
             <h3><RouterLink class="about-link" :to="format.to">{{ format.title }}<AppIcon name="arrow_forward"/></RouterLink></h3>
@@ -28,7 +44,7 @@ import { about, mediaRegistration } from '@/content/about'
       </section>
 
       <section v-if="about.team" class="editorial-section" aria-labelledby="team">
-        <AnchorHeading id="team" class="about-heading">Кто делает «Мегабайт»</AnchorHeading>
+        <AnchorHeading id="team" class="about-heading" in-gutter>Кто делает «Мегабайт»</AnchorHeading>
         <p class="about-prose">{{ about.team }}</p>
         <dl class="about-team">
           <div v-for="lead in about.teamLeads" :key="lead.name">
@@ -40,7 +56,7 @@ import { about, mediaRegistration } from '@/content/about'
       </section>
 
       <section v-if="about.projects.length" class="editorial-section" aria-labelledby="projects">
-        <AnchorHeading id="projects" class="about-heading">Проекты</AnchorHeading>
+        <AnchorHeading id="projects" class="about-heading" in-gutter>Проекты</AnchorHeading>
         <ul class="about-grid">
           <li v-for="project in about.projects" :key="project.title" class="about-panel">
             <h3>{{ project.title }}</h3>
@@ -53,7 +69,7 @@ import { about, mediaRegistration } from '@/content/about'
       </section>
 
       <section class="editorial-section" aria-labelledby="contacts">
-        <AnchorHeading id="contacts" class="about-heading">Контакты редакции</AnchorHeading>
+        <AnchorHeading id="contacts" class="about-heading" in-gutter>Контакты редакции</AnchorHeading>
         <address class="about-panel about-contact">
           <dl>
             <dt>Почта</dt>
@@ -67,10 +83,11 @@ import { about, mediaRegistration } from '@/content/about'
             <SocialLinks variant="footer"/>
           </nav>
         </address>
+        <RouterLink class="about-link" :to="{ name: 'about', hash: '#official' }">Реквизиты СМИ<AppIcon name="arrow_downward"/></RouterLink>
       </section>
 
       <section class="editorial-section" aria-labelledby="official">
-        <AnchorHeading id="official" class="about-heading">Официальная информация</AnchorHeading>
+        <AnchorHeading id="official" class="about-heading" in-gutter>Официальная информация</AnchorHeading>
         <dl class="about-panel about-official">
           <div>
             <dt>Регистрация СМИ</dt>
@@ -104,6 +121,21 @@ import { about, mediaRegistration } from '@/content/about'
 .about-heading { font: var(--type-reader-heading); }
 .about-intro__contact { justify-self: start; }
 
+.about-contents ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--column-gap);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font: var(--type-compact);
+}
+.about-contents a {
+  display: inline-flex;
+  min-block-size: var(--size-tap);
+  align-items: center;
+}
+
 .about-grid {
   display: grid;
   grid-template-columns: repeat(var(--about-columns, 1), minmax(0, 1fr));
@@ -136,6 +168,7 @@ import { about, mediaRegistration } from '@/content/about'
   font-weight: 600;
 }
 
+.about-contents a:is(:hover, :focus-visible),
 .about-link:is(:hover, :focus-visible),
 .about-contact a:is(:hover, :focus-visible) {
   color: var(--color-accent);
