@@ -24,8 +24,6 @@ defineProps<{ label: string; title: string; linkLabel: string; to: RouteLocation
   align-items: end;
   gap: var(--section-content-gap);
   padding: var(--space-6);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
   color: var(--color-ink);
   min-inline-size: 0;
 }

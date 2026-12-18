@@ -197,8 +197,6 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
 }
 
 .episode-card .podcast-cover { border-radius: var(--radius-small); }
@@ -420,8 +418,6 @@
   grid-template-columns: var(--episode-cover) minmax(0, 1fr) var(--size-tap);
   align-items: center;
   padding: var(--space-3);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
   font: var(--type-compact);
 }
 
