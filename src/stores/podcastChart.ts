@@ -2,12 +2,14 @@ import { defineStore } from 'pinia'
 import { shallowRef, shallowReactive, ref } from 'vue'
 import { fetchPodcastChart } from '@/api/content'
 import { fetchPodcastDuration, podcastDurationSource } from '@/api/podcastDuration'
+import { latestPublishedRelease } from '@/utils/latestRelease'
 import type { Episode } from '@/types/content'
 
 export const usePodcastChartStore = defineStore('podcast-chart', () => {
   const chart = shallowRef<Awaited<ReturnType<typeof fetchPodcastChart>>>()
   const loading = ref(false)
   const error = ref(false)
+  const visibleLimits = shallowReactive(new Map<string, number>())
   const durations = shallowReactive(new Map<string, number>())
   const attempted = new Set<string>()
   const pending: { key: string; source: NonNullable<ReturnType<typeof podcastDurationSource>> }[] = []
@@ -43,12 +45,22 @@ export const usePodcastChartStore = defineStore('podcast-chart', () => {
     loading.value = true
     error.value = false
     try {
-      chart.value = await fetchPodcastChart()
+      const result = await fetchPodcastChart()
+      if (result.incomplete && chart.value) {
+        // A partial retry can omit an entire existing series. Keep what has
+        // already loaded until a complete response is available.
+        const items = new Map(chart.value.items.map(episode => [episode.id, episode]))
+        for (const episode of result.items) items.set(episode.id, episode)
+        const merged = [...items.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || b.id - a.id)
+        chart.value = { ...result, items: merged, latestPublished: latestPublishedRelease(merged) }
+      } else {
+        chart.value = result
+      }
     } catch {
       error.value = true
     } finally {
       loading.value = false
     }
   }
-  return { chart, loading, error, load, durations, loadDurations }
+  return { chart, loading, error, load, durations, loadDurations, visibleLimits }
 })

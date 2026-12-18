@@ -224,7 +224,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .editorial-list-frame--swipe > .editorial-grid {
     translate: var(--page-swipe-offset, 0) 0;
-    transition: translate var(--motion-list) cubic-bezier(0.22, 1.2, 0.42, 1);
+    transition: translate var(--motion-pagination) var(--motion-pagination-easing);
   }
   .editorial-list-frame--dragging > .editorial-grid { transition: none; }
   .editorial-list-frame--changing > .editorial-grid { translate: none; transition: none; }
