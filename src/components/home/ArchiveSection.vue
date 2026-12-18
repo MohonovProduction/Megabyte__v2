@@ -43,6 +43,7 @@ onScopeDispose(() => controller?.abort())
         :variant="catalog ? 'series' : paper ? 'paper' : undefined"
         :loading="loading"
         :placeholders="loading && !items.length ? requestedSize : 0"
+        :pagination="{ page, pages: pageCount }" @page-change="selectPage"
     >
       <slot v-for="item in items" :key="itemKey(item)" :item="item"/>
     </EditorialList>

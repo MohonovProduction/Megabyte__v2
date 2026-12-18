@@ -27,7 +27,8 @@ onScopeDispose(() => controller?.abort())
   <section ref="section" class="editorial-section" aria-labelledby="author-publications-title">
     <AnchorHeading id="author-publications-title" class="reader-section-heading">Публикации</AnchorHeading>
     <EditorialList id="author-publications" grid-class="editorial-grid--articles" variant="article"
-      :loading="loading" :placeholders="loading && !items.length ? requestedSize : 0">
+      :loading="loading" :placeholders="loading && !items.length ? requestedSize : 0"
+      :pagination="{ page, pages: pageCount }" @page-change="selectPage">
       <ArticleCard v-for="item in items" :key="item.id" :item="item" />
     </EditorialList>
     <ContentStatus :loading="loading" :error="error" :empty="!items.length" list-id="author-publications" @load="retry" />
