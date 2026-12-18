@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import IconButton from './IconButton.vue'
 import type { PlaybackStatus } from '@/types/content'
 
-const props = defineProps<{ status: PlaybackStatus; episodeTitle: string; disabled?: boolean }>()
+const props = defineProps<{ status: PlaybackStatus; episodeTitle: string; disabled?: boolean; variant?: 'plain' }>()
 defineEmits<{ toggle: [] }>()
 
 const actions = {
@@ -18,6 +18,7 @@ const action = computed(() => actions[props.status])
 <template>
   <IconButton
     class="podcast-play-button"
+    :class="{ 'podcast-play-button--plain': variant === 'plain' }"
     :icon="action.icon"
     :label="`${action.label}: ${episodeTitle}`"
     :disabled="disabled"
@@ -40,5 +41,7 @@ const action = computed(() => actions[props.status])
   cursor: pointer;
 }
 .podcast-play-button:hover:not(:disabled) { background: var(--color-accent-hover); }
+.podcast-play-button.podcast-play-button--plain { color: var(--color-ink); background: transparent; }
+.podcast-play-button.podcast-play-button--plain:hover:not(:disabled) { color: var(--color-accent); }
 .podcast-play-button:disabled { opacity: .5; cursor: default; }
 </style>

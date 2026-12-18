@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { ref, shallowReactive } from 'vue'
 import { defineStore } from 'pinia'
 import type { Episode, PlaybackStatus } from '@/types/content'
 
@@ -8,16 +8,23 @@ export const usePlayerStore = defineStore('player', () => {
   const track = ref<Episode>()
   const position = ref(0)
   const duration = ref<number>()
+  const durations = shallowReactive(new Map<string, number>())
   const media = new Audio()
   function updateTime() {
     position.value = Number.isFinite(media.currentTime) ? media.currentTime : 0
     duration.value = Number.isFinite(media.duration) && media.duration > 0 ? media.duration : undefined
+    // Reuse measured durations without another request. A stale event from an
+    // old source must not assign its duration to the newly selected track.
+    if (track.value && duration.value !== undefined && media.currentSrc === track.value.source) {
+      durations.set(track.value.source, duration.value)
+    }
   }
   function seek(value: number) {
     if (duration.value && Number.isFinite(value)) media.currentTime = Math.max(0, Math.min(duration.value, value))
   }
   media.addEventListener('timeupdate', updateTime)
   media.addEventListener('durationchange', updateTime)
+  media.addEventListener('loadedmetadata', updateTime)
   media.addEventListener('ended', ended)
   media.addEventListener('error', playbackError)
   let request = 0
@@ -91,5 +98,5 @@ export const usePlayerStore = defineStore('player', () => {
     if (status.value === 'playing') status.value = 'error'
   }
 
-  return { track, currentId, status, position, duration, seek, toggle, stop, ended, playbackError }
+  return { track, currentId, status, position, duration, durations, seek, toggle, stop, ended, playbackError }
 })

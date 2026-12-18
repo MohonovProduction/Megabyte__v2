@@ -10,6 +10,10 @@ import { demoDurations, demoEpisodes, type PodcastScenario } from './podcastFixt
 export function createPodcastDemo(pinia: Pinia) {
   const player = usePlayerStore(pinia)
   const chart = usePodcastChartStore(pinia)
+  for (const episode of demoEpisodes) {
+    const duration = demoDurations[episode.id]
+    if (duration !== undefined) player.durations.set(episode.source, duration)
+  }
   const scenario = ref<PodcastScenario>('ready')
   const chartItems = demoEpisodes.map(episode => ({ ...episode, releaseDate: episode.date, cover: episode.cover }))
 

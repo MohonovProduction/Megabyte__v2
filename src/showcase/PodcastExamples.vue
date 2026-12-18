@@ -64,7 +64,7 @@ function toggleCard(initial: EpisodeState) {
 
   <div v-else-if="level === 'organisms'" id="podcast-chart-demo" tabindex="-1" class="podcast-example">
     <h3>PodcastChart · список, шкала и управление</h3>
-    <p class="editorial-meta">Первый выпуск остаётся в верхнем блоке при переключении строк. Шкала в нём относится только к первому выпуску и не показывает время другого. Время можно двигать клавиатурой, когда оно доступно.</p>
+    <p class="editorial-meta">Первый выпуск остаётся в верхнем блоке при переключении строк. Шкала в нём относится только к первому выпуску и не показывает время другого. В строке слева номер и кнопка, справа известная длительность. Время на шкале можно менять клавиатурой.</p>
     <div class="editorial-filters" role="group" aria-label="Сценарии чарта">
       <button v-for="entry in podcastScenarios" :key="entry.id" type="button"
               :aria-pressed="scenario === entry.id" :class="{ active: scenario === entry.id }"

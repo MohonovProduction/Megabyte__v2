@@ -6,6 +6,7 @@ import type { Episode, PlaybackStatus } from '@/types/content'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
 import PodcastChartRow from '@/components/molecules/PodcastChartRow.vue'
+import { formatPodcastTime } from '@/utils/podcastTime'
 
 const props = withDefaults(defineProps<{ id: string; limit?: number }>(), {limit: 5})
 const chart = usePodcastChartStore()
@@ -20,11 +21,6 @@ function isCurrent(episode: Episode) {
 
 function statusFor(episode: Episode): PlaybackStatus {
   return isCurrent(episode) ? player.status : 'idle'
-}
-
-function clock(value: number) {
-  const seconds = Math.floor(value)
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
 onMounted(() => {
@@ -43,18 +39,19 @@ onMounted(() => {
           <h3>{{ featured.title }}</h3>
           <div class="podcast-chart__timeline">
             <template v-if="controlsActive && player.duration">
-              <span>{{ clock(player.position) }}</span>
+              <span>{{ formatPodcastTime(player.position) }}</span>
               <input type="range" min="0" :max="player.duration" step="1" :value="player.position" aria-label="Позиция воспроизведения"
-                     :aria-valuetext="clock(player.position)" @input="player.seek(Number(($event.target as HTMLInputElement).value))"/>
-              <span>{{ clock(player.duration) }}</span>
+                     :aria-valuetext="formatPodcastTime(player.position)" @input="player.seek(Number(($event.target as HTMLInputElement).value))"/>
+              <span>{{ formatPodcastTime(player.duration) }}</span>
             </template>
           </div>
           <PodcastPlayButton :status="statusFor(featured)" :episode-title="featured.title"
                              :disabled="!featured.source" @toggle="player.toggle(featured)"/>
         </div>
       </div>
-      <ol class="podcast-chart__list">
-        <PodcastChartRow v-for="episode in items" :key="episode.id" :episode="episode"
+      <ol class="podcast-chart__list" role="list">
+        <PodcastChartRow v-for="(episode, index) in items" :key="episode.id" :episode="episode"
+                         :position="index + 1" :duration="player.durations.get(episode.source)"
                          :status="statusFor(episode)" :current="isCurrent(episode)" @toggle="player.toggle(episode)"/>
       </ol>
       <p v-if="items.some(isCurrent) && player.status === 'error'" class="editorial-meta" role="status">
@@ -73,10 +70,10 @@ onMounted(() => {
       </div>
       <div class="podcast-chart__list">
         <div v-for="i in limit" :key="i" class="podcast-chart__row">
+          <span class="editorial-skeleton__action podcast-chart__row-control"/>
           <PodcastCover loading/>
           <span class="editorial-skeleton__line podcast-chart__title"/>
           <span class="editorial-skeleton__line podcast-chart__series"/>
-          <span class="editorial-skeleton__action podcast-chart__row-action"/>
         </div>
       </div>
     </div>
