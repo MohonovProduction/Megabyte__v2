@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { inject, reactive } from 'vue'
+import { inject, reactive, ref } from 'vue'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
+import PodcastTimeline from '@/components/atoms/PodcastTimeline.vue'
 import EpisodeCard from '@/components/molecules/EpisodeCard.vue'
 import SeriesCard from '@/components/molecules/SeriesCard.vue'
 import PodcastChart from '@/components/home/PodcastChart.vue'
@@ -15,6 +16,7 @@ const demo = inject(podcastDemoKey)
 if (!demo) throw new Error('Витрина подкастов: не подключены демонстрационные данные.')
 const { player, scenario, select } = demo
 type EpisodeState = typeof episodeStates[number]['id']
+const timelinePosition = ref(195)
 const cardStates = reactive<Partial<Record<EpisodeState, EpisodeState>>>({})
 
 function toggleCard(initial: EpisodeState) {
@@ -47,6 +49,11 @@ function toggleCard(initial: EpisodeState) {
                            @toggle="toggleCard(state.id)"/>
       </template>
     </StateMatrix>
+    <h3 id="podcast-timeline-demo" tabindex="-1">PodcastTimeline · шкала перемотки</h3>
+    <p class="editorial-meta">Нажатие, перетаскивание и клавиши изменяют позицию, не запуская аудио.</p>
+    <PodcastTimeline :duration="3827" :position="timelinePosition" @seek="timelinePosition = $event"/>
+    <p class="editorial-meta">Длительность неизвестна</p>
+    <PodcastTimeline/>
   </div>
 
   <div v-else-if="level === 'molecules'" id="podcast-cards" tabindex="-1" class="podcast-example">
@@ -73,10 +80,10 @@ function toggleCard(initial: EpisodeState) {
     <PodcastChart id="showcase-podcast-chart" :limit="3"/>
   </div>
 
-  <div v-else id="podcast-player-demo" tabindex="-1" class="podcast-example podcast-example--player">
-    <h3>PodcastPlayer · мини-плеер</h3>
+  <div v-else id="podcast-player-demo" tabindex="-1" class="podcast-example">
+    <h3 tabindex="-1">PodcastPlayer · мини-плеер</h3>
     <p class="editorial-meta">Использует тот же демонстрационный трек, что и <a href="#podcast-chart-demo">чарт</a>. Здесь панель показана в блоке, на сайте она закреплена снизу.</p>
-    <PodcastPlayer/>
+    <PodcastPlayer inline/>
     <p v-if="!player.track" class="editorial-meta">Нет выбранного выпуска. Выбери сценарий с треком в чарте.</p>
   </div>
 </template>
@@ -99,8 +106,4 @@ function toggleCard(initial: EpisodeState) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 }
 .podcast-example :deep(.episode-card) { inline-size: 100%; padding: 0; }
-.podcast-example--player :deep(.mini-player) {
-  position: static;
-  border-radius: var(--radius-card);
-}
 </style>

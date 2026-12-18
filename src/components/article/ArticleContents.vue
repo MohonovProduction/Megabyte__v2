@@ -28,8 +28,8 @@ function update() {
   active.value = (current ?? headings[0])?.id ?? ''
 }
 onMounted(() => {
-  headings = Array.from(document.querySelectorAll<HTMLElement>('.reader-prose [id^="section-"]'))
-  sections.value = headings.map(el => ({ id: el.id, title: el.innerText }))
+  headings = Array.from(document.querySelectorAll<HTMLElement>('.reader-prose :is(h1,h2,h3,h4,h5,h6)[id^="section-"]'))
+  sections.value = headings.map(el => ({ id: el.id, title: el.querySelector<HTMLElement>('.anchor-heading__title')?.innerText ?? el.innerText }))
   update()
   window.addEventListener('scroll', update, { passive: true })
 })

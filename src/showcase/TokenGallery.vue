@@ -5,9 +5,10 @@ const groups = [
   { title: 'Палитра', preview: 'color', names: [
     '--color-background', '--color-surface', '--color-ink', '--color-muted', '--color-line',
     '--color-accent', '--color-accent-hover', '--color-cover-placeholder', '--color-music',
+    '--color-footer-surface', '--color-footer-text', '--color-footer-muted', '--color-footer-line',
   ] },
   { title: 'Типографика', preview: 'type', names: [
-    '--font-primary', '--type-display', '--type-section', '--type-card', '--type-compact',
+    '--font-primary', '--font-heading', '--type-display', '--type-section', '--type-card', '--type-compact',
     '--type-body', '--type-meta', '--type-badge', '--type-reader', '--type-reader-heading',
   ] },
   { title: 'Сетка и отступы', preview: 'none', names: [
@@ -26,7 +27,7 @@ const groups = [
     '--author-avatar-size', '--author-content-min', '--skeleton-line', '--skeleton-secondary-line',
   ] },
   { title: 'Скругления и тени', preview: 'none', names: [
-    '--radius-card', '--radius-small', '--radius-pill', '--shadow-card', '--shadow-paper',
+    '--radius-card', '--radius-small', '--radius-pill', '--shadow-card', '--shadow-paper', '--shadow-header',
   ] },
   { title: 'Движение и фокус', preview: 'none', names: [
     '--motion-feedback', '--motion-list', '--motion-list-offset', '--motion-easing',
@@ -59,7 +60,9 @@ onUnmounted(() => window.removeEventListener('resize', readTokens))
           <dd v-if="group.preview === 'color'" aria-hidden="true">
             <span class="swatch" :style="{ backgroundColor: 'var(' + name + ')' }"/>
           </dd>
-          <dd v-else-if="group.preview === 'type' && name !== '--font-primary'" aria-hidden="true"
+          <dd v-else-if="group.preview === 'type' && name.startsWith('--font-')" aria-hidden="true"
+              :style="{ fontFamily: 'var(' + name + ')', fontWeight: name === '--font-heading' ? 700 : 400 }">Мегабайт / NewTone</dd>
+          <dd v-else-if="group.preview === 'type'" aria-hidden="true"
               :style="{ font: 'var(' + name + ')' }">Аа</dd>
           <dd v-else-if="group.preview === 'size'" aria-hidden="true">
             <span class="ruler" :style="{ inlineSize: 'var(' + name + ')' }"/>

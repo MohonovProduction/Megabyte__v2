@@ -70,7 +70,9 @@ onScopeDispose(() => {
 <template>
   <div ref="sheet" class="pdf-sheet" :style="{ aspectRatio: actualRatio ?? initialRatio }" :class="{ 'editorial-shimmer': !ready && !failed && !cover }"
       :aria-busy="!ready && !failed">
-    <img v-if="cover && !ready" :src="cover" alt="Обложка выпуска"/>
+    <Transition name="pdf-cover">
+      <img v-if="cover && !ready" class="pdf-sheet__cover" :src="cover" alt="Обложка выпуска"/>
+    </Transition>
     <canvas ref="canvas" width="0" height="0" :style="{ visibility: ready ? 'visible' : 'hidden' }" role="img"
       :aria-label="'Страница ' + page"/>
     <div v-if="failed" class="pdf-sheet__error">

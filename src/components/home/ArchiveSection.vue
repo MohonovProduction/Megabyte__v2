@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T">
+import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import {useGridPagination} from '@/composables/useGridPagination'
 import {onScopeDispose, ref} from 'vue'
 import type {ContentPage} from '@/api/content'
@@ -31,20 +32,19 @@ const {
   changeSize
 } = useGridPagination(section, () => props.catalog ? '--podcast-columns' : props.paper ? '--archive-columns' : '--article-columns', selectSize)
 onScopeDispose(() => controller?.abort())
+defineExpose({ retry })
 </script>
 
 <template>
   <section ref="section" class="editorial-section" :aria-labelledby="`${id}-title`">
-    <h2 :id="`${id}-title`" class="editorial-section__heading">{{
-        title
-      }}
-    </h2>
+    <AnchorHeading :id="`${id}-title`" class="editorial-section__heading">{{ title }}</AnchorHeading>
     <EditorialList
         :id="`${id}-list`"
         :grid-class="catalog ? 'series-grid series-grid--catalog' : paper ? 'editorial-grid--paper' : 'editorial-grid--articles'"
         :variant="catalog ? 'series' : paper ? 'paper' : undefined"
         :loading="loading"
         :placeholders="loading && !items.length ? requestedSize : 0"
+        :pagination="{ page, pages: pageCount }" @page-change="selectPage"
     >
       <slot v-for="item in items" :key="itemKey(item)" :item="item"/>
     </EditorialList>

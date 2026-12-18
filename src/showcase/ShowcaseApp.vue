@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { ref } from 'vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import BaseChip from '@/components/atoms/BaseChip.vue'
@@ -8,11 +9,16 @@ import ContentPagination from '@/components/molecules/ContentPagination.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import EditorialList from '@/components/molecules/EditorialList.vue'
 import ArticleBody from '@/components/article/ArticleBody.vue'
+import LatestReleaseHero, { type ReleaseHeroStage } from '@/components/layout/LatestReleaseHero.vue'
+import samplePaperCover from './paper-cover.svg'
+import { demoEpisodes } from './podcastFixtures'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
+import SiteHeader from '@/components/layout/SiteHeader.vue'
 import StateMatrix from './StateMatrix.vue'
 import TokenGallery from './TokenGallery.vue'
 import ComponentRegistry from './ComponentRegistry.vue'
 import PodcastExamples from './PodcastExamples.vue'
+import LoadingExample from './LoadingExample.vue'
 import { chipStates, listStates, sampleArticle, sections } from './fixtures'
 
 const chipSelected = ref(false)
@@ -21,6 +27,12 @@ const page = ref(1)
 const pageSize = ref(4)
 const sizes = [4, 8, 12] as const
 const retryMessage = ref('')
+const releaseState = ref<ReleaseHeroStage>('ready')
+const releaseStates = [
+  { id: 'ready', label: 'Готов' }, { id: 'loading', label: 'Загрузка' },
+  { id: 'error', label: 'Ошибка' }, { id: 'empty', label: 'Пусто' },
+] as const
+const samplePaper = { title: 'Как студенческая редакция собирает новый номер', date: '2026-11-30', cover: samplePaperCover }
 </script>
 
 <template>
@@ -92,6 +104,11 @@ const retryMessage = ref('')
                                  @page-change="page = $event" @size-change="pageSize = $event; page = 1"/>
             </div>
             <PodcastExamples level="molecules"/>
+            <div class="showcase__sample">
+              <AnchorHeading as="h3" id="anchor-heading-demo">Заголовок со ссылкой на раздел</AnchorHeading>
+              <p class="editorial-meta">Наведи указатель или перейди к значку клавишей Tab. Нажми на заголовок или значок, чтобы скопировать ссылку.</p>
+            </div>
+            <LoadingExample />
           </template>
 
           <template v-else-if="section.id === 'organisms'">
@@ -118,8 +135,31 @@ const retryMessage = ref('')
                 </div>
               </div>
             </div>
+            <div id="section-intro-demo" class="showcase__sample">
+              <h3>LatestReleaseHero · последний выпуск</h3>
+              <p class="editorial-meta">Стопка печатного выпуска и квадратная обложка подкаста. Данные демонстрационные.</p>
+              <div class="editorial-filters" role="group" aria-label="Состояния последнего выпуска">
+                <button v-for="entry in releaseStates" :key="entry.id" type="button" :aria-pressed="releaseState === entry.id"
+                        :class="{ active: releaseState === entry.id }" @click="releaseState = entry.id">{{ entry.label }}</button>
+              </div>
+              <LatestReleaseHero id="release-paper-demo" format="newspaper" label="Газета «Мегабайт»"
+                                 :release="releaseState === 'ready' ? samplePaper : undefined" :status="releaseState"
+                                 catalog-label="К выпускам газеты" :catalog-to="{ name: 'newspapers', query: { type: 'newspaper' } }">
+                <template #action><button type="button" class="editorial-button">Читать выпуск</button></template>
+              </LatestReleaseHero>
+              <LatestReleaseHero id="release-podcast-demo" format="podcast" label="Подкасты"
+                                 :release="releaseState === 'ready' ? demoEpisodes[0] : undefined" :status="releaseState"
+                                 catalog-label="К подкастам" :catalog-to="{ name: 'podcasts' }">
+                <template #action><button type="button" class="editorial-button">Слушать</button></template>
+              </LatestReleaseHero>
+            </div>
+            <div class="showcase__sample showcase__header-demo">
+              <h3>SiteHeader · шапка</h3>
+              <p class="editorial-meta">Мягкая тень общей шапки. Навигация в примере неактивна.</p>
+              <div inert><SiteHeader/></div>
+            </div>
             <div class="showcase__sample">
-              <h3>SiteFooter · подвал</h3>
+              <h3>SiteFooter · тёмный подвал</h3>
               <p class="editorial-meta">Предпросмотр каркаса. Ссылки внутри примера неактивны.</p>
               <SiteFooter inert/>
             </div>
@@ -196,6 +236,8 @@ const retryMessage = ref('')
   border-radius: var(--radius-card);
   background: var(--color-surface);
 }
+.showcase__header-demo :deep(.header) { position: relative; top: auto; width: 100%; }
+.showcase__header-demo :deep(.mobile-menu-button) { display: none; }
 .showcase__sample :deep(.footer) { padding: 0; }
 .showcase__sample :deep(.footer__inner) { width: 100%; }
 .showcase__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }

@@ -78,11 +78,14 @@ watch(article, (value) => {
       <ArticleRecommendations :key="id" :id="id"/>
     </template>
     <div v-else-if="status === 'loading'" class="reader-article" aria-hidden="true">
-      <div v-if="editorialLayout" class="reader-heading reader-editorial-heading">
-        <span class="editorial-skeleton__line editorial-shimmer"/>
-        <span class="editorial-skeleton__line editorial-skeleton__line--short editorial-shimmer"/>
-      </div>
-      <div class="reader-hero reader-hero--covered reader-hero--skeleton editorial-shimmer">
+      <template v-if="editorialLayout">
+        <div class="reader-heading reader-editorial-heading">
+          <span class="editorial-skeleton__line editorial-shimmer"/>
+          <span class="editorial-skeleton__line editorial-skeleton__line--short editorial-shimmer"/>
+        </div>
+        <figure class="reader-editorial-cover editorial-shimmer"/>
+      </template>
+      <div v-else class="reader-hero reader-hero--covered reader-hero--skeleton editorial-shimmer">
         <div class="reader-heading">
           <span class="editorial-skeleton__line" />
           <span class="editorial-skeleton__line editorial-skeleton__line--short" />

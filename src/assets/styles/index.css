@@ -1,8 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+@import './fonts.css';
 
 @import './tokens.css';
 @import './main.css';
-@import './themes/glass.css';
 
 @import './editorial.css';
 @import './reader.css';

@@ -27,5 +27,5 @@ async function show(event: Event) {
 
 <template>
   <img :key="src" ref="element" :src="src" decoding="async"
-    :class="{ 'decoded-image--loading': state === 'loading' }" @load="show" @error="fail" />
+    :class="{ 'decoded-image--loading': state === 'loading', 'decoded-image--ready': state === 'ready' }" @load="show" @error="fail" />
 </template>

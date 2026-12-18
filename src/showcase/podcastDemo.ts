@@ -22,6 +22,7 @@ export function createPodcastDemo(pinia: Pinia) {
     player.currentId = null
     player.position = 0
     player.duration = undefined
+    player.canSeek = false
     player.status = 'idle'
   }
 
@@ -30,6 +31,7 @@ export function createPodcastDemo(pinia: Pinia) {
     player.currentId = episode.id
     player.position = position
     player.duration = demoDurations[episode.id]
+    player.canSeek = player.duration !== undefined && status !== 'loading' && status !== 'error'
     player.status = status
   }
 
@@ -40,7 +42,7 @@ export function createPodcastDemo(pinia: Pinia) {
     chart.error = next === 'list-error'
     chart.chart = chart.loading || chart.error
       ? undefined
-      : { items: next === 'empty' ? [] : chartItems, incomplete: false }
+      : { items: next === 'empty' ? [] : chartItems, latestPublished: next === 'empty' ? undefined : chartItems[0], incomplete: false }
 
     if (next === 'ready') setTrack(demoEpisodes[0], 'idle')
     if (next === 'playing') setTrack(demoEpisodes[0], 'playing', 199)
@@ -63,7 +65,7 @@ export function createPodcastDemo(pinia: Pinia) {
     scenario.value = wasPlaying ? 'paused' : wasLoading ? 'ready' : 'playing'
   }
   player.seek = (position) => {
-    if (player.duration && Number.isFinite(position)) {
+    if (player.canSeek && player.duration && Number.isFinite(position)) {
       player.position = Math.max(0, Math.min(position, player.duration))
     }
   }

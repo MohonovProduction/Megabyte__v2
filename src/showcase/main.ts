@@ -3,6 +3,7 @@ import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import ShowcaseApp from './ShowcaseApp.vue'
 import { installEditorialTypography } from '@/utils/domTypography'
+import { installShimmerVisibility } from '@/utils/shimmerVisibility'
 import { createPodcastDemo, podcastDemoKey } from './podcastDemo'
 import '@/assets/styles/index.css'
 import 'virtual:editorial-typography.css'
@@ -14,6 +15,10 @@ const router = createRouter({
   routes: [
     { path: '/', component: Placeholder },
     { path: '/about', component: Placeholder },
+    { path: '/newspapers', name: 'newspapers', component: Placeholder },
+    { path: '/stories', component: Placeholder },
+    { path: '/search', name: 'search', component: Placeholder },
+    { path: '/podcasts', name: 'podcasts', component: Placeholder },
     { path: '/podcasts/:id', name: 'podcast', component: Placeholder },
   ],
 })
@@ -24,4 +29,5 @@ const root = document.getElementById('app')
 if (root) {
   app.mount(root)
   app.onUnmount(installEditorialTypography(root))
+  app.onUnmount(installShimmerVisibility(root))
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import LatestPaper from './LatestPaper.vue'
+import type { HomePaperSnapshot } from './PaperSection.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 import {fetchStories} from '@/api/mocks/home'
 import {fetchFeatured} from '@/api/content'
@@ -8,6 +9,9 @@ import ArticleCard from '@/components/molecules/ArticleCard.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import {usePagedContent} from '@/composables/usePagedContent'
 
+defineProps<{ papers: Record<'newspaper' | 'newton', HomePaperSnapshot> }>()
+defineEmits<{ retryPaper: [type: 'newspaper' | 'newton'] }>()
+
 const {items, loading, error, loadMore} = usePagedContent(fetchFeatured, (item) => item.id)
 const stories = usePagedContent(() => fetchStories(0, 2), item => item.href)
 void stories.loadMore()
@@ -15,7 +19,7 @@ void loadMore()
 </script>
 
 <template>
-  <section class="editorial-section" aria-labelledby="featured-title">
+  <section class="editorial-section editorial-section--hero" aria-labelledby="featured-title">
     <h1 id="featured-title" class="sr-only">Главное</h1>
     <div class="featured-grid" :aria-busy="loading">
       <ArticleCard v-if="items[0]" :item="items[0]" variant="featured"/>
@@ -25,8 +29,8 @@ void loadMore()
         <ArticleCard v-for="item in items.slice(1, 3)" :key="item.id" :item="item" variant="compact"/>
         <EditorialSkeleton v-for="index in loading ? 2 : 0" :key="index" variant="compact"/>
         <div class="paper-pair">
-          <LatestPaper type="newspaper"/>
-          <LatestPaper type="newton"/>
+          <LatestPaper :issue="papers.newspaper.first" :loading="papers.newspaper.loading" :error="papers.newspaper.error" @retry="$emit('retryPaper', 'newspaper')"/>
+          <LatestPaper :issue="papers.newton.first" :loading="papers.newton.loading" :error="papers.newton.error" @retry="$emit('retryPaper', 'newton')"/>
         </div>
       </div>
     </div>

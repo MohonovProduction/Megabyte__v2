@@ -3,6 +3,7 @@ import {createPinia} from 'pinia'
 import App from './App.vue'
 import router from './router'
 import { installEditorialTypography } from '@/utils/domTypography'
+import { installShimmerVisibility } from '@/utils/shimmerVisibility'
 import { installWheelScroll } from '@/utils/wheelScroll'
 import './assets/styles/index.css'
 import 'virtual:editorial-typography.css'
@@ -15,5 +16,6 @@ void router.isReady().then(() => {
   if (!root) return
   app.mount(root)
   app.onUnmount(installEditorialTypography(root))
+  app.onUnmount(installShimmerVisibility(root))
   app.onUnmount(installWheelScroll())
 })

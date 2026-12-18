@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420">
+  <rect width="300" height="420" fill="#fffdf7"/>
+  <rect x="22" y="24" width="256" height="52" rx="4" fill="#b52b1d"/>
+  <text x="35" y="58" font-family="system-ui,sans-serif" font-weight="700" font-size="24" fill="#fff">ПРИМЕР</text>
+  <rect x="22" y="92" width="256" height="158" fill="#e1dfd5"/>
+  <path d="M22 236 96 150l54 52 49-64 79 78v34H22z" fill="#9d9a8f"/>
+  <path stroke="#b7afa2" stroke-width="4" d="M22 275h114m-114 17h114m-114 17h114m-114 17h114m-114 17h114m-114 17h114m24-85h118m-118 17h118m-118 17h118m-118 17h118m-118 17h118m-118 17h118"/>
+</svg>

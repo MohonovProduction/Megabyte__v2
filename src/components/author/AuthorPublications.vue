@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { useGridPagination } from '@/composables/useGridPagination'
 import { ref, onScopeDispose } from 'vue'
 import { fetchAuthorArticles } from '@/api/articles'
@@ -24,12 +25,13 @@ onScopeDispose(() => controller?.abort())
 
 <template>
   <section ref="section" class="editorial-section" aria-labelledby="author-publications-title">
-    <h2 id="author-publications-title" class="reader-section-heading">Публикации</h2>
+    <AnchorHeading id="author-publications-title" class="reader-section-heading">Публикации</AnchorHeading>
     <EditorialList id="author-publications" grid-class="editorial-grid--articles" variant="article"
-      :loading="loading" :placeholders="loading && !items.length ? requestedSize : 0">
+      :loading="loading" :placeholders="loading && !items.length ? requestedSize : 0"
+      :pagination="{ page, pages: pageCount }" @page-change="selectPage">
       <ArticleCard v-for="item in items" :key="item.id" :item="item" />
     </EditorialList>
     <ContentStatus :loading="loading" :error="error" :empty="!items.length" list-id="author-publications" @load="retry" />
-    <ContentPagination v-if="total" :page="page" :pages="pageCount" :size="size" label="Публикации" list-id="author-publications" @page-change="selectPage" :sizes="sizes" @size-change="changeSize" />
+    <ContentPagination v-if="total || loading" :pending="!total" :page="page" :pages="pageCount" :size="total ? size : requestedSize" label="Публикации" list-id="author-publications" @page-change="selectPage" :sizes="sizes" @size-change="changeSize" />
   </section>
 </template>
