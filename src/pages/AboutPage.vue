@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import { about } from '@/content/about'
@@ -15,7 +16,7 @@ import { about } from '@/content/about'
     </header>
 
     <section class="editorial-section" aria-labelledby="formats">
-      <h2 id="formats" class="about-heading" tabindex="-1">Что мы делаем</h2>
+      <AnchorHeading id="formats" class="about-heading">Что мы делаем</AnchorHeading>
       <ul class="about-grid">
         <li v-for="format in about.formats" :key="format.to" class="about-panel">
           <h3><RouterLink class="about-link" :to="format.to">{{ format.title }}<AppIcon name="arrow_forward"/></RouterLink></h3>
@@ -25,12 +26,12 @@ import { about } from '@/content/about'
     </section>
 
     <section v-if="about.team" class="editorial-section" aria-labelledby="team">
-      <h2 id="team" class="about-heading" tabindex="-1">Кто делает «Мегабайт»</h2>
+      <AnchorHeading id="team" class="about-heading">Кто делает «Мегабайт»</AnchorHeading>
       <p class="about-prose">{{ about.team }}</p>
     </section>
 
     <section v-if="about.projects.length" class="editorial-section" aria-labelledby="projects">
-      <h2 id="projects" class="about-heading" tabindex="-1">Проекты</h2>
+      <AnchorHeading id="projects" class="about-heading">Проекты</AnchorHeading>
       <ul class="about-grid">
         <li v-for="project in about.projects" :key="project.title" class="about-panel">
           <h3>{{ project.title }}</h3>
@@ -43,7 +44,7 @@ import { about } from '@/content/about'
     </section>
 
     <section class="editorial-section" aria-labelledby="contacts">
-      <h2 id="contacts" class="about-heading" tabindex="-1">Контакты редакции</h2>
+      <AnchorHeading id="contacts" class="about-heading">Контакты редакции</AnchorHeading>
       <address class="about-panel about-contact">
         <dl>
           <dt>Почта</dt>
@@ -52,6 +53,10 @@ import { about } from '@/content/about'
           <dd><a :href="about.contacts.phoneHref">{{ about.contacts.phone }}</a></dd>
           <dt>Адрес</dt>
           <dd>{{ about.contacts.address }}</dd>
+          <dt>Учредитель</dt>
+          <dd>{{ about.contacts.founder }}</dd>
+          <dt>Свидетельство СМИ</dt>
+          <dd><a :href="about.contacts.official">{{ about.contacts.registration }}</a></dd>
         </dl>
         <nav class="about-social" aria-label="Социальные сети редакции">
           <SocialLinks variant="footer"/>

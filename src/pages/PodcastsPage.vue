@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { computed, onMounted, onScopeDispose, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import PodcastChart from '@/components/home/PodcastChart.vue'
@@ -59,7 +60,7 @@ onScopeDispose(() => {
     <PodcastChart id="podcasts-chart"/>
     <section id="series" ref="section" class="editorial-section podcast-series-anchor"
              aria-labelledby="podcast-series-heading" tabindex="-1">
-      <h2 id="podcast-series-heading" class="editorial-section__heading">Серии</h2>
+      <AnchorHeading id="podcast-series-heading" class="editorial-section__heading">Серии</AnchorHeading>
       <EditorialList v-if="initialized" id="catalog-list" grid-class="series-grid series-grid--catalog"
                      variant="series" :loading="loading" :placeholders="loading && !items.length ? columns : 0">
         <SeriesCard v-for="item in items" :key="item.id" :item="item"/>
