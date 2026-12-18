@@ -18,29 +18,39 @@ const props = defineProps<{
   catalogTo: RouteLocationRaw
 }>()
 const failed = ref(false)
+const coverRatio = ref<number>()
 const source = computed(() => webUrl(props.release?.cover))
 const date = computed(() => formatEditorialDate(props.release?.date))
-watch(source, () => { failed.value = false })
+watch(source, () => {
+  failed.value = false
+  coverRatio.value = undefined
+})
+
+function readCoverSize(event: Event) {
+  const img = event.currentTarget as HTMLImageElement
+  if (img.naturalWidth > 0 && img.naturalHeight > 0) coverRatio.value = img.naturalWidth / img.naturalHeight
+}
 </script>
 
 <template>
-  <section class="release-hero" :class="`release-hero--${format}`" :aria-labelledby="`${id}-heading`">
+  <section class="release-hero" :class="`release-hero--${format}`" :aria-label="label">
     <div class="release-hero__art" aria-hidden="true">
       <div class="release-hero__stack">
-        <span class="release-hero__layer release-hero__layer--rear"/>
-        <span class="release-hero__layer release-hero__layer--middle"/>
-        <div class="release-hero__front"
-             :class="{ 'release-hero__front--paper': format !== 'podcast',
-                       'release-hero__front--loading editorial-shimmer': status === 'loading' && format !== 'podcast' }">
-          <PodcastCover v-if="format === 'podcast'" :src="source" :loading="status === 'loading'"/>
-          <DecodedImage v-else-if="source && !failed" :src="source" alt="" loading="lazy" @error="failed = true"/>
-          <AppIcon v-else-if="status !== 'loading'" name="newspaper" class="release-hero__placeholder" :size="32"/>
+        <div class="release-hero__media" :style="coverRatio ? { '--release-intrinsic-ratio': coverRatio } : undefined">
+          <span class="release-hero__layer release-hero__layer--rear"/>
+          <span class="release-hero__layer release-hero__layer--middle"/>
+          <div class="release-hero__front"
+               :class="{ 'release-hero__front--loading editorial-shimmer': status === 'loading' && format !== 'podcast' }">
+            <PodcastCover v-if="format === 'podcast'" :src="source" :loading="status === 'loading'"/>
+            <DecodedImage v-else-if="source && !failed" :src="source" alt="" loading="lazy"
+                          @load="readCoverSize" @error="failed = true"/>
+            <AppIcon v-else-if="status !== 'loading'" name="newspaper" class="release-hero__placeholder" :size="32"/>
+          </div>
         </div>
       </div>
     </div>
 
     <div class="release-hero__copy">
-      <p class="release-hero__label">{{ label }}</p>
       <h2 :id="`${id}-heading`" class="release-hero__title">{{ release?.title ?? 'Последний выпуск' }}</h2>
       <p v-if="release?.series || date" class="release-hero__meta">
         <span v-if="release?.series">{{ release.series }}</span>
@@ -64,7 +74,8 @@ watch(source, () => { failed.value = false })
   --release-art-width: 13rem;
   --release-cover-ratio: var(--paper-cover-frame);
   --release-shadow: var(--shadow-paper);
-  --release-radius: var(--radius-small);
+  --release-radius: 0;
+  --release-intrinsic-ratio: var(--release-cover-ratio);
   display: grid;
   grid-template-areas: "art" "copy";
   align-items: center;
@@ -74,7 +85,10 @@ watch(source, () => { failed.value = false })
   color: var(--color-ink);
 }
 .release-hero--newspaper { --release-cover-ratio: var(--paper-ratio); }
-.release-hero--podcast { --release-cover-ratio: var(--cover-square); }
+.release-hero--podcast {
+  --release-cover-ratio: var(--cover-square);
+  --release-radius: var(--radius-small);
+}
 .release-hero__art {
   grid-area: art;
   display: grid;
@@ -83,25 +97,31 @@ watch(source, () => { failed.value = false })
   padding: var(--space-8) var(--space-6);
 }
 .release-hero__stack {
-  position: relative;
-  isolation: isolate;
+  display: grid;
+  place-items: center;
   inline-size: min(100%, var(--release-art-width));
   aspect-ratio: var(--release-cover-ratio);
+  container-type: size;
+}
+.release-hero__media {
+  position: relative;
+  isolation: isolate;
+  inline-size: min(100%, calc(100cqh * var(--release-intrinsic-ratio)));
+  aspect-ratio: var(--release-intrinsic-ratio);
 }
 .release-hero__layer, .release-hero__front {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   border-radius: var(--release-radius);
 }
-.release-hero__layer {
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-}
-.release-hero__layer--rear { transform: translate(var(--space-3), var(--space-1)) rotate(5deg); }
-.release-hero__layer--middle { transform: translate(calc(-1 * var(--space-3)), var(--space-1)) rotate(-4deg); }
-.release-hero--podcast .release-hero__layer { border: 0; background: var(--color-line); }
+.release-hero__layer { background: var(--color-cover-placeholder); }
+.release-hero__layer--middle { background: var(--color-surface); }
+.release-hero--podcast .release-hero__layer { background: var(--color-line); }
+.release-hero--podcast .release-hero__layer--rear { transform: translate(var(--space-2), var(--space-1)) rotate(4deg); }
 .release-hero--podcast .release-hero__layer--middle {
   background: color-mix(in srgb, var(--color-ink) 14%, var(--color-surface));
+  transform: translate(calc(-1 * var(--space-2)), var(--space-1)) rotate(-4deg);
 }
 .release-hero__front {
   display: grid;
@@ -117,12 +137,17 @@ watch(source, () => { failed.value = false })
   block-size: 100%;
   object-fit: contain;
 }
-.release-hero__front :deep(.podcast-cover img) { object-fit: contain; }
+.release-hero__front :deep(.podcast-cover .editorial-cover__surface) {
+  inset: 0;
+  border-radius: inherit;
+  transform: none;
+}
+.release-hero__front :deep(.podcast-cover img) { object-fit: contain; object-position: center; }
 .release-hero__front--loading { background: var(--color-cover-placeholder); }
 .release-hero__front .podcast-cover { pointer-events: none; border-radius: inherit; }
 .release-hero__copy { grid-area: copy; display: grid; align-content: center; gap: var(--space-3); min-inline-size: 0; overflow-wrap: anywhere; }
-.release-hero__label, .release-hero__title, .release-hero__meta { margin: 0; }
-.release-hero__label, .release-hero__meta { font: var(--type-meta); color: var(--color-muted); }
+.release-hero__title, .release-hero__meta { margin: 0; }
+.release-hero__meta { font: var(--type-meta); color: var(--color-muted); }
 .release-hero__title { font: var(--type-reader-heading); }
 .release-hero__meta, .release-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .release-hero__actions { margin-block-start: var(--space-1); }
@@ -157,8 +182,8 @@ watch(source, () => { failed.value = false })
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .release-hero__layer, .release-hero__front { transition: transform var(--motion-list) var(--motion-easing); }
-  .release-hero__art:hover .release-hero__layer--rear { transform: translate(var(--space-4), var(--space-2)) rotate(7deg); }
-  .release-hero__art:hover .release-hero__layer--middle { transform: translate(calc(-1 * var(--space-4)), var(--space-2)) rotate(-6deg); }
-  .release-hero__art:hover .release-hero__front { transform: translateY(calc(-1 * var(--space-1))); }
+  .release-hero__media:hover .release-hero__layer--rear { transform: translate(var(--space-3), var(--space-1)) rotate(5deg); }
+  .release-hero__media:hover .release-hero__layer--middle { transform: translate(calc(-1 * var(--space-3)), var(--space-1)) rotate(-4deg); }
+  .release-hero__media:hover .release-hero__front { transform: translateY(calc(-1 * var(--space-1))); }
 }
 </style>
