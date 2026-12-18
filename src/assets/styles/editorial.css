@@ -337,26 +337,35 @@
 .editorial-shimmer,
 .editorial-cover__surface:has(> .decoded-image--loading),
 .reader-figure__media:has(> .decoded-image--loading) {
-  background: var(--color-cover-placeholder) linear-gradient(
-    105deg,
-    transparent 35%,
-    var(--color-surface) 50%,
-    transparent 65%
-  ) 100% 0 / 240% 100% no-repeat;
+  overflow: clip;
+  background: var(--color-cover-placeholder);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  :is(.editorial-skeleton__cover, .editorial-skeleton__line, .editorial-skeleton__action, .editorial-shimmer),
-  .editorial-cover__surface:has(> .decoded-image--loading),
-  .reader-figure__media:has(> .decoded-image--loading) {
-    animation: editorial-shimmer var(--skeleton-duration) linear infinite;
-  }
+/* Both ends of the loop are completely outside the clipped placeholder. */
+:where(.editorial-skeleton__cover, .editorial-skeleton__line, .editorial-skeleton__action, .editorial-shimmer,
+  .editorial-cover__surface:has(> .decoded-image--loading), .reader-figure__media:has(> .decoded-image--loading)) {
+  position: relative;
 }
 
 .decoded-image--loading { opacity: 0; }
 
+@media (prefers-reduced-motion: no-preference) {
+  [data-shimmer-track]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, var(--color-surface) 50%, transparent 65%);
+    animation: editorial-shimmer var(--skeleton-duration) linear infinite paused;
+  }
+
+  [data-shimmer-active] [data-shimmer-visible]::before { animation-play-state: running; }
+  .decoded-image--loading, .decoded-image--ready { transition: opacity var(--motion-feedback) var(--motion-easing); }
+}
+
 @keyframes editorial-shimmer {
-  to { background-position: 0 0; }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 
 .editorial-skeleton__cover {
