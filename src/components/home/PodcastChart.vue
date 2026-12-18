@@ -73,8 +73,8 @@ onMounted(() => {
       <div class="podcast-chart__hero">
         <PodcastCover class="podcast-chart__cover" loading/>
         <div class="podcast-chart__copy">
-          <span class="editorial-skeleton__line"/>
-          <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
+          <p class="editorial-meta podcast-chart__skeleton-label"><span class="editorial-skeleton__line editorial-skeleton__line--short"/></p>
+          <h3 class="podcast-chart__skeleton-label"><span class="editorial-skeleton__line"/></h3>
           <div class="podcast-chart__timeline"/>
           <span class="editorial-skeleton__action podcast-chart__skeleton-play"/>
         </div>
@@ -83,8 +83,8 @@ onMounted(() => {
         <div v-for="i in limit" :key="i" class="podcast-chart__row">
           <span class="editorial-skeleton__action podcast-chart__row-control"/>
           <PodcastCover loading/>
-          <span class="editorial-skeleton__line podcast-chart__title"/>
-          <span class="editorial-skeleton__line podcast-chart__series"/>
+          <span class="podcast-chart__title podcast-chart__skeleton-label"><span class="editorial-skeleton__line"/></span>
+          <span class="editorial-meta podcast-chart__series podcast-chart__skeleton-label"><span class="editorial-skeleton__line"/></span>
         </div>
       </div>
     </div>

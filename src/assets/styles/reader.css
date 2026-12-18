@@ -138,8 +138,11 @@
 }
 
 .reader-figure__media:has(> .decoded-image--loading) {
-  min-height: var(--space-16);
   border-radius: var(--radius-small);
+}
+
+.reader-figure__media:has(> .decoded-image--loading:not([width][height])) {
+  min-height: var(--space-16);
 }
 
 .reader-hero:has(> .decoded-image--loading) { background-color: var(--color-muted); }

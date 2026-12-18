@@ -26,7 +26,7 @@ onMounted(() => {
     </div>
     <PodcastChart v-show="!showSeries" id="home-podcast-chart" :limit="3"/>
     <div v-show="showSeries" class="editorial-subsection">
-      <EditorialList id="series-list" grid-class="series-grid" variant="series" :loading="series.loading.value" :placeholders="series.loading.value ? seriesColumns : 0">
+      <EditorialList id="series-list" grid-class="series-grid" variant="series" :loading="series.loading.value" :placeholders="series.loading.value && !series.items.value.length ? seriesColumns : 0">
         <SeriesCard v-for="item in series.items.value" :key="item.id" :item="item"/>
       </EditorialList>
       <ContentStatus :loading="series.loading.value" :error="series.error.value" :empty="!series.items.value.length" :more="series.nextOffset.value !== null" list-id="series-list" @load="series.loadMore"/>

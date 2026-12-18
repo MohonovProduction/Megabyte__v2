@@ -35,7 +35,10 @@ const player = usePlayerStore()
           <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
         </div>
       </div>
-      <EditorialSkeleton v-for="i in 3" :key="i" variant="episode"/>
+      <section class="reader-prose" aria-hidden="true">
+        <h2>Выпуски</h2>
+        <EditorialSkeleton v-for="i in 3" :key="i" variant="episode"/>
+      </section>
     </template>
     <h1 v-else-if="status === 'missing'">Серия не найдена</h1>
     <ContentStatus v-else :loading="false" error :empty="false" @load="load"/>

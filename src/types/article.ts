@@ -6,6 +6,8 @@ export interface ArticleImage {
   url: string
   caption: string
   alt: string
+  width?: number
+  height?: number
 }
 
 export type ArticleBlock =

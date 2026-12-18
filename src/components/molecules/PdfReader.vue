@@ -6,6 +6,7 @@ import PdfSheet from '@/components/atoms/PdfSheet.vue'
 
 GlobalWorkerOptions.workerSrc = worker
 const props = defineProps<{ url: string; cover?: string }>()
+const emit = defineEmits<{ coverLoad: [event: Event] }>()
 const pdf = shallowRef<PDFDocumentProxy>()
 const status = ref<'loading' | 'ready' | 'error'>('loading')
 const initialRatio = ref<number>()
@@ -52,9 +53,11 @@ onScopeDispose(disposeTask)
       :cover="page === 1 && !coverFailed ? cover : undefined"/>
   </template>
   <template v-else>
-    <img v-if="cover && !coverFailed" :src="cover" alt="Обложка выпуска" fetchpriority="high"
-      @error="coverFailed = true"/>
-    <div v-else-if="status === 'loading'" class="pdf-sheet editorial-shimmer" aria-hidden="true"/>
+    <div v-if="(cover && !coverFailed) || status === 'loading'" class="pdf-sheet pdf-sheet--preview"
+      :class="{ 'editorial-shimmer': !cover || coverFailed }">
+      <img v-if="cover && !coverFailed" :src="cover" alt="Обложка выпуска" fetchpriority="high"
+        @load="emit('coverLoad', $event)" @error="coverFailed = true"/>
+    </div>
     <p v-if="status === 'loading'" class="sr-only" role="status">Загружаем страницы выпуска</p>
     <div v-else class="pdf-reader__error">
       <p role="alert">Не удалось показать выпуск.</p>

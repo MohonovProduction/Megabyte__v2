@@ -9,7 +9,7 @@ defineProps<{ image: ArticleImage }>()
 <template>
   <figure class="reader-figure">
     <div class="reader-figure__media">
-      <DecodedImage :src="image.url" :alt="image.alt" loading="lazy"/>
+      <DecodedImage :src="image.url" :alt="image.alt" :width="image.width" :height="image.height" loading="lazy"/>
     </div>
     <EditorialInline v-if="image.caption" tag="figcaption" :text="image.caption"/>
   </figure>
