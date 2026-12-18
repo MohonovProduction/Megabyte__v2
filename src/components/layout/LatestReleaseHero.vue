@@ -34,22 +34,6 @@ function readCoverSize(event: Event) {
 
 <template>
   <section class="release-hero" :class="`release-hero--${format}`" :aria-label="label">
-    <div class="release-hero__art" aria-hidden="true">
-      <div class="release-hero__stack">
-        <div class="release-hero__media" :style="coverRatio ? { '--release-intrinsic-ratio': coverRatio } : undefined">
-          <span class="release-hero__layer release-hero__layer--rear"/>
-          <span class="release-hero__layer release-hero__layer--middle"/>
-          <div class="release-hero__front"
-               :class="{ 'release-hero__front--loading editorial-shimmer': status === 'loading' && format !== 'podcast' }">
-            <PodcastCover v-if="format === 'podcast'" :src="source" :loading="status === 'loading'"/>
-            <DecodedImage v-else-if="source && !failed" :src="source" alt="" loading="lazy"
-                          @load="readCoverSize" @error="failed = true"/>
-            <AppIcon v-else-if="status !== 'loading'" name="newspaper" class="release-hero__placeholder" :size="32"/>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <div class="release-hero__copy">
       <h2 :id="`${id}-heading`" class="release-hero__title">{{ release?.title ?? 'Последний выпуск' }}</h2>
       <p v-if="release?.series || date" class="release-hero__meta">
@@ -66,6 +50,22 @@ function readCoverSize(event: Event) {
         </RouterLink>
       </div>
     </div>
+
+    <div class="release-hero__art" aria-hidden="true">
+      <div class="release-hero__stack">
+        <div class="release-hero__media" :style="coverRatio ? { '--release-intrinsic-ratio': coverRatio } : undefined">
+          <span class="release-hero__layer release-hero__layer--rear"/>
+          <span class="release-hero__layer release-hero__layer--middle"/>
+          <div class="release-hero__front"
+               :class="{ 'release-hero__front--loading editorial-shimmer': status === 'loading' && format !== 'podcast' }">
+            <PodcastCover v-if="format === 'podcast'" :src="source" :loading="status === 'loading'"/>
+            <DecodedImage v-else-if="source && !failed" :src="source" alt="" loading="lazy"
+                          @load="readCoverSize" @error="failed = true"/>
+            <AppIcon v-else-if="status !== 'loading'" name="newspaper" class="release-hero__placeholder" :size="32"/>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -77,7 +77,7 @@ function readCoverSize(event: Event) {
   --release-radius: 0;
   --release-intrinsic-ratio: var(--release-cover-ratio);
   display: grid;
-  grid-template-areas: "art" "copy";
+  grid-template-areas: "copy" "art";
   align-items: center;
   gap: var(--section-content-gap);
   min-inline-size: 0;
@@ -173,8 +173,6 @@ function readCoverSize(event: Event) {
 @media (min-width: 768px) {
   .release-hero {
     --release-art-width: 15rem;
-    grid-template-areas: "copy art";
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     gap: var(--space-6);
     padding: var(--space-6);
   }
