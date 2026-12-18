@@ -51,7 +51,6 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       queued('ArticleCard', 'Пакет карточек: обычная, компактная и ведущая.'),
       embedded('ArticleFigure', 'В будущем примере ArticleBody с изображением.'),
       embedded('ArticleGallery', 'В будущем примере ArticleBody с галереей.'),
-      embedded('CarouselDots', 'Часть неиспользуемой сейчас PublicationCarousel.'),
       example('ContentPagination', 'molecules', 'Интерактивная пагинация и выбор объёма.'),
       example('ContentStatus', 'list-states', 'Загрузка, пустая выдача и ошибка.'),
       example('EditorialList', 'showcase-loading', 'Смена скелетона на контент, пустой ответ и ошибка.'),
@@ -59,11 +58,8 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       embedded('PodcastChartRow', 'Отдельная кнопка в каждой строке чарта.', 'podcast-chart-demo'),
       queued('PdfDownloadButton', 'Скачивание оригинала; обычное состояние, ожидание и повтор при ошибке.'),
       queued('PdfReader', 'Пакет печатных выпусков.'),
-      embedded('RailHeading', 'Часть неиспользуемой сейчас PublicationCarousel.'),
-      unused('SectionHeading', 'Нет потребителей в коде сайта.'),
       example('SeriesCard', 'podcast-cards', 'Обложка, название и описание серии.'),
       embedded('SocialLinks', 'Ссылки подвала.', 'layout'),
-      unused('StoryCard', 'На главной используется ArchiveCard.'),
     ],
   },
   {
@@ -81,7 +77,6 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       queued('PaperSection', 'Пакет печатных выпусков и выдачи.'),
       example('PodcastChart', 'podcast-chart-demo', 'Чарт, строки и шкала на демонстрационных данных.'),
       queued('PodcastRail', 'Вкладки «Свежие выпуски» и «Серии» появятся отдельным примером.'),
-      unused('PublicationCarousel', 'Нет потребителей в коде сайта.'),
     ],
   },
   {
