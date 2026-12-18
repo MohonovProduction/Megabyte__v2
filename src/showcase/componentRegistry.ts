@@ -52,7 +52,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       embedded('CarouselDots', 'Часть неиспользуемой сейчас PublicationCarousel.'),
       example('ContentPagination', 'molecules', 'Интерактивная пагинация и выбор объёма.'),
       example('ContentStatus', 'list-states', 'Загрузка, пустая выдача и ошибка.'),
-      example('EditorialList', 'organisms', 'Скелетоны редакционной выдачи.'),
+      example('EditorialList', 'showcase-loading', 'Смена скелетона на контент, пустой ответ и ошибка.'),
       example('EpisodeCard', 'podcast-cards', 'Видимая кнопка и состояния выпуска.'),
       embedded('PodcastChartRow', 'Отдельная кнопка в каждой строке чарта.', 'podcast-chart-demo'),
       queued('PdfDownloadButton', 'Скачивание оригинала; обычное состояние, ожидание и повтор при ошибке.'),

@@ -13,6 +13,7 @@ import StateMatrix from './StateMatrix.vue'
 import TokenGallery from './TokenGallery.vue'
 import ComponentRegistry from './ComponentRegistry.vue'
 import PodcastExamples from './PodcastExamples.vue'
+import LoadingExample from './LoadingExample.vue'
 import { chipStates, listStates, sampleArticle, sections } from './fixtures'
 
 const chipSelected = ref(false)
@@ -92,6 +93,7 @@ const retryMessage = ref('')
                                  @page-change="page = $event" @size-change="pageSize = $event; page = 1"/>
             </div>
             <PodcastExamples level="molecules"/>
+            <LoadingExample />
           </template>
 
           <template v-else-if="section.id === 'organisms'">
