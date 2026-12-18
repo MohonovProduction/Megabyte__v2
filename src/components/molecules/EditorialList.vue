@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 
 defineProps<{
@@ -9,47 +8,15 @@ defineProps<{
   placeholders: number
   variant?: 'paper' | 'episode' | 'article' | 'series'
 }>()
-
-const frame = ref<HTMLElement>()
-let observer: ResizeObserver | undefined
-let animation: Animation | undefined
-let settledHeight = 0
-
-onMounted(() => {
-  const outer = frame.value
-  const grid = outer?.firstElementChild
-  if (!outer || !(grid instanceof HTMLElement)) return
-
-  settledHeight = grid.offsetHeight
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  observer = new ResizeObserver(() => {
-    const height = grid.offsetHeight
-    if (height === settledHeight) return
-
-    const from = animation ? outer.getBoundingClientRect().height : settledHeight
-    settledHeight = height
-    animation?.cancel()
-    if (reducedMotion.matches || Math.abs(from - height) < 1) return
-    const styles = getComputedStyle(outer)
-    const duration = Number.parseFloat(styles.getPropertyValue('--motion-list'))
-    const easing = styles.getPropertyValue('--motion-easing').trim()
-    animation = outer.animate({ height: [`${from}px`, `${height}px`] }, { duration, easing })
-    animation.onfinish = () => { animation = undefined }
-  })
-  observer.observe(grid)
-})
-
-onBeforeUnmount(() => {
-  observer?.disconnect()
-  animation?.cancel()
-})
+// Removed placeholders must release their grid cells before the arriving row paints.
+const finishLeave = (_element: Element, done: () => void) => done()
 </script>
 
 <template>
-  <div ref="frame" class="editorial-list-frame">
-    <TransitionGroup :id="id" tag="div" name="editorial-list" class="editorial-grid" :class="gridClass" :aria-busy="loading">
+  <div class="editorial-list-frame">
+    <TransitionGroup :id="id" tag="div" name="editorial-list" @leave="finishLeave" class="editorial-grid" :class="gridClass" :aria-busy="loading">
       <slot />
-      <EditorialSkeleton v-for="index in placeholders" :key="`skeleton-${index}`" :variant="variant" />
+      <EditorialSkeleton v-for="index in placeholders" :key="`skeleton-${index}`" :variant="variant" :aligned-paper="variant === 'paper'" />
     </TransitionGroup>
   </div>
 </template>

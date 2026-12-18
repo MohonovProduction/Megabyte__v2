@@ -30,6 +30,6 @@ onScopeDispose(() => controller?.abort())
       <ArticleCard v-for="item in items" :key="item.id" :item="item" />
     </EditorialList>
     <ContentStatus :loading="loading" :error="error" :empty="!items.length" list-id="author-publications" @load="retry" />
-    <ContentPagination v-if="total" :page="page" :pages="pageCount" :size="size" label="Публикации" list-id="author-publications" @page-change="selectPage" :sizes="sizes" @size-change="changeSize" />
+    <ContentPagination v-if="total || loading" :pending="!total" :page="page" :pages="pageCount" :size="total ? size : requestedSize" label="Публикации" list-id="author-publications" @page-change="selectPage" :sizes="sizes" @size-change="changeSize" />
   </section>
 </template>
