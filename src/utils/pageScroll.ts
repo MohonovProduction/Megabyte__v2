@@ -1,7 +1,10 @@
+import { cancelWheelInertia } from './wheelScroll'
+
 const reducedMotion = '(prefers-reduced-motion: reduce)'
 const maxWait = 6000
 
 export function jumpToPageTarget(target: HTMLElement) {
+  cancelWheelInertia()
   target.focus({ preventScroll: true })
   target.scrollIntoView({
     behavior: window.matchMedia(reducedMotion).matches ? 'instant' : 'smooth',

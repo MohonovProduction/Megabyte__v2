@@ -1,11 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { jumpToPageTarget, waitForPageAnchor, waitForRestorableScroll } from '@/utils/pageScroll'
+import { cancelWheelInertia } from '@/utils/wheelScroll'
 
 let pendingScroll: AbortController | undefined
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
     async scrollBehavior(to, _from, savedPosition) {
+        cancelWheelInertia()
         pendingScroll?.abort()
         if (!savedPosition && !to.hash) return { top: 0, behavior: 'instant' }
 
@@ -14,6 +16,7 @@ const router = createRouter({
         try {
             if (savedPosition) {
                 await waitForRestorableScroll(savedPosition.top, controller)
+                if (!controller.signal.aborted) cancelWheelInertia()
                 return controller.signal.aborted ? false : { ...savedPosition, behavior: 'instant' }
             }
             const anchor = await waitForPageAnchor(to.hash, controller)
@@ -71,6 +74,7 @@ const router = createRouter({
 })
 
 router.beforeEach(() => {
+    cancelWheelInertia()
     pendingScroll?.abort()
 })
 
