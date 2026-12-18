@@ -80,10 +80,10 @@ function toggleCard(initial: EpisodeState) {
     <PodcastChart id="showcase-podcast-chart" :limit="3"/>
   </div>
 
-  <div v-else id="podcast-player-demo" tabindex="-1" class="podcast-example podcast-example--player">
-    <h3>PodcastPlayer · мини-плеер</h3>
+  <div v-else id="podcast-player-demo" tabindex="-1" class="podcast-example">
+    <h3 tabindex="-1">PodcastPlayer · мини-плеер</h3>
     <p class="editorial-meta">Использует тот же демонстрационный трек, что и <a href="#podcast-chart-demo">чарт</a>. Здесь панель показана в блоке, на сайте она закреплена снизу.</p>
-    <PodcastPlayer/>
+    <PodcastPlayer inline/>
     <p v-if="!player.track" class="editorial-meta">Нет выбранного выпуска. Выбери сценарий с треком в чарте.</p>
   </div>
 </template>
@@ -106,8 +106,4 @@ function toggleCard(initial: EpisodeState) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 }
 .podcast-example :deep(.episode-card) { inline-size: 100%; padding: 0; }
-.podcast-example--player :deep(.mini-player) {
-  position: static;
-  border-radius: var(--radius-card);
-}
 </style>

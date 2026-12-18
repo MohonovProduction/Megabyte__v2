@@ -1,19 +1,47 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { usePlayerStore } from '@/stores/player'
 import IconButton from '@/components/atoms/IconButton.vue'
 import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
+import PodcastTimeline from '@/components/atoms/PodcastTimeline.vue'
 
+defineProps<{ inline?: boolean }>()
 const player = usePlayerStore()
+const panel = ref<HTMLElement>()
+let opener: HTMLElement | undefined
+
+watch(() => Boolean(player.track), (open) => {
+  const active = document.activeElement
+  if (open && active instanceof HTMLElement && !panel.value?.contains(active)) opener = active
+})
+
+function close() {
+  const active = document.activeElement
+  if (panel.value?.contains(active)) {
+    const goal = opener?.isConnected && opener !== document.body
+      ? opener
+      : panel.value.closest('.site-shell')?.querySelector<HTMLElement>('.header .brand')
+        ?? panel.value.closest('.podcast-example')?.querySelector<HTMLElement>('h3')
+    goal?.focus({ preventScroll: true })
+  }
+  player.stop()
+  opener = undefined
+}
 </script>
 
 <template>
-  <aside v-if="player.track" class="mini-player" aria-label="Плеер">
-    <PodcastPlayButton :status="player.status" :episode-title="player.track.title"
+  <aside v-if="player.track" ref="panel" class="mini-player" :class="{ 'mini-player--inline': inline }" aria-label="Плеер">
+    <PodcastPlayButton class="mini-player__toggle" :status="player.status" :episode-title="player.track.title"
                        @toggle="player.track && player.toggle(player.track)"/>
     <div class="mini-player__copy">
-      <strong class="mini-player__title">{{ player.track.title }}</strong>
-      <span class="mini-player__meta" role="status">{{ player.status === 'error' ? 'Аудио недоступно' : player.status === 'loading' ? 'Загрузка…' : player.track.series }}</span>
+      <strong class="mini-player__title" :title="player.track.title">{{ player.track.title }}</strong>
+      <span class="mini-player__meta" :title="player.track.series">{{ player.track.series }}</span>
+      <span class="mini-player__status" role="status">{{ player.status === 'error' ? 'Нет аудио' : player.status === 'loading' ? 'Загрузка…' : '' }}</span>
     </div>
-    <IconButton class="mini-player__close" icon="close" label="Закрыть плеер" @click="player.stop()"/>
+    <PodcastTimeline :key="player.track.source" class="mini-player__timeline"
+                     :duration="player.duration ?? player.durations.get(player.track.source)"
+                     :position="player.position" :available="player.canSeek"
+                     :label="`Позиция воспроизведения: ${player.track.title}`" @seek="player.seek"/>
+    <IconButton class="mini-player__close" icon="close" label="Закрыть плеер" @click="close"/>
   </aside>
 </template>
