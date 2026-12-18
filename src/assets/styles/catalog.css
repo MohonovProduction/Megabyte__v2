@@ -181,14 +181,24 @@ html:has(.toc-sheet[open]) { overflow:hidden; }
 .podcast-chart__copy :is(h3,p) { margin: 0; }
 .podcast-chart__copy h3 { font: var(--type-card); }
 .podcast-chart__timeline {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(7ch, auto) minmax(0, 1fr) minmax(7ch, auto);
   align-items: center;
   gap: var(--space-2);
   min-block-size: var(--size-tap);
   font: var(--type-meta);
   color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
 }
-.podcast-chart__timeline input { min-width: 0; min-height: var(--size-tap); width: 100%; margin: 0; accent-color: var(--color-accent); }
+.podcast-chart__timeline input {
+  min-inline-size: 0;
+  min-block-size: var(--size-tap);
+  inline-size: 100%;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+.podcast-chart__timeline input:disabled { opacity: .5; }
+.podcast-chart__total { justify-self: end; }
 .podcast-chart__list { list-style: none; display: grid; gap: var(--space-2); margin: 0; padding: 0; }
 .podcast-chart__row {
   display: grid;

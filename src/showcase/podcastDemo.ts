@@ -50,6 +50,7 @@ export function createPodcastDemo(pinia: Pinia) {
     if (next === 'no-duration') setTrack(demoEpisodes[2], 'idle')
   }
 
+  chart.loadDurations = () => {}
   chart.load = async (force = false) => {
     if (force) select('ready')
   }

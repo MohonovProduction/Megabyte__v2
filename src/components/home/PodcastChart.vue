@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed, onMounted} from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import {usePodcastChartStore} from '@/stores/podcastChart'
 import {usePlayerStore} from '@/stores/player'
 import type { Episode, PlaybackStatus } from '@/types/content'
@@ -14,6 +14,14 @@ const player = usePlayerStore()
 const items = computed(() => chart.chart?.items.slice(0, props.limit) ?? [])
 const featured = computed(() => items.value[0])
 const controlsActive = computed(() => featured.value != null && isCurrent(featured.value))
+const seekDuration = computed(() => controlsActive.value ? player.duration : undefined)
+const featuredDuration = computed(() => featured.value ? durationFor(featured.value) : undefined)
+
+function durationFor(episode: Episode) {
+  return player.durations.get(episode.source) ?? chart.durations.get(episode.source)
+}
+
+watch(items, episodes => chart.loadDurations(episodes), { immediate: true })
 
 function isCurrent(episode: Episode) {
   return player.track?.id === episode.id && player.track.source === episode.source
@@ -38,12 +46,15 @@ onMounted(() => {
           <p class="editorial-meta">{{ featured.series }}</p>
           <h3>{{ featured.title }}</h3>
           <div class="podcast-chart__timeline">
-            <template v-if="controlsActive && player.duration">
-              <span>{{ formatPodcastTime(player.position) }}</span>
-              <input type="range" min="0" :max="player.duration" step="1" :value="player.position" aria-label="Позиция воспроизведения"
-                     :aria-valuetext="formatPodcastTime(player.position)" @input="player.seek(Number(($event.target as HTMLInputElement).value))"/>
-              <span>{{ formatPodcastTime(player.duration) }}</span>
-            </template>
+            <span class="podcast-chart__elapsed" aria-hidden="true">{{ seekDuration ? formatPodcastTime(player.position) : '—' }}</span>
+            <input type="range" min="0" :max="seekDuration ?? 1" step="any"
+                   :value="seekDuration ? player.position : 0" :disabled="!seekDuration"
+                   aria-label="Позиция воспроизведения первого выпуска"
+                   :aria-valuetext="seekDuration ? formatPodcastTime(player.position) : undefined"
+                   @input="player.seek(Number(($event.target as HTMLInputElement).value))"/>
+            <span class="podcast-chart__total" :aria-label="featuredDuration !== undefined ? 'Длительность: ' + formatPodcastTime(featuredDuration) : undefined">
+              {{ featuredDuration !== undefined ? formatPodcastTime(featuredDuration) : '—' }}
+            </span>
           </div>
           <PodcastPlayButton :status="statusFor(featured)" :episode-title="featured.title"
                              :disabled="!featured.source" @toggle="player.toggle(featured)"/>
@@ -51,7 +62,7 @@ onMounted(() => {
       </div>
       <ol class="podcast-chart__list" role="list">
         <PodcastChartRow v-for="(episode, index) in items" :key="episode.id" :episode="episode"
-                         :position="index + 1" :duration="player.durations.get(episode.source)"
+                         :position="index + 1" :duration="durationFor(episode)"
                          :status="statusFor(episode)" :current="isCurrent(episode)" @toggle="player.toggle(episode)"/>
       </ol>
       <p v-if="items.some(isCurrent) && player.status === 'error'" class="editorial-meta" role="status">
