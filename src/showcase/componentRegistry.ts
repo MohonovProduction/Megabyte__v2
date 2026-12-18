@@ -85,7 +85,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     rows: [
       queued('MobileMenu', 'Пакет навигации: мобильное меню.'),
       example('PodcastPlayer', 'podcast-player-demo', 'Мини-плеер с тем же треком, что у чарта.'),
-      example('SectionIntro', 'section-intro-demo', 'Адаптивный вводный блок с переходом в каталог.'),
+      example('LatestReleaseHero', 'section-intro-demo', 'Обложка со слоями, последнее издание и состояния загрузки.'),
       example('SiteFooter', 'layout', 'Просмотр каркаса без переходов.'),
       queued('SiteHeader', 'Пакет навигации: шапка и поиск.'),
     ],

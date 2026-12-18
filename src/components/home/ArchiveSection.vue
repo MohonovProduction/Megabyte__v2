@@ -32,6 +32,7 @@ const {
   changeSize
 } = useGridPagination(section, () => props.catalog ? '--podcast-columns' : props.paper ? '--archive-columns' : '--article-columns', selectSize)
 onScopeDispose(() => controller?.abort())
+defineExpose({ retry })
 </script>
 
 <template>

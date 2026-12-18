@@ -42,7 +42,7 @@ export function createPodcastDemo(pinia: Pinia) {
     chart.error = next === 'list-error'
     chart.chart = chart.loading || chart.error
       ? undefined
-      : { items: next === 'empty' ? [] : chartItems, incomplete: false }
+      : { items: next === 'empty' ? [] : chartItems, latestPublished: next === 'empty' ? undefined : chartItems[0], incomplete: false }
 
     if (next === 'ready') setTrack(demoEpisodes[0], 'idle')
     if (next === 'playing') setTrack(demoEpisodes[0], 'playing', 199)

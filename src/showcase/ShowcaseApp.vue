@@ -9,7 +9,9 @@ import ContentPagination from '@/components/molecules/ContentPagination.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import EditorialList from '@/components/molecules/EditorialList.vue'
 import ArticleBody from '@/components/article/ArticleBody.vue'
-import SectionIntro from '@/components/layout/SectionIntro.vue'
+import LatestReleaseHero, { type ReleaseHeroStage } from '@/components/layout/LatestReleaseHero.vue'
+import samplePaperCover from './paper-cover.svg'
+import { demoEpisodes } from './podcastFixtures'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 import StateMatrix from './StateMatrix.vue'
@@ -25,6 +27,12 @@ const page = ref(1)
 const pageSize = ref(4)
 const sizes = [4, 8, 12] as const
 const retryMessage = ref('')
+const releaseState = ref<ReleaseHeroStage>('ready')
+const releaseStates = [
+  { id: 'ready', label: 'Готов' }, { id: 'loading', label: 'Загрузка' },
+  { id: 'error', label: 'Ошибка' }, { id: 'empty', label: 'Пусто' },
+] as const
+const samplePaper = { title: 'Как студенческая редакция собирает новый номер', date: '2026-11-30', cover: samplePaperCover }
 </script>
 
 <template>
@@ -128,9 +136,22 @@ const retryMessage = ref('')
               </div>
             </div>
             <div id="section-intro-demo" class="showcase__sample">
-              <h3>SectionIntro · вводный блок главной</h3>
-              <p class="editorial-meta">Ссылка справа на широком экране и под текстом на телефоне.</p>
-              <SectionIntro label="Подкасты" title="Разговоры в наушниках" link-label="К подкастам" :to="{ name: 'podcasts' }"/>
+              <h3>LatestReleaseHero · последний выпуск</h3>
+              <p class="editorial-meta">Стопка печатного выпуска и квадратная обложка подкаста. Данные демонстрационные.</p>
+              <div class="editorial-filters" role="group" aria-label="Состояния последнего выпуска">
+                <button v-for="entry in releaseStates" :key="entry.id" type="button" :aria-pressed="releaseState === entry.id"
+                        :class="{ active: releaseState === entry.id }" @click="releaseState = entry.id">{{ entry.label }}</button>
+              </div>
+              <LatestReleaseHero id="release-paper-demo" format="newspaper" label="Газета «Мегабайт»"
+                                 :release="releaseState === 'ready' ? samplePaper : undefined" :status="releaseState"
+                                 catalog-label="К выпускам газеты" :catalog-to="{ name: 'newspapers', query: { type: 'newspaper' } }">
+                <template #action><button type="button" class="editorial-button">Читать выпуск</button></template>
+              </LatestReleaseHero>
+              <LatestReleaseHero id="release-podcast-demo" format="podcast" label="Подкасты"
+                                 :release="releaseState === 'ready' ? demoEpisodes[0] : undefined" :status="releaseState"
+                                 catalog-label="К подкастам" :catalog-to="{ name: 'podcasts' }">
+                <template #action><button type="button" class="editorial-button">Слушать</button></template>
+              </LatestReleaseHero>
             </div>
             <div class="showcase__sample showcase__header-demo">
               <h3>SiteHeader · шапка</h3>

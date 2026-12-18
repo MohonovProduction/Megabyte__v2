@@ -1,3 +1,4 @@
+import { latestPublishedRelease } from '@/utils/latestRelease'
 import { webUrl } from '@/utils/editorialContent'
 import type { Paper, PodcastSeries, Preview } from '@/types/content'
 import { apiClient } from './client'
@@ -78,12 +79,17 @@ export async function fetchPodcastChart() {
   if (failedSeries && !episodes.length) throw new Error('Podcast chart unavailable')
 
   const seen = new Set<number>()
+  const ordered = episodes.sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || b.id - a.id)
+  const items = ordered.filter(episode => {
+    if (seen.has(episode.id)) return false
+    seen.add(episode.id)
+    return true
+  }).slice(0, 5)
+
   return {
-    items: episodes.sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || b.id - a.id).filter(episode => {
-      if (seen.has(episode.id)) return false
-      seen.add(episode.id)
-      return true
-    }).slice(0, 5),
+    items,
+    // Home uses the same collected episodes, without changing chart membership/order.
+    latestPublished: latestPublishedRelease(ordered),
     incomplete: failedSeries > 0,
   }
 }
