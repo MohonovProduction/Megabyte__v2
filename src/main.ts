@@ -2,10 +2,18 @@ import {createApp} from 'vue'
 import {createPinia} from 'pinia'
 import App from './App.vue'
 import router from './router'
+import { installEditorialTypography } from '@/utils/domTypography'
+import { installWheelScroll } from '@/utils/wheelScroll'
 import './assets/styles/index.css'
 import 'virtual:editorial-typography.css'
 
 const app = createApp(App).use(createPinia()).use(router)
 
 // Do not paint the shell without the resolved lazy route and its theme.
-void router.isReady().then(() => app.mount('#app'))
+void router.isReady().then(() => {
+  const root = document.getElementById('app')
+  if (!root) return
+  app.mount(root)
+  app.onUnmount(installEditorialTypography(root))
+  app.onUnmount(installWheelScroll())
+})

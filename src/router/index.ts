@@ -1,14 +1,30 @@
-import {createRouter, createWebHistory} from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
+import { jumpToPageTarget, waitForPageAnchor, waitForRestorableScroll } from '@/utils/pageScroll'
+import { cancelWheelInertia } from '@/utils/wheelScroll'
+
+let pendingScroll: AbortController | undefined
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
-    scrollBehavior(to, _from, savedPosition) {
-        if (savedPosition) return {...savedPosition, behavior: 'instant'}
-        if (to.hash) return {
-            el: to.hash,
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    async scrollBehavior(to, _from, savedPosition) {
+        cancelWheelInertia()
+        pendingScroll?.abort()
+        if (!savedPosition && !to.hash) return { top: 0, behavior: 'instant' }
+
+        const controller = new AbortController()
+        pendingScroll = controller
+        try {
+            if (savedPosition) {
+                await waitForRestorableScroll(savedPosition.top, controller)
+                if (!controller.signal.aborted) cancelWheelInertia()
+                return controller.signal.aborted ? false : { ...savedPosition, behavior: 'instant' }
+            }
+            const anchor = await waitForPageAnchor(to.hash, controller)
+            if (anchor && !controller.signal.aborted) jumpToPageTarget(anchor)
+            return false
+        } finally {
+            if (pendingScroll === controller) pendingScroll = undefined
         }
-        return {top: 0, behavior: 'instant'}
     },
     routes: [
         {path: '/', name: 'home', component: () => import('@/pages/HomePage.vue')},
@@ -55,6 +71,11 @@ const router = createRouter({
         },
         {path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/pages/NotFoundPage.vue')},
     ],
+})
+
+router.beforeEach(() => {
+    cancelWheelInertia()
+    pendingScroll?.abort()
 })
 
 export default router

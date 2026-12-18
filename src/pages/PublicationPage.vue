@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import {bindPrepositions} from '@/utils/editorialContent'
 import {computed, ref, toRef, watch} from 'vue'
 import {useRoute} from 'vue-router'
 import {fetchArticle, recordArticleView} from '@/api/articles'
@@ -41,20 +40,24 @@ watch(article, (value) => {
       <article :key="id" class="reader-article">
         <template v-if="editorialLayout">
           <header class="reader-heading reader-editorial-heading">
-            <h1>{{ bindPrepositions(article.title) }}</h1>
-            <p v-if="article.description" class="reader-deck">{{ bindPrepositions(article.description) }}</p>
+            <h1>{{ article.title }}</h1>
+            <p v-if="article.description" class="reader-deck">{{ article.description }}</p>
             <p v-if="article.minutes" class="reader-reading-time editorial-meta">
               Время чтения: {{ article.minutes }} {{ minuteForms[plural.select(article.minutes)] }}
             </p>
           </header>
           <figure v-if="article.cover && !coverFailed" class="reader-editorial-cover">
-            <DecodedImage :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
+            <div class="reader-editorial-cover__surface">
+              <DecodedImage :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
+            </div>
           </figure>
         </template>
         <header v-else class="reader-hero" :class="{ 'reader-hero--covered': article.cover && !coverFailed }">
-          <DecodedImage v-if="article.cover && !coverFailed" class="reader-cover" :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
+          <div v-if="article.cover && !coverFailed" class="reader-hero__surface">
+            <DecodedImage class="reader-cover" :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
+          </div>
           <div class="reader-heading">
-            <h1>{{ bindPrepositions(article.title) }}</h1>
+            <h1>{{ article.title }}</h1>
             <p v-if="article.minutes" class="reader-reading-time editorial-meta">
               <AppIcon name="schedule"/>
               Время чтения: {{ article.minutes }} {{ minuteForms[plural.select(article.minutes)] }}

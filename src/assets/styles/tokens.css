@@ -45,6 +45,8 @@
   --compact-cover: 96px;
   --focus-width: 2px;
   --motion-feedback: 150ms;
+  --cover-tilt-angle: 13deg;
+  --cover-tilt-depth: 800px;
 
   --type-display: 700 36px / 38px var(--font-primary);
   --type-section: 700 52px / 60px var(--font-primary);

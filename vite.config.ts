@@ -48,9 +48,15 @@ function editorialTypography(): Plugin {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [vue(), editorialTypography()],
+  build: mode === 'showcase'
+    ? {
+        outDir: 'dist-showcase',
+        rollupOptions: { input: fileURLToPath(new URL('./showcase.html', import.meta.url)) },
+      }
+    : undefined,
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-})
+}))

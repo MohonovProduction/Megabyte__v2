@@ -1,0 +1,27 @@
+import { createApp } from 'vue'
+import { createPinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import ShowcaseApp from './ShowcaseApp.vue'
+import { installEditorialTypography } from '@/utils/domTypography'
+import { createPodcastDemo, podcastDemoKey } from './podcastDemo'
+import '@/assets/styles/index.css'
+import 'virtual:editorial-typography.css'
+
+// Match the links in layout samples without opening the real application.
+const Placeholder = { render: () => null }
+const router = createRouter({
+  history: createMemoryHistory(import.meta.env.BASE_URL),
+  routes: [
+    { path: '/', component: Placeholder },
+    { path: '/about', component: Placeholder },
+    { path: '/podcasts/:id', name: 'podcast', component: Placeholder },
+  ],
+})
+const pinia = createPinia()
+const app = createApp(ShowcaseApp).use(pinia).use(router)
+app.provide(podcastDemoKey, createPodcastDemo(pinia))
+const root = document.getElementById('app')
+if (root) {
+  app.mount(root)
+  app.onUnmount(installEditorialTypography(root))
+}

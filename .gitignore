@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-showcase
 .idea/
 *.tsbuildinfo
 vite.config.js

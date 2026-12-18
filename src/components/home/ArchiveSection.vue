@@ -42,7 +42,7 @@ onScopeDispose(() => controller?.abort())
     <EditorialList
         :id="`${id}-list`"
         :grid-class="catalog ? 'series-grid series-grid--catalog' : paper ? 'editorial-grid--paper' : 'editorial-grid--articles'"
-        :variant="paper ? 'paper' : undefined"
+        :variant="catalog ? 'series' : paper ? 'paper' : undefined"
         :loading="loading"
         :placeholders="loading && !items.length ? requestedSize : 0"
     >

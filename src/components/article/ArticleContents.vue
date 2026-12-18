@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import { jumpToPageTarget } from '@/utils/pageScroll'
 const sections = ref<{id:string; title:string}[]>([])
 const active = ref('')
 const dialog = ref<HTMLDialogElement>()
@@ -22,7 +23,6 @@ function leaveFocus(event: FocusEvent) {
   }
 }
 let headings: HTMLElement[] = []
-let initialScroll: number | undefined
 function update() {
   const current = headings.filter(el => el.getBoundingClientRect().top <= window.innerHeight * .3).pop()
   active.value = (current ?? headings[0])?.id ?? ''
@@ -32,16 +32,9 @@ onMounted(() => {
   sections.value = headings.map(el => ({ id: el.id, title: el.innerText }))
   update()
   window.addEventListener('scroll', update, { passive: true })
-  // The initial router scroll can run while the article is still loading.
-  let anchor = window.location.hash.slice(1)
-  try { anchor = decodeURIComponent(anchor) } catch { /* malformed URL */ }
-  if (headings.some(heading => heading.id === anchor)) {
-    initialScroll = requestAnimationFrame(() => jump(anchor))
-  }
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', update)
-  if (initialScroll !== undefined) cancelAnimationFrame(initialScroll)
 })
 function jump(id: string) {
   if (dialog.value?.open) {
@@ -49,9 +42,8 @@ function jump(id: string) {
     dialog.value.close()
   }
   expanded.value = false
-  const heading = document.getElementById(id)
-  heading?.focus({preventScroll:true})
-  heading?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'})
+  const heading = headings.find(item => item.id === id)
+  if (heading) jumpToPageTarget(heading)
 }
 function open() {
   const panel = dialog.value

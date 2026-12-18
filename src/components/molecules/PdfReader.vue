@@ -8,6 +8,7 @@ GlobalWorkerOptions.workerSrc = worker
 const props = defineProps<{ url: string; cover?: string }>()
 const pdf = shallowRef<PDFDocumentProxy>()
 const status = ref<'loading' | 'ready' | 'error'>('loading')
+const initialRatio = ref<number>()
 const coverFailed = ref(false)
 let loadingTask: PDFDocumentLoadingTask | undefined
 
@@ -20,11 +21,20 @@ function disposeTask() {
 async function load() {
   disposeTask()
   status.value = 'loading'
+  initialRatio.value = undefined
   const task = getDocument({ url: props.url })
   loadingTask = task
   try {
     const document = await task.promise
     if (task !== loadingTask) return
+    // Reserve all page slots using this issue's real format. Individual pages
+    // can refine their own ratio when they approach the viewport.
+    const first = await document.getPage(1).catch(() => undefined)
+    if (task !== loadingTask) return
+    if (first) {
+      const { width, height } = first.getViewport({ scale: 1 })
+      if (width > 0 && height > 0) initialRatio.value = width / height
+    }
     pdf.value = document
     status.value = 'ready'
   } catch {
@@ -38,7 +48,7 @@ onScopeDispose(disposeTask)
 
 <template>
   <template v-if="pdf && status === 'ready'">
-    <PdfSheet v-for="page in pdf.numPages" :key="page" :pdf="pdf" :page="page"
+    <PdfSheet v-for="page in pdf.numPages" :key="page" :pdf="pdf" :page="page" :initial-ratio="initialRatio"
       :cover="page === 1 && !coverFailed ? cover : undefined"/>
   </template>
   <template v-else>
