@@ -1,10 +1,10 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import type { Episode } from '@/types/content'
+import type { Episode, PlaybackStatus } from '@/types/content'
 
 export const usePlayerStore = defineStore('player', () => {
   const currentId = ref<number | null>(null)
-  const status = ref<'idle' | 'loading' | 'playing' | 'error'>('idle')
+  const status = ref<PlaybackStatus>('idle')
   const track = ref<Episode>()
   const position = ref(0)
   const duration = ref<number>()

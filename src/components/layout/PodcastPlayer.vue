@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { usePlayerStore } from '@/stores/player'
-import AppIcon from '@/components/atoms/AppIcon.vue'
+import IconButton from '@/components/atoms/IconButton.vue'
+import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
+
 const player = usePlayerStore()
 </script>
+
 <template>
   <aside v-if="player.track" class="mini-player" aria-label="Плеер">
-    <button @click="player.toggle(player.track)" :aria-label="player.status === 'playing' ? 'Пауза' : player.status === 'loading' ? 'Отменить загрузку' : 'Воспроизвести'">
-      <AppIcon :name="player.status === 'playing' ? 'pause' : 'play_arrow'" />
-    </button>
-    <div><strong>{{ player.track.title }}</strong>
-      <span role="status">{{ player.status === 'error' ? 'Аудио недоступно' : player.status === 'loading' ? 'Загрузка…' : player.track.series }}</span>
+    <PodcastPlayButton :status="player.status" :episode-title="player.track.title"
+                       @toggle="player.track && player.toggle(player.track)"/>
+    <div class="mini-player__copy">
+      <strong class="mini-player__title">{{ player.track.title }}</strong>
+      <span class="mini-player__meta" role="status">{{ player.status === 'error' ? 'Аудио недоступно' : player.status === 'loading' ? 'Загрузка…' : player.track.series }}</span>
     </div>
-    <button aria-label="Закрыть плеер" @click="player.stop()"><AppIcon name="close"/></button>
+    <IconButton class="mini-player__close" icon="close" label="Закрыть плеер" @click="player.stop()"/>
   </aside>
 </template>

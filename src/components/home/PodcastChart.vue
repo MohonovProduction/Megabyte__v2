@@ -2,30 +2,24 @@
 import {computed, onMounted} from 'vue'
 import {usePodcastChartStore} from '@/stores/podcastChart'
 import {usePlayerStore} from '@/stores/player'
-import type {Episode} from '@/types/content'
+import type { Episode, PlaybackStatus } from '@/types/content'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
-import AppIcon from '@/components/atoms/AppIcon.vue'
+import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
+import PodcastChartRow from '@/components/molecules/PodcastChartRow.vue'
 
 const props = withDefaults(defineProps<{ id: string; limit?: number }>(), {limit: 5})
 const chart = usePodcastChartStore()
 const player = usePlayerStore()
 const items = computed(() => chart.chart?.items.slice(0, props.limit) ?? [])
-const selectedIndex = computed(() => {
-  const i = items.value.findIndex(isCurrent)
-  return Math.max(i, 0)
-})
-const selected = computed(() => items.value[selectedIndex.value])
-const controlsActive = computed(() => selected.value != null && isCurrent(selected.value))
-const playing = computed(() => controlsActive.value && player.status === 'playing')
-const loading = computed(() => controlsActive.value && player.status === 'loading')
+const featured = computed(() => items.value[0])
+const controlsActive = computed(() => featured.value != null && isCurrent(featured.value))
 
 function isCurrent(episode: Episode) {
   return player.track?.id === episode.id && player.track.source === episode.source
 }
 
-function move(step: number) {
-  const episode = items.value[selectedIndex.value + step]
-  if (episode) void player.toggle(episode)
+function statusFor(episode: Episode): PlaybackStatus {
+  return isCurrent(episode) ? player.status : 'idle'
 }
 
 function clock(value: number) {
@@ -41,43 +35,31 @@ onMounted(() => {
 <template>
   <section class="podcast-chart" :aria-labelledby="`${id}-heading`" :aria-busy="chart.loading">
     <h2 :id="`${id}-heading`" class="editorial-subsection__heading">Чарт выпусков</h2>
-    <template v-if="selected">
+    <template v-if="featured">
       <div class="podcast-chart__hero">
-        <PodcastCover class="podcast-chart__cover" :src="selected.cover" eager/>
+        <PodcastCover class="podcast-chart__cover" :src="featured.cover" eager/>
         <div class="podcast-chart__copy">
-          <p class="editorial-meta">{{ selected.series }}</p>
-          <h3>{{ selected.title }}</h3>
-          <p v-if="controlsActive && player.status === 'error'" class="editorial-meta" role="status">Аудио недоступно.
-            Попробуй ещё раз.</p>
-          <div v-if="controlsActive && player.duration" class="podcast-chart__timeline">
-            <span>{{ clock(player.position) }}</span>
-            <input type="range" min="0" :max="player.duration" step="1" :value="player.position" aria-label="Позиция воспроизведения"
-                   :aria-valuetext="clock(player.position)" @input="player.seek(Number(($event.target as HTMLInputElement).value))"/>
-            <span>{{ clock(player.duration) }}</span>
+          <p class="editorial-meta">{{ featured.series }}</p>
+          <h3>{{ featured.title }}</h3>
+          <div class="podcast-chart__timeline">
+            <template v-if="controlsActive && player.duration">
+              <span>{{ clock(player.position) }}</span>
+              <input type="range" min="0" :max="player.duration" step="1" :value="player.position" aria-label="Позиция воспроизведения"
+                     :aria-valuetext="clock(player.position)" @input="player.seek(Number(($event.target as HTMLInputElement).value))"/>
+              <span>{{ clock(player.duration) }}</span>
+            </template>
           </div>
-          <div class="podcast-chart__controls">
-            <button type="button" class="podcast-chart__skip" :disabled="selectedIndex === 0" aria-label="Предыдущий выпуск" @click="move(-1)">
-              <AppIcon name="skip_previous"/>
-            </button>
-            <button type="button" class="episode-card__play" :aria-label="playing ? 'Пауза' : loading ? 'Отменить загрузку' : 'Воспроизвести выпуск'" @click="player.toggle(selected)">
-              <AppIcon :name="playing ? 'pause' : loading ? 'close' : 'play_arrow'"/>
-            </button>
-            <button type="button" class="podcast-chart__skip" :disabled="selectedIndex === items.length - 1" aria-label="Следующий выпуск" @click="move(1)">
-              <AppIcon name="skip_next"/>
-            </button>
-          </div>
+          <PodcastPlayButton :status="statusFor(featured)" :episode-title="featured.title"
+                             :disabled="!featured.source" @toggle="player.toggle(featured)"/>
         </div>
       </div>
       <ol class="podcast-chart__list">
-        <li v-for="episode in items" :key="episode.id">
-          <button type="button" class="podcast-chart__row" :aria-current="episode.id === selected.id ? 'true' : undefined"
-                  :aria-label="`${isCurrent(episode) && player.status === 'playing' ? 'Пауза' : 'Слушать'}: ${episode.title}`" @click="player.toggle(episode)">
-            <PodcastCover :src="episode.cover"/>
-            <span class="podcast-chart__title">{{ episode.title }}</span>
-            <span class="editorial-meta podcast-chart__series">{{ episode.series }}</span>
-          </button>
-        </li>
+        <PodcastChartRow v-for="episode in items" :key="episode.id" :episode="episode"
+                         :status="statusFor(episode)" :current="isCurrent(episode)" @toggle="player.toggle(episode)"/>
       </ol>
+      <p v-if="items.some(isCurrent) && player.status === 'error'" class="editorial-meta" role="status">
+        Аудио недоступно. Попробуй ещё раз.
+      </p>
     </template>
     <div v-else-if="chart.loading || !chart.chart && !chart.error" class="podcast-chart__skeleton" aria-hidden="true">
       <div class="podcast-chart__hero">
@@ -85,6 +67,7 @@ onMounted(() => {
         <div class="podcast-chart__copy">
           <span class="editorial-skeleton__line"/>
           <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
+          <div class="podcast-chart__timeline"/>
           <span class="editorial-skeleton__action podcast-chart__skeleton-play"/>
         </div>
       </div>
@@ -93,6 +76,7 @@ onMounted(() => {
           <PodcastCover loading/>
           <span class="editorial-skeleton__line podcast-chart__title"/>
           <span class="editorial-skeleton__line podcast-chart__series"/>
+          <span class="editorial-skeleton__action podcast-chart__row-action"/>
         </div>
       </div>
     </div>

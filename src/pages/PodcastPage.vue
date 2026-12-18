@@ -24,7 +24,7 @@ const player = usePlayerStore()
         <h2>Выпуски</h2>
         <p v-if="!data.episodes.length">Выпусков пока нет.</p>
         <EpisodeCard v-for="episode in data.episodes" :key="episode.id" :episode="episode" detail
-          :status="player.track?.source === episode.source ? player.status : 'idle'" @toggle="player.toggle(episode)"/>
+          :status="player.track?.id === episode.id && player.track.source === episode.source ? player.status : 'idle'" @toggle="player.toggle(episode)"/>
       </section>
     </template>
     <template v-else-if="status === 'loading'">

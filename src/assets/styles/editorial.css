@@ -127,8 +127,7 @@
 }
 
 .editorial-button,
-.editorial-filters button,
-.episode-card__play {
+.editorial-filters button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -145,9 +144,7 @@
 
 .editorial-button:hover,
 .editorial-filters button:hover { background: var(--color-ink); color: var(--color-surface); }
-.editorial-filters button.active,
-.episode-card__play { background: var(--color-accent); color: var(--color-surface); }
-.episode-card__play:hover { background: var(--color-accent-hover); }
+.editorial-filters button.active { background: var(--color-accent); color: var(--color-surface); }
 .editorial-button[aria-disabled=true] { cursor: progress; }
 
 .editorial-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -169,7 +166,6 @@
 .episode-card .podcast-cover { border-radius: var(--radius-small); }
 .episode-card h3 { font: var(--type-compact); }
 .episode-card p { margin: var(--space-1) 0 0; }
-.episode-card__play { width: var(--size-tap); padding: 0; }
 .editorial-home :focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--space-1); }
 
 @media (min-width: 768px) {

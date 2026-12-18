@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject, reactive } from 'vue'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
+import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
 import EpisodeCard from '@/components/molecules/EpisodeCard.vue'
 import SeriesCard from '@/components/molecules/SeriesCard.vue'
 import PodcastChart from '@/components/home/PodcastChart.vue'
@@ -25,7 +26,7 @@ function toggleCard(initial: EpisodeState) {
 <template>
   <div v-if="level === 'atoms'" id="podcast-covers" tabindex="-1" class="podcast-example">
     <h3>PodcastCover · подкасты</h3>
-    <p class="editorial-meta">Общий компонент для серии, списка и верхнего блока чарта: один кадр 1:1 при загрузке, с изображением и без него. Кнопку и шкалу в текущем коде видно в примере <a href="#podcast-chart-demo">чарта</a>.</p>
+    <p class="editorial-meta">Общий компонент для серии, списка и верхнего блока чарта: один кадр 1:1 при загрузке, с изображением и без него. Шкалу видно в примере <a href="#podcast-chart-demo">чарта</a>.</p>
     <div class="podcast-example__covers">
       <figure>
         <PodcastCover class="podcast-example__cover" :src="demoSeries.cover" eager/>
@@ -40,6 +41,12 @@ function toggleCard(initial: EpisodeState) {
         <figcaption class="editorial-meta">Загрузка</figcaption>
       </figure>
     </div>
+    <StateMatrix id="podcast-button-states" title="PodcastPlayButton · управление выпуском" :states="episodeStates">
+      <template #sample="{ state }">
+        <PodcastPlayButton :status="cardStates[state.id] ?? state.id" :episode-title="demoEpisodes[0].title"
+                           @toggle="toggleCard(state.id)"/>
+      </template>
+    </StateMatrix>
   </div>
 
   <div v-else-if="level === 'molecules'" id="podcast-cards" tabindex="-1" class="podcast-example">
@@ -57,7 +64,7 @@ function toggleCard(initial: EpisodeState) {
 
   <div v-else-if="level === 'organisms'" id="podcast-chart-demo" tabindex="-1" class="podcast-example">
     <h3>PodcastChart · список, шкала и управление</h3>
-    <p class="editorial-meta">Текущий чарт на тестовых данных. Время можно двигать клавиатурой, а в режиме «Без длительности» шкала скрыта. Верхняя обложка уже квадратная; закрепление первого выпуска в верхнем блоке остаётся следующим этапом.</p>
+    <p class="editorial-meta">Первый выпуск остаётся в верхнем блоке при переключении строк. Шкала в нём относится только к первому выпуску и не показывает время другого. Время можно двигать клавиатурой, когда оно доступно.</p>
     <div class="editorial-filters" role="group" aria-label="Сценарии чарта">
       <button v-for="entry in podcastScenarios" :key="entry.id" type="button"
               :aria-pressed="scenario === entry.id" :class="{ active: scenario === entry.id }"

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { formatEditorialDate } from '@/utils/editorialContent'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
-import AppIcon from '@/components/atoms/AppIcon.vue'
-import type { Episode } from '@/types/content'
+import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
+import type { Episode, PlaybackStatus } from '@/types/content'
 
-defineProps<{ detail?: boolean; episode: Episode & { description?: string }; status: 'idle' | 'loading' | 'playing' | 'error' }>()
+defineProps<{ detail?: boolean; episode: Episode & { description?: string }; status: PlaybackStatus }>()
 defineEmits<{ toggle: [] }>()
 </script>
 
@@ -17,11 +17,7 @@ defineEmits<{ toggle: [] }>()
       <p v-if="detail && episode.description">{{ episode.description }}</p>
       <p v-if="status === 'error' || !episode.source" class="editorial-meta" role="status">Аудио недоступно. Попробуйте ещё раз.</p>
     </div>
-    <button
-      class="episode-card__play"
-      type="button" :disabled="!episode.source"
-      :aria-label="`${status === 'playing' ? 'Пауза' : status === 'loading' ? 'Отменить загрузку' : 'Слушать'}: ${episode.title}`"
-      @click="$emit('toggle')"
-    ><AppIcon :name="status === 'playing' ? 'pause' : status === 'loading' ? 'close' : 'play_arrow'" /></button>
+    <PodcastPlayButton :status="status" :episode-title="episode.title" :disabled="!episode.source"
+                       @toggle="$emit('toggle')"/>
   </article>
 </template>
