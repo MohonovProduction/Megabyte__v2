@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import AppIcon from '@/components/atoms/AppIcon.vue'
 import { jumpToPageTarget } from '@/utils/pageScroll'
 const sections = ref<{id:string; title:string}[]>([])
 const active = ref('')
@@ -51,7 +52,14 @@ function open() {
   panel.showModal()
   sheetOpen.value = true
   const item = panel.querySelector<HTMLElement>('[aria-current]')
-  if (item) panel.scrollTop += item.getBoundingClientRect().top - panel.getBoundingClientRect().top - (panel.querySelector('header')?.offsetHeight ?? 0)
+  if (item) {
+    const current = item.getBoundingClientRect()
+    const frame = panel.getBoundingClientRect()
+    const headerBottom = panel.querySelector('header')?.getBoundingClientRect().bottom ?? frame.top
+    if (current.top < headerBottom || current.bottom > frame.bottom) {
+      panel.scrollTop += current.top - headerBottom
+    }
+  }
 }
 function onClose() {
   sheetOpen.value = false
@@ -75,9 +83,16 @@ function onClose() {
     </button>
     <dialog ref="dialog" class="toc-sheet" aria-label="Оглавление" @close="onClose" @click.self="dialog?.close()">
       <div>
-        <header>Оглавление <button aria-label="Закрыть" @click="dialog?.close()">×</button></header>
-        <a v-for="s in sections" :key="s.id" :href="'#'+s.id"
-          :aria-current="active === s.id ? 'location' : undefined" @click.prevent="jump(s.id)">{{ s.title }}</a>
+        <header>
+          <span>Оглавление</span>
+          <button type="button" class="toc-sheet__close" aria-label="Закрыть оглавление" @click="dialog?.close()">
+            <AppIcon name="close"/>
+          </button>
+        </header>
+        <div class="toc-sheet__links">
+          <a v-for="s in sections" :key="s.id" :href="'#'+s.id"
+            :aria-current="active === s.id ? 'location' : undefined" @click.prevent="jump(s.id)">{{ s.title }}</a>
+        </div>
       </div>
     </dialog>
   </template>
