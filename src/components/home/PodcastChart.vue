@@ -43,6 +43,7 @@ onMounted(() => {
     <h2 :id="`${id}-heading`" class="editorial-subsection__heading">Чарт выпусков</h2>
     <template v-if="selected">
       <div class="podcast-chart__hero">
+        <PodcastCover class="podcast-chart__cover" :src="selected.cover" eager/>
         <div class="podcast-chart__copy">
           <p class="editorial-meta">{{ selected.series }}</p>
           <h3>{{ selected.title }}</h3>
@@ -66,7 +67,6 @@ onMounted(() => {
             </button>
           </div>
         </div>
-        <PodcastCover class="podcast-chart__cover" :src="selected.cover" eager/>
       </div>
       <ol class="podcast-chart__list">
         <li v-for="episode in items" :key="episode.id">
@@ -81,12 +81,12 @@ onMounted(() => {
     </template>
     <div v-else-if="chart.loading || !chart.chart && !chart.error" class="podcast-chart__skeleton" aria-hidden="true">
       <div class="podcast-chart__hero">
+        <PodcastCover class="podcast-chart__cover" loading/>
         <div class="podcast-chart__copy">
           <span class="editorial-skeleton__line"/>
           <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
           <span class="editorial-skeleton__action podcast-chart__skeleton-play"/>
         </div>
-        <PodcastCover class="podcast-chart__cover" loading/>
       </div>
       <div class="podcast-chart__list">
         <div v-for="i in limit" :key="i" class="podcast-chart__row">

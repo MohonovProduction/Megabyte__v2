@@ -235,7 +235,7 @@ button.podcast-chart__row { cursor: pointer; }
 @media (min-width: 768px) {
   .podcast-chart__hero {
     --chart-cover-max: 20rem;
-    grid-template-columns: minmax(0, 1fr) var(--chart-cover-size);
+    grid-template-columns: var(--chart-cover-size) minmax(0, 1fr);
   }
   .podcast-chart__row { grid-template-columns: var(--episode-cover) minmax(0, 2fr) minmax(0, 1fr); gap: var(--column-gap); }
   .podcast-chart__row .podcast-cover { grid-row: auto; }
