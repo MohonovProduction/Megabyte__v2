@@ -14,14 +14,11 @@ const props = defineProps<{
 const emit = defineEmits<{ pageChange: [page: number] }>()
 const frame = ref<HTMLElement>()
 const pageTransition = ref(false)
-let pending: { page: number; direction: -1 | 1 } | undefined
 let snapshot: HTMLElement | undefined
 let pageAnimations: Animation[] = []
 let animationGeneration = 0
-const swipe = usePaginatedSwipe(() => props.pagination, () => props.loading, (page, direction) => {
-  pending = { page, direction }
-  emit('pageChange', page)
-})
+const swipe = usePaginatedSwipe(() => props.pagination, () => props.loading || pageTransition.value,
+  page => emit('pageChange', page))
 const { offset, dragging } = swipe
 
 function clearPageAnimation() {
@@ -30,28 +27,26 @@ function clearPageAnimation() {
   pageAnimations = []
   snapshot?.remove()
   snapshot = undefined
+  frame.value?.style.removeProperty('min-block-size')
   pageTransition.value = false
 }
 
-watch([() => props.pagination?.page, () => props.loading], ([page, loading], [oldPage]) => {
-  if (!pending) return
-  if (page === oldPage) {
-    if (!loading) pending = undefined
-    return
-  }
-  const { page: target, direction } = pending
-  pending = undefined
+watch(() => props.pagination?.page, (page, oldPage) => {
+  if (page == null || oldPage == null || page === oldPage) return
+  const direction = page > oldPage ? 1 : -1
   clearPageAnimation()
   const host = frame.value
   const grid = host?.querySelector<HTMLElement>(':scope > .editorial-grid')
-  if (page !== target || !host || !grid || !grid.animate
+  if (!host || !grid || !grid.animate
       || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const style = getComputedStyle(grid)
   const ms = milliseconds(style.getPropertyValue('--motion-list'))
   const easing = style.getPropertyValue('--motion-easing').trim() || 'ease-out'
   const previousOffset = Number.parseFloat(style.translate) || 0
   if (!ms) return
-  const distance = Math.min(64, host.clientWidth * 0.12)
+  const distance = host.clientWidth
+  if (!distance) return
+  host.style.minBlockSize = `${grid.offsetHeight}px`
   const old = grid.cloneNode(true) as HTMLElement
   old.inert = true
   old.setAttribute('aria-hidden', 'true')
@@ -67,9 +62,11 @@ watch([() => props.pagination?.page, () => props.loading], ([page, loading], [ol
     if (generation !== animationGeneration || !host.isConnected || snapshot !== old) return
     const timing = { duration: ms, easing, fill: 'both' } as const
     pageAnimations = [
-      old.animate([{ transform: `translateX(${previousOffset}px)`, opacity: 1 }, { transform: `translateX(${-direction * distance}px)`, opacity: 0 }], timing),
-      grid.animate([{ transform: `translateX(${direction * distance}px)`, opacity: 0.6 }, { transform: 'translateX(0)', opacity: 1 }], timing),
+      old.animate([{ transform: `translateX(${previousOffset}px)` }, { transform: `translateX(${-direction * distance}px)` }], timing),
+      grid.animate([{ transform: `translateX(${previousOffset + direction * distance}px)` }, { transform: 'translateX(0)' }], timing),
     ]
+    const start = document.timeline.currentTime
+    if (start != null) for (const animation of pageAnimations) animation.startTime = start
     void Promise.allSettled(pageAnimations.map(animation => animation.finished)).then(() => {
       if (generation === animationGeneration) clearPageAnimation()
     })
@@ -137,3 +134,10 @@ onScopeDispose(() => {
     </TransitionGroup>
   </div>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: reduce) {
+  .editorial-list-frame--swipe :deep(.editorial-list-enter-active) { transition: none; }
+  .editorial-list-frame--swipe :deep(.editorial-list-enter-from) { opacity: 1; }
+}
+</style>

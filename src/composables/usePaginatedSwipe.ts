@@ -4,13 +4,12 @@ export type SwipePagination = { page: number; pages: number }
 
 const AXIS_SLOP = 8
 const PAGE_THRESHOLD = 48
-const MAX_DRAG = 100
 
 /** Keep pagination's pointer behavior separate from galleries and other slideshows. */
 export function usePaginatedSwipe(
   pagination: () => SwipePagination | undefined,
   busy: () => boolean,
-  changePage: (page: number, direction: -1 | 1) => void,
+  changePage: (page: number) => void,
 ) {
   const offset = ref(0)
   const dragging = ref(false)
@@ -64,7 +63,8 @@ export function usePaginatedSwipe(
     if (current.axis !== 'horizontal') return
     if (event.cancelable) event.preventDefault()
     const atEdge = delta > 0 ? state.page <= 1 : state.page >= state.pages
-    offset.value = Math.max(-MAX_DRAG, Math.min(MAX_DRAG, delta * (atEdge ? 0.26 : 0.6)))
+    const max = Math.max(1, current.target.clientWidth * 0.86)
+    offset.value = Math.max(-max, Math.min(max, delta * (atEdge ? 0.26 : 1)))
   }
 
   function end(event: PointerEvent) {
@@ -78,7 +78,7 @@ export function usePaginatedSwipe(
     if (!eligible || !state || busy()) return
     const direction = delta < 0 ? 1 : -1
     const next = state.page + direction
-    if (next >= 1 && next <= state.pages) changePage(next, direction)
+    if (next >= 1 && next <= state.pages) changePage(next)
   }
 
   function cancel(event: PointerEvent) {
