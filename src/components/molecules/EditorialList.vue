@@ -7,7 +7,7 @@ defineProps<{
   gridClass: string
   loading: boolean
   placeholders: number
-  variant?: 'paper' | 'episode' | 'article'
+  variant?: 'paper' | 'episode' | 'article' | 'series'
 }>()
 
 const frame = ref<HTMLElement>()

@@ -166,7 +166,7 @@
   background: var(--color-surface);
 }
 
-.episode-card .editorial-cover { aspect-ratio: var(--cover-square); border-radius: var(--radius-small); }
+.episode-card .podcast-cover { border-radius: var(--radius-small); }
 .episode-card h3 { font: var(--type-compact); }
 .episode-card p { margin: var(--space-1) 0 0; }
 .episode-card__play { width: var(--size-tap); padding: 0; }
@@ -357,7 +357,7 @@
   font: var(--type-compact);
 }
 
-.editorial-skeleton--episode .editorial-skeleton__cover { aspect-ratio: var(--cover-square); border-radius: var(--radius-small); }
+.editorial-skeleton--episode .editorial-skeleton__cover { border-radius: var(--radius-small); }
 .editorial-skeleton__action { aspect-ratio: var(--cover-square); border-radius: var(--radius-pill); }
 
 .editorial-home .editorial-status:has([data-loading]) p {

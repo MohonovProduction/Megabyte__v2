@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { inject, reactive } from 'vue'
-import EditorialCover from '@/components/atoms/EditorialCover.vue'
+import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import EpisodeCard from '@/components/molecules/EpisodeCard.vue'
 import SeriesCard from '@/components/molecules/SeriesCard.vue'
 import PodcastChart from '@/components/home/PodcastChart.vue'
@@ -24,16 +24,20 @@ function toggleCard(initial: EpisodeState) {
 
 <template>
   <div v-if="level === 'atoms'" id="podcast-covers" tabindex="-1" class="podcast-example">
-    <h3>EditorialCover · подкасты</h3>
-    <p class="editorial-meta">Квадратная обложка и её заглушка, как в существующей карточке серии. Кнопку и шкалу в текущем коде видно в примере <a href="#podcast-chart-demo">чарта</a>.</p>
+    <h3>PodcastCover · подкасты</h3>
+    <p class="editorial-meta">Общий компонент для серии, списка и верхнего блока чарта: один кадр 1:1 при загрузке, с изображением и без него. Кнопку и шкалу в текущем коде видно в примере <a href="#podcast-chart-demo">чарта</a>.</p>
     <div class="podcast-example__covers">
       <figure>
-        <EditorialCover class="podcast-example__cover" :src="demoSeries.cover" eager/>
+        <PodcastCover class="podcast-example__cover" :src="demoSeries.cover" eager/>
         <figcaption class="editorial-meta">Обложка загружена</figcaption>
       </figure>
       <figure>
-        <EditorialCover class="podcast-example__cover"/>
+        <PodcastCover class="podcast-example__cover"/>
         <figcaption class="editorial-meta">Нет изображения</figcaption>
+      </figure>
+      <figure>
+        <PodcastCover class="podcast-example__cover" loading/>
+        <figcaption class="editorial-meta">Загрузка</figcaption>
       </figure>
     </div>
   </div>
@@ -53,7 +57,7 @@ function toggleCard(initial: EpisodeState) {
 
   <div v-else-if="level === 'organisms'" id="podcast-chart-demo" tabindex="-1" class="podcast-example">
     <h3>PodcastChart · список, шкала и управление</h3>
-    <p class="editorial-meta">Текущий чарт на тестовых данных. Время можно двигать клавиатурой, а в режиме «Без длительности» шкала скрыта. Фиксированный верхний блок и 1:1 в чарте будут отдельными правками.</p>
+    <p class="editorial-meta">Текущий чарт на тестовых данных. Время можно двигать клавиатурой, а в режиме «Без длительности» шкала скрыта. Верхняя обложка уже квадратная; закрепление первого выпуска в верхнем блоке остаётся следующим этапом.</p>
     <div class="editorial-filters" role="group" aria-label="Сценарии чарта">
       <button v-for="entry in podcastScenarios" :key="entry.id" type="button"
               :aria-pressed="scenario === entry.id" :class="{ active: scenario === entry.id }"
@@ -82,7 +86,7 @@ function toggleCard(initial: EpisodeState) {
 .podcast-example a:not(.series-card) { text-decoration: underline; }
 .podcast-example__covers { display: flex; flex-wrap: wrap; gap: var(--column-gap); }
 .podcast-example__covers figure { display: grid; gap: var(--space-2); }
-.podcast-example__cover { inline-size: var(--compact-cover); aspect-ratio: var(--cover-square); }
+.podcast-example__cover { inline-size: var(--compact-cover); }
 .podcast-example__series { max-inline-size: 16rem; }
 .podcast-example :deep(.state-matrix__examples) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));

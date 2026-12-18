@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PodcastSeries } from '@/types/content'
-import EditorialCover from '@/components/atoms/EditorialCover.vue'
+import PodcastCover from '@/components/atoms/PodcastCover.vue'
 defineProps<{ item: PodcastSeries }>()
 function tilt(event: PointerEvent) {
   if (event.pointerType !== 'mouse') return
@@ -12,7 +12,7 @@ function tilt(event: PointerEvent) {
 </script>
 <template>
   <RouterLink class="editorial-card series-card" :to="{ name: 'podcast', params: { id: item.id } }">
-    <div @pointermove="tilt"><EditorialCover :src="item.cover"/></div>
+    <div @pointermove="tilt"><PodcastCover :src="item.cover"/></div>
     <div class="editorial-card__copy">
       <h3 class="editorial-card__title">{{ item.title }}</h3>
       <p v-if="item.description">{{ item.description }}</p>

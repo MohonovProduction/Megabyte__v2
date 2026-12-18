@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatEditorialDate } from '@/utils/editorialContent'
-import EditorialCover from '@/components/atoms/EditorialCover.vue'
+import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import type { Episode } from '@/types/content'
 
@@ -10,7 +10,7 @@ defineEmits<{ toggle: [] }>()
 
 <template>
   <article class="episode-card" :class="{ 'episode-detail': detail }">
-    <EditorialCover v-if="!detail" :src="episode.cover" />
+    <PodcastCover v-if="!detail" :src="episode.cover" />
     <div class="episode-card__copy">
       <span class="editorial-meta">{{ detail ? formatEditorialDate(episode.date) : episode.series }}</span>
       <h3>{{ episode.title }}</h3>

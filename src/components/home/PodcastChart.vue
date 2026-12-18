@@ -3,7 +3,7 @@ import {computed, onMounted} from 'vue'
 import {usePodcastChartStore} from '@/stores/podcastChart'
 import {usePlayerStore} from '@/stores/player'
 import type {Episode} from '@/types/content'
-import EditorialCover from '@/components/atoms/EditorialCover.vue'
+import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 
 const props = withDefaults(defineProps<{ id: string; limit?: number }>(), {limit: 5})
@@ -66,13 +66,13 @@ onMounted(() => {
             </button>
           </div>
         </div>
-        <EditorialCover class="podcast-chart__cover" :src="selected.cover" eager/>
+        <PodcastCover class="podcast-chart__cover" :src="selected.cover" eager/>
       </div>
       <ol class="podcast-chart__list">
         <li v-for="episode in items" :key="episode.id">
           <button type="button" class="podcast-chart__row" :aria-current="episode.id === selected.id ? 'true' : undefined"
                   :aria-label="`${isCurrent(episode) && player.status === 'playing' ? 'Пауза' : 'Слушать'}: ${episode.title}`" @click="player.toggle(episode)">
-            <EditorialCover :src="episode.cover"/>
+            <PodcastCover :src="episode.cover"/>
             <span class="podcast-chart__title">{{ episode.title }}</span>
             <span class="editorial-meta podcast-chart__series">{{ episode.series }}</span>
           </button>
@@ -86,11 +86,11 @@ onMounted(() => {
           <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
           <span class="editorial-skeleton__action podcast-chart__skeleton-play"/>
         </div>
-        <div class="podcast-chart__cover editorial-shimmer"/>
+        <PodcastCover class="podcast-chart__cover" loading/>
       </div>
       <div class="podcast-chart__list">
         <div v-for="i in limit" :key="i" class="podcast-chart__row">
-          <div class="editorial-cover editorial-shimmer"/>
+          <PodcastCover loading/>
           <span class="editorial-skeleton__line podcast-chart__title"/>
           <span class="editorial-skeleton__line podcast-chart__series"/>
         </div>
