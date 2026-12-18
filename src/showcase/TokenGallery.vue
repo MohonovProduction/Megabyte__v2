@@ -5,7 +5,7 @@ const groups = [
   { title: 'Палитра', preview: 'color', names: [
     '--color-background', '--color-surface', '--color-ink', '--color-muted', '--color-line',
     '--color-accent', '--color-accent-hover', '--color-cover-placeholder', '--color-music',
-    '--color-footer-surface', '--color-footer-text', '--color-footer-muted', '--color-footer-line',
+    '--color-footer-surface', '--color-footer-text', '--color-footer-muted',
   ] },
   { title: 'Типографика', preview: 'type', names: [
     '--font-primary', '--font-heading', '--type-display', '--type-section', '--type-card', '--type-compact',

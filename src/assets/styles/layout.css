@@ -165,7 +165,6 @@
     margin: 0 0 var(--space-2);
     padding-block-end: var(--space-2);
     color: var(--color-footer-muted);
-    border-block-end: 1px solid var(--color-footer-line);
     font: var(--type-badge);
 }
 
@@ -188,7 +187,6 @@
     margin-block-start: var(--space-5);
     padding-block-start: var(--space-3);
     gap: var(--space-1) var(--space-6);
-    border-block-start: 1px solid var(--color-footer-line);
     color: var(--color-footer-muted);
     font: var(--type-meta);
 }

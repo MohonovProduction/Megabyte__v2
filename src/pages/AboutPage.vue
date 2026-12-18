@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import { reactive } from 'vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
+import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import { about, mediaRegistration } from '@/content/about'
+
+const failedPortraits = reactive(new Set<string>())
 
 const sections = [
   { id: 'formats', title: 'Что мы делаем' },
@@ -46,13 +50,19 @@ const sections = [
       <section v-if="about.team" class="editorial-section" aria-labelledby="team">
         <AnchorHeading id="team" class="about-heading" in-gutter>Кто делает «Мегабайт»</AnchorHeading>
         <p class="about-prose">{{ about.team }}</p>
-        <dl class="about-team">
-          <div v-for="lead in about.teamLeads" :key="lead.name">
-            <dt>{{ lead.name }}</dt>
-            <dd>{{ lead.role }}</dd>
-          </div>
-        </dl>
-        <a class="about-link" :href="about.teamSource">Редакция на сайте ИТМО<AppIcon name="arrow_outward"/></a>
+        <ul class="about-team">
+          <li v-for="lead in about.teamLeads" :key="lead.name" class="about-team__lead">
+            <span class="about-team__portrait" aria-hidden="true">
+              <DecodedImage v-if="lead.portrait && !failedPortraits.has(lead.name)" :src="lead.portrait"
+                            alt="" loading="lazy" @error="failedPortraits.add(lead.name)"/>
+              <AppIcon v-else name="person"/>
+            </span>
+            <div>
+              <p class="about-team__name">{{ lead.name }}</p>
+              <p class="about-team__role">{{ lead.role }}</p>
+            </div>
+          </li>
+        </ul>
       </section>
 
       <section v-if="about.projects.length" class="editorial-section" aria-labelledby="projects">
@@ -80,10 +90,9 @@ const sections = [
             <dd>{{ about.contacts.address }}</dd>
           </dl>
           <nav class="about-social" aria-label="Социальные сети редакции">
-            <SocialLinks variant="footer"/>
+            <SocialLinks variant="text"/>
           </nav>
         </address>
-        <RouterLink class="about-link" :to="{ name: 'about', hash: '#official' }">Реквизиты СМИ<AppIcon name="arrow_downward"/></RouterLink>
       </section>
 
       <section class="editorial-section" aria-labelledby="official">
@@ -157,7 +166,35 @@ const sections = [
 .about-panel p,
 .about-contact dt,
 .about-official dt,
-.about-team dd { color: var(--color-muted); }
+.about-team__role { color: var(--color-muted); }
+
+.about-team {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.about-team__lead {
+  display: grid;
+  grid-template-columns: var(--space-12) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+}
+.about-team__name { font-weight: 600; }
+.about-team__portrait {
+  display: grid;
+  place-items: center;
+  aspect-ratio: var(--cover-square);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  color: var(--color-muted);
+  background: var(--color-cover-placeholder);
+}
+.about-team__portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
 .about-link {
   display: inline-flex;
@@ -180,7 +217,8 @@ const sections = [
   grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   gap: var(--space-2) var(--column-gap);
 }
-.about-social { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.about-social { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--column-gap); }
+.about-social a { display: inline-flex; min-block-size: var(--size-tap); align-items: center; }
 
 @media (min-width: 768px) {
   .about-grid { --about-columns: 2; }
