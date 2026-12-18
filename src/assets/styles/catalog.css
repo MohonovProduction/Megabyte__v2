@@ -70,7 +70,6 @@
 .reader-byline li img { width:var(--space-12); height:var(--space-12); object-fit:cover; border-radius:50%; }
 .reader-byline li p { margin:0; }
 .content-pagination { justify-content:center; }
-.reader-prose [id^="section-"] { scroll-margin-top:calc(var(--space-16) + var(--space-8)); }
 .toc, .toc-trigger { position:fixed; right:var(--space-4); top:50%; transform:translateY(-50%); z-index:15; }
 .toc {
   display: grid;
