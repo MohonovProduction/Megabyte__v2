@@ -2,7 +2,7 @@
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
-import { about } from '@/content/about'
+import { about, mediaRegistration } from '@/content/about'
 </script>
 
 <template>
@@ -10,6 +10,7 @@ import { about } from '@/content/about'
     <header class="editorial-section about-intro">
       <h1 class="about-intro__title">О нас</h1>
       <p class="about-intro__lead">{{ about.lead }}</p>
+      <p class="about-prose">{{ about.work }}</p>
       <RouterLink class="editorial-button about-intro__contact" :to="{ name: 'about', hash: '#contacts' }">
         Связаться с редакцией
       </RouterLink>
@@ -28,6 +29,13 @@ import { about } from '@/content/about'
     <section v-if="about.team" class="editorial-section" aria-labelledby="team">
       <AnchorHeading id="team" class="about-heading">Кто делает «Мегабайт»</AnchorHeading>
       <p class="about-prose">{{ about.team }}</p>
+      <dl class="about-team">
+        <div v-for="lead in about.teamLeads" :key="lead.name">
+          <dt>{{ lead.name }}</dt>
+          <dd>{{ lead.role }}</dd>
+        </div>
+      </dl>
+      <a class="about-link" :href="about.teamSource">Редакция на сайте ИТМО<AppIcon name="arrow_outward"/></a>
     </section>
 
     <section v-if="about.projects.length" class="editorial-section" aria-labelledby="projects">
@@ -53,15 +61,25 @@ import { about } from '@/content/about'
           <dd><a :href="about.contacts.phoneHref">{{ about.contacts.phone }}</a></dd>
           <dt>Адрес</dt>
           <dd>{{ about.contacts.address }}</dd>
-          <dt>Учредитель</dt>
-          <dd>{{ about.contacts.founder }}</dd>
-          <dt>Свидетельство СМИ</dt>
-          <dd><a :href="about.contacts.official">{{ about.contacts.registration }}</a></dd>
         </dl>
         <nav class="about-social" aria-label="Социальные сети редакции">
           <SocialLinks variant="footer"/>
         </nav>
       </address>
+    </section>
+
+    <section class="editorial-section" aria-labelledby="official">
+      <AnchorHeading id="official" class="about-heading">Официальная информация</AnchorHeading>
+      <dl class="about-panel about-official">
+        <div>
+          <dt>Регистрация СМИ</dt>
+          <dd>{{ mediaRegistration.number }}, <time :datetime="mediaRegistration.dateISO">{{ mediaRegistration.date }}</time></dd>
+        </div>
+        <div><dt>Главный редактор</dt><dd>{{ about.official.editor }}</dd></div>
+        <div><dt>Учредитель</dt><dd>{{ about.official.founder }}</dd></div>
+        <div><dt>Адрес учредителя и редакции</dt><dd>{{ about.official.address }}</dd></div>
+        <div><dt>Возрастное ограничение</dt><dd>{{ about.official.ageRating }}</dd></div>
+      </dl>
     </section>
   </div>
 </template>
