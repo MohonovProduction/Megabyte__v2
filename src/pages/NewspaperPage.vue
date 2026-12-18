@@ -4,6 +4,7 @@ import { useRouteResource } from '@/composables/useRouteResource'
 import { fetchIssue } from '@/api/content'
 import { formatEditorialDate } from '@/utils/editorialContent'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
+import PdfDownloadButton from '@/components/molecules/PdfDownloadButton.vue'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 const PdfReader = defineAsyncComponent(() => import('@/components/molecules/PdfReader.vue'))
 const readerMounted = ref(false)
@@ -19,6 +20,7 @@ watch(() => props.id, () => { readerMounted.value = false })
         <time v-if="data.date" :datetime="data.date">{{ formatEditorialDate(data.date) }}</time>
       </header>
       <div class="issue">
+        <PdfDownloadButton v-if="data.pdf" :key="'download-' + id" :url="data.pdf" :issue-id="id"/>
         <img v-if="data.cover && !readerMounted" :src="data.cover" :alt="data.title" fetchpriority="high"/>
         <PdfReader @vue:mounted="readerMounted = true" v-if="data.pdf" :key="id" :url="data.pdf" :cover="data.cover"/>
         <p v-else role="alert">Файл выпуска недоступен.</p>

@@ -55,6 +55,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       example('EditorialList', 'organisms', 'Скелетоны редакционной выдачи.'),
       example('EpisodeCard', 'podcast-cards', 'Видимая кнопка и состояния выпуска.'),
       embedded('PodcastChartRow', 'Отдельная кнопка в каждой строке чарта.', 'podcast-chart-demo'),
+      queued('PdfDownloadButton', 'Скачивание оригинала; обычное состояние, ожидание и повтор при ошибке.'),
       queued('PdfReader', 'Пакет печатных выпусков.'),
       embedded('RailHeading', 'Часть неиспользуемой сейчас PublicationCarousel.'),
       unused('SectionHeading', 'Нет потребителей в коде сайта.'),
