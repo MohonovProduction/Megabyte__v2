@@ -40,8 +40,8 @@ watch(() => props.pagination?.page, (page, oldPage) => {
   if (!host || !grid || !grid.animate
       || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const style = getComputedStyle(grid)
-  const ms = milliseconds(style.getPropertyValue('--motion-list'))
-  const easing = style.getPropertyValue('--motion-easing').trim() || 'ease-out'
+  const ms = milliseconds(style.getPropertyValue('--motion-pagination'))
+  const easing = style.getPropertyValue('--motion-pagination-easing').trim() || 'ease-out'
   const previousOffset = Number.parseFloat(style.translate) || 0
   if (!ms) return
   const distance = host.clientWidth
@@ -126,7 +126,7 @@ onScopeDispose(() => {
 <template>
   <div ref="frame" class="editorial-list-frame"
        :class="{ 'editorial-list-frame--swipe': pagination && pagination.pages > 1, 'editorial-list-frame--dragging': dragging, 'editorial-list-frame--changing': pageTransition }"
-       @pointerdown="swipe.pointerDown" @dragstart="preventNativeDrag" @click.capture="swipe.suppressClick">
+       @pointerdown="swipe.pointerDown" @wheel="swipe.wheel" @dragstart="preventNativeDrag" @click.capture="swipe.suppressClick">
     <TransitionGroup :id="id" tag="div" name="editorial-list" :css="!pageTransition" @leave="finishLeave"
                      class="editorial-grid" :class="gridClass" :style="pagination ? { '--page-swipe-offset': `${offset}px` } : undefined" :aria-busy="loading">
       <slot />
