@@ -94,18 +94,26 @@
 .editorial-cover {
   position: relative;
   aspect-ratio: var(--cover-landscape);
-  overflow: hidden;
   border-radius: var(--radius-card);
-  background: var(--color-cover-placeholder);
 }
 
+.cover-tilt__surface {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.editorial-cover__surface { background: var(--color-cover-placeholder); }
+.editorial-cover.editorial-shimmer > .editorial-cover__surface,
+.editorial-cover.editorial-skeleton__cover > .editorial-cover__surface { background: transparent; }
 .editorial-cover img { width: 100%; height: 100%; object-fit: cover; }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  [data-cover-tilt] > img {
+  [data-cover-tilt] > .cover-tilt__surface {
     transition: transform var(--motion-feedback) var(--motion-easing);
   }
-  [data-cover-tilt-active] > img:not(.decoded-image--loading) {
+  [data-cover-tilt-active] > .cover-tilt__surface:has(> img:not(.decoded-image--loading)) {
     transform: perspective(var(--cover-tilt-depth))
       rotateX(calc(var(--cover-pitch) * var(--cover-tilt-angle)))
       rotateY(calc(var(--cover-yaw) * var(--cover-tilt-angle)));
@@ -113,8 +121,10 @@
 }
 /* Printed covers keep their intrinsic height, even within the archive grid. */
 .editorial-card--paper .editorial-cover {
-  aspect-ratio: auto;
   border-radius: 0;
+}
+
+.editorial-card--paper .editorial-cover__surface {
   overflow: visible;
   background: transparent;
 }
@@ -269,6 +279,9 @@
 /* Reserve the paper frame even before its image has decoded. */
 .editorial-card--paper .editorial-cover {
   aspect-ratio: var(--paper-cover-frame);
+}
+
+.editorial-card--paper .editorial-cover__surface {
   display: grid;
   place-items: center;
   grid-template-rows: minmax(0, 1fr);
@@ -310,7 +323,7 @@
 .editorial-skeleton__line,
 .editorial-skeleton__action,
 .editorial-shimmer,
-.editorial-cover:has(> .decoded-image--loading),
+.editorial-cover__surface:has(> .decoded-image--loading),
 .reader-figure__media:has(> .decoded-image--loading) {
   background: var(--color-cover-placeholder) linear-gradient(
     105deg,
@@ -322,7 +335,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :is(.editorial-skeleton__cover, .editorial-skeleton__line, .editorial-skeleton__action, .editorial-shimmer),
-  .editorial-cover:has(> .decoded-image--loading),
+  .editorial-cover__surface:has(> .decoded-image--loading),
   .reader-figure__media:has(> .decoded-image--loading) {
     animation: editorial-shimmer var(--skeleton-duration) linear infinite;
   }

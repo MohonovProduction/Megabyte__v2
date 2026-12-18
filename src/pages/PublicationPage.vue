@@ -48,11 +48,15 @@ watch(article, (value) => {
             </p>
           </header>
           <figure v-if="article.cover && !coverFailed" v-cover-tilt class="reader-editorial-cover">
-            <DecodedImage :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
+            <div class="cover-tilt__surface">
+              <DecodedImage :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
+            </div>
           </figure>
         </template>
         <header v-else v-cover-tilt class="reader-hero" :class="{ 'reader-hero--covered': article.cover && !coverFailed }">
-          <DecodedImage v-if="article.cover && !coverFailed" class="reader-cover" :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
+          <div v-if="article.cover && !coverFailed" class="reader-hero__surface cover-tilt__surface">
+            <DecodedImage class="reader-cover" :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
+          </div>
           <div class="reader-heading">
             <h1>{{ article.title }}</h1>
             <p v-if="article.minutes" class="reader-reading-time editorial-meta">

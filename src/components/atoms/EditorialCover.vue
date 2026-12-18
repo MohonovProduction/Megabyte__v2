@@ -10,7 +10,9 @@ watch(() => props.src, () => { failed.value = false })
 
 <template>
   <div v-cover-tilt class="editorial-cover" :class="{ 'editorial-cover--empty': !src || failed }">
-    <DecodedImage v-if="src && !failed" :src="src" alt="" :loading="eager ? 'eager' : 'lazy'" @error="failed = true" />
-    <slot />
+    <div class="editorial-cover__surface cover-tilt__surface">
+      <DecodedImage v-if="src && !failed" :src="src" alt="" :loading="eager ? 'eager' : 'lazy'" @error="failed = true" />
+      <slot />
+    </div>
   </div>
 </template>
