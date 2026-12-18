@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import BaseChip from '@/components/atoms/BaseChip.vue'
-import EditorialCover from '@/components/atoms/EditorialCover.vue'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 import IconButton from '@/components/atoms/IconButton.vue'
 import ContentPagination from '@/components/molecules/ContentPagination.vue'
@@ -12,6 +11,8 @@ import ArticleBody from '@/components/article/ArticleBody.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import StateMatrix from './StateMatrix.vue'
 import TokenGallery from './TokenGallery.vue'
+import ComponentRegistry from './ComponentRegistry.vue'
+import PodcastExamples from './PodcastExamples.vue'
 import { chipStates, listStates, sampleArticle, sections } from './fixtures'
 
 const chipSelected = ref(false)
@@ -29,6 +30,7 @@ const retryMessage = ref('')
       <p class="editorial-meta">Мегабайт / дизайн-система</p>
       <h1>Витрина компонентов</h1>
       <p>Служебное превью. Здесь используются компоненты и стили сайта, а данные в примерах демонстрационные.</p>
+      <a class="showcase__registry-link" href="#registry">Реестр компонентов и статус примеров</a>
     </header>
 
     <div class="showcase__content">
@@ -67,10 +69,7 @@ const retryMessage = ref('')
               </div>
               <p class="editorial-meta">Перейди клавишей Tab к кнопкам, чтобы проверить реальный фокус.</p>
             </div>
-            <div class="showcase__sample">
-              <h3>EditorialCover · заглушка</h3>
-              <EditorialCover class="showcase__cover"/>
-            </div>
+            <PodcastExamples level="atoms"/>
           </template>
 
           <template v-else-if="section.id === 'molecules'">
@@ -92,6 +91,7 @@ const retryMessage = ref('')
                                  list-id="showcase-page-info" label="Демонстрационная выдача"
                                  @page-change="page = $event" @size-change="pageSize = $event; page = 1"/>
             </div>
+            <PodcastExamples level="molecules"/>
           </template>
 
           <template v-else-if="section.id === 'organisms'">
@@ -104,6 +104,7 @@ const retryMessage = ref('')
               <EditorialList id="showcase-editorial-list" grid-class="editorial-grid--articles"
                              :loading="true" :placeholders="3" variant="article"/>
             </div>
+            <PodcastExamples level="organisms"/>
           </template>
 
           <template v-else-if="section.id === 'layout'">
@@ -122,10 +123,12 @@ const retryMessage = ref('')
               <p class="editorial-meta">Предпросмотр каркаса. Ссылки внутри примера неактивны.</p>
               <SiteFooter inert/>
             </div>
+            <PodcastExamples level="layout"/>
           </template>
 
           <TokenGallery v-else/>
         </section>
+        <ComponentRegistry/>
       </main>
     </div>
   </div>
@@ -151,7 +154,8 @@ const retryMessage = ref('')
 .showcase :focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--space-1); }
 .showcase__header { display: grid; gap: var(--space-3); padding-block-end: var(--section-content-gap); }
 .showcase__header h1 { font: var(--type-display); }
-.showcase__header > p:last-child { max-inline-size: var(--reader-measure); }
+.showcase__header > p { max-inline-size: var(--reader-measure); }
+.showcase__registry-link { justify-self: start; color: var(--color-accent); text-decoration: underline; }
 .showcase__header :is(h1,p), .showcase__intro :is(h2,p), .showcase__sample > :is(h3,p) { margin: 0; }
 .showcase__content {
   display: grid;
@@ -194,7 +198,6 @@ const retryMessage = ref('')
 }
 .showcase__sample :deep(.footer) { padding: 0; }
 .showcase__sample :deep(.footer__inner) { width: 100%; }
-.showcase__cover { inline-size: min(100%, var(--compact-cover)); }
 .showcase__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 @media (min-width: 1200px) {
   .showcase__content { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); }

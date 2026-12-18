@@ -1,0 +1,95 @@
+<script setup lang="ts">
+import { inject, reactive } from 'vue'
+import EditorialCover from '@/components/atoms/EditorialCover.vue'
+import EpisodeCard from '@/components/molecules/EpisodeCard.vue'
+import SeriesCard from '@/components/molecules/SeriesCard.vue'
+import PodcastChart from '@/components/home/PodcastChart.vue'
+import PodcastPlayer from '@/components/layout/PodcastPlayer.vue'
+import StateMatrix from './StateMatrix.vue'
+import { demoEpisodes, demoSeries, episodeStates, podcastScenarios } from './podcastFixtures'
+import { podcastDemoKey } from './podcastDemo'
+
+defineProps<{ level: 'atoms' | 'molecules' | 'organisms' | 'layout' }>()
+const demo = inject(podcastDemoKey)
+if (!demo) throw new Error('Витрина подкастов: не подключены демонстрационные данные.')
+const { player, scenario, select } = demo
+type EpisodeState = typeof episodeStates[number]['id']
+const cardStates = reactive<Partial<Record<EpisodeState, EpisodeState>>>({})
+
+function toggleCard(initial: EpisodeState) {
+  const state = cardStates[initial] ?? initial
+  cardStates[initial] = state === 'playing' || state === 'loading' ? 'idle' : 'playing'
+}
+</script>
+
+<template>
+  <div v-if="level === 'atoms'" id="podcast-covers" tabindex="-1" class="podcast-example">
+    <h3>EditorialCover · подкасты</h3>
+    <p class="editorial-meta">Квадратная обложка и её заглушка, как в существующей карточке серии. Кнопку и шкалу в текущем коде видно в примере <a href="#podcast-chart-demo">чарта</a>.</p>
+    <div class="podcast-example__covers">
+      <figure>
+        <EditorialCover class="podcast-example__cover" :src="demoSeries.cover" eager/>
+        <figcaption class="editorial-meta">Обложка загружена</figcaption>
+      </figure>
+      <figure>
+        <EditorialCover class="podcast-example__cover"/>
+        <figcaption class="editorial-meta">Нет изображения</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div v-else-if="level === 'molecules'" id="podcast-cards" tabindex="-1" class="podcast-example">
+    <StateMatrix id="podcast-episode-states" title="EpisodeCard · кнопка выпуска" :states="episodeStates">
+      <template #sample="{ state }">
+        <EpisodeCard :episode="demoEpisodes[0]" :status="cardStates[state.id] ?? state.id" @toggle="toggleCard(state.id)"/>
+      </template>
+    </StateMatrix>
+    <h3>SeriesCard · карточка серии</h3>
+    <div class="podcast-example__series" @click.capture.stop.prevent>
+      <SeriesCard :item="demoSeries" tabindex="-1" aria-disabled="true"/>
+    </div>
+    <p class="editorial-meta">Переход к серии отключён. Наведение на обложку работает.</p>
+  </div>
+
+  <div v-else-if="level === 'organisms'" id="podcast-chart-demo" tabindex="-1" class="podcast-example">
+    <h3>PodcastChart · список, шкала и управление</h3>
+    <p class="editorial-meta">Текущий чарт на тестовых данных. Время можно двигать клавиатурой, а в режиме «Без длительности» шкала скрыта. Фиксированный верхний блок и 1:1 в чарте будут отдельными правками.</p>
+    <div class="editorial-filters" role="group" aria-label="Сценарии чарта">
+      <button v-for="entry in podcastScenarios" :key="entry.id" type="button"
+              :aria-pressed="scenario === entry.id" :class="{ active: scenario === entry.id }"
+              @click="select(entry.id)">{{ entry.label }}</button>
+    </div>
+    <PodcastChart id="showcase-podcast-chart" :limit="3"/>
+  </div>
+
+  <div v-else id="podcast-player-demo" tabindex="-1" class="podcast-example podcast-example--player">
+    <h3>PodcastPlayer · мини-плеер</h3>
+    <p class="editorial-meta">Использует тот же демонстрационный трек, что и <a href="#podcast-chart-demo">чарт</a>. Здесь панель показана в блоке, на сайте она закреплена снизу.</p>
+    <PodcastPlayer/>
+    <p v-if="!player.track" class="editorial-meta">Нет выбранного выпуска. Выбери сценарий с треком в чарте.</p>
+  </div>
+</template>
+
+<style scoped>
+.podcast-example {
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-content-gap);
+  scroll-margin-block-start: var(--space-6);
+}
+.podcast-example :is(h3,p,figure) { margin: 0; }
+.podcast-example a:not(.series-card) { text-decoration: underline; }
+.podcast-example__covers { display: flex; flex-wrap: wrap; gap: var(--column-gap); }
+.podcast-example__covers figure { display: grid; gap: var(--space-2); }
+.podcast-example__cover { inline-size: var(--compact-cover); aspect-ratio: var(--cover-square); }
+.podcast-example__series { max-inline-size: 16rem; }
+.podcast-example :deep(.state-matrix__examples) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+.podcast-example :deep(.episode-card) { inline-size: 100%; padding: 0; }
+.podcast-example--player :deep(.mini-player) {
+  position: static;
+  border-radius: var(--radius-card);
+}
+</style>

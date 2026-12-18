@@ -1,6 +1,8 @@
 import { createApp } from 'vue'
+import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import ShowcaseApp from './ShowcaseApp.vue'
+import { createPodcastDemo, podcastDemoKey } from './podcastDemo'
 import '@/assets/styles/index.css'
 import 'virtual:editorial-typography.css'
 
@@ -11,6 +13,10 @@ const router = createRouter({
   routes: [
     { path: '/', component: Placeholder },
     { path: '/about', component: Placeholder },
+    { path: '/podcasts/:id', name: 'podcast', component: Placeholder },
   ],
 })
-createApp(ShowcaseApp).use(router).mount('#app')
+const pinia = createPinia()
+const app = createApp(ShowcaseApp).use(pinia).use(router)
+app.provide(podcastDemoKey, createPodcastDemo(pinia))
+app.mount('#app')
