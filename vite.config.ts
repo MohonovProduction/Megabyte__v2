@@ -11,8 +11,8 @@ function editorialTypography(): Plugin {
   const Typography = require('typography')
   const typography = new Typography({
     includeNormalize: false,
-    headerFontFamily: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
-    bodyFontFamily: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
+    headerFontFamily: ['Evolventa', 'Commissioner', 'system-ui', 'sans-serif'],
+    bodyFontFamily: ['Commissioner', 'system-ui', 'sans-serif'],
     overrideStyles: () => ({ p: { marginBottom: 0 } }),
   })
   const styles = typography.toJSON()

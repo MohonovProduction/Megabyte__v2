@@ -7,7 +7,7 @@ const groups = [
     '--color-accent', '--color-accent-hover', '--color-cover-placeholder', '--color-music',
   ] },
   { title: 'Типографика', preview: 'type', names: [
-    '--font-primary', '--type-display', '--type-section', '--type-card', '--type-compact',
+    '--font-primary', '--font-heading', '--type-display', '--type-section', '--type-card', '--type-compact',
     '--type-body', '--type-meta', '--type-badge', '--type-reader', '--type-reader-heading',
   ] },
   { title: 'Сетка и отступы', preview: 'none', names: [
@@ -59,7 +59,9 @@ onUnmounted(() => window.removeEventListener('resize', readTokens))
           <dd v-if="group.preview === 'color'" aria-hidden="true">
             <span class="swatch" :style="{ backgroundColor: 'var(' + name + ')' }"/>
           </dd>
-          <dd v-else-if="group.preview === 'type' && name !== '--font-primary'" aria-hidden="true"
+          <dd v-else-if="group.preview === 'type' && name.startsWith('--font-')" aria-hidden="true"
+              :style="{ fontFamily: 'var(' + name + ')', fontWeight: name === '--font-heading' ? 700 : 400 }">Мегабайт / NewTone</dd>
+          <dd v-else-if="group.preview === 'type'" aria-hidden="true"
               :style="{ font: 'var(' + name + ')' }">Аа</dd>
           <dd v-else-if="group.preview === 'size'" aria-hidden="true">
             <span class="ruler" :style="{ inlineSize: 'var(' + name + ')' }"/>

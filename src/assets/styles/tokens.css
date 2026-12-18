@@ -1,5 +1,6 @@
 :root {
-  --font-primary: "IBM Plex Sans", system-ui, sans-serif;
+  --font-primary: "Commissioner", system-ui, sans-serif;
+  --font-heading: "Evolventa", var(--font-primary);
   --color-ink: #171717;
   --color-background: #faf9f6;
   --color-surface: #fff;
@@ -52,8 +53,8 @@
   --cover-tilt-angle: 13deg;
   --cover-tilt-depth: 800px;
 
-  --type-display: 700 36px / 38px var(--font-primary);
-  --type-section: 700 52px / 60px var(--font-primary);
+  --type-display: 700 36px / 38px var(--font-heading);
+  --type-section: 700 52px / 60px var(--font-heading);
   --type-card: 600 22px / 26px var(--font-primary);
   --type-compact: 600 18px / 22px var(--font-primary);
   --type-body: 400 16px / 22px var(--font-primary);
@@ -82,15 +83,15 @@
     --column-gap: var(--space-6);
     --page-columns: 12;
     --podcast-columns: 6;
-    --type-display: 700 56px / 58px var(--font-primary);
-    --type-section: 700 64px / 72px var(--font-primary);
+    --type-display: 700 56px / 58px var(--font-heading);
+    --type-section: 700 64px / 72px var(--font-heading);
     --type-card: 600 24px / 28px var(--font-primary);
   }
 }
 
 :root {
   --type-reader: 400 17px / 26px var(--font-primary);
-  --type-reader-heading: 700 26px / 30px var(--font-primary);
+  --type-reader-heading: 700 26px / 30px var(--font-heading);
   --reader-measure: 65ch;
   --reader-cover-width: 960px;
   --reader-cover-min-height: clamp(18rem, 55vw, 32rem);
@@ -104,7 +105,7 @@
 @media (min-width: 768px) {
   :root {
     --type-reader: 400 18px / 28px var(--font-primary);
-    --type-reader-heading: 700 32px / 36px var(--font-primary);
+    --type-reader-heading: 700 32px / 36px var(--font-heading);
     --author-avatar-size: 160px;
   }
 }
