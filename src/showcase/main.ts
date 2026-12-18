@@ -15,6 +15,7 @@ const router = createRouter({
   routes: [
     { path: '/', component: Placeholder },
     { path: '/about', component: Placeholder },
+    { path: '/podcasts', name: 'podcasts', component: Placeholder },
     { path: '/podcasts/:id', name: 'podcast', component: Placeholder },
   ],
 })

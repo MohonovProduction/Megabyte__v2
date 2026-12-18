@@ -9,6 +9,7 @@ import ContentPagination from '@/components/molecules/ContentPagination.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import EditorialList from '@/components/molecules/EditorialList.vue'
 import ArticleBody from '@/components/article/ArticleBody.vue'
+import SectionIntro from '@/components/layout/SectionIntro.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import StateMatrix from './StateMatrix.vue'
 import TokenGallery from './TokenGallery.vue'
@@ -124,6 +125,11 @@ const retryMessage = ref('')
                   <EditorialSkeleton v-for="index in 2" :key="index" variant="compact"/>
                 </div>
               </div>
+            </div>
+            <div id="section-intro-demo" class="showcase__sample">
+              <h3>SectionIntro · вводный блок главной</h3>
+              <p class="editorial-meta">Ссылка справа на широком экране и под текстом на телефоне.</p>
+              <SectionIntro label="Подкасты" title="Разговоры в наушниках" link-label="К подкастам" :to="{ name: 'podcasts' }"/>
             </div>
             <div class="showcase__sample">
               <h3>SiteFooter · подвал</h3>
