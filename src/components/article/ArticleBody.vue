@@ -31,7 +31,7 @@ function alignment(value?: string) {
   <div class="reader-prose">
     <template v-for="(block, index) in blocks" :key="index">
       <EditorialInline v-if="block.kind === 'paragraph'" tag="p" :text="block.text" :data-align="alignment(block.alignment)"/>
-      <AnchorHeading v-else-if="block.kind === 'heading'" :id="headings[index]!" :as="`h${block.level}`">
+      <AnchorHeading v-else-if="block.kind === 'heading'" :id="headings[index]!" :as="`h${block.level}`" in-gutter>
         <EditorialInline :text="block.text"/>
       </AnchorHeading>
       <ArticleFigure v-else-if="block.kind === 'image'" :image="block.image"/>

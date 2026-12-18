@@ -2,7 +2,7 @@
 import { nextTick, onScopeDispose, ref } from 'vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 
-const props = withDefaults(defineProps<{ id: string; as?: string }>(), { as: 'h2' })
+const props = withDefaults(defineProps<{ id: string; as?: string; inGutter?: boolean }>(), { as: 'h2' })
 const copied = ref(false)
 const manual = ref('')
 const input = ref<HTMLInputElement>()
@@ -45,10 +45,10 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
 </script>
 
 <template>
-  <component :is="as" :id="id" class="anchor-heading" :aria-labelledby="`${id}-anchor-label`" tabindex="-1">
+  <component :is="as" :id="id" class="anchor-heading" :class="{ 'anchor-heading--in-gutter': inGutter }" :aria-labelledby="`${id}-anchor-label`" tabindex="-1">
     <button ref="button" class="anchor-heading__button" type="button" aria-label="Скопировать ссылку на раздел"
             :aria-describedby="`${id}-anchor-label`" @click="copy">
-      <AppIcon name="link" />
+      <AppIcon name="link" :size="inGutter ? 16 : 20" />
     </button>
     <span :id="`${id}-anchor-label`" class="anchor-heading__title" @click="copyFromTitle"><slot/></span>
     <span class="anchor-heading__notice" :class="{ 'sr-only': !copied }" role="status">{{ copied ? 'Ссылка скопирована' : '' }}</span>
@@ -70,6 +70,18 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
   align-items: start;
   min-inline-size: 0;
   overflow-wrap: anywhere;
+}
+.anchor-heading--in-gutter { grid-template-columns: minmax(0, 1fr); }
+.anchor-heading--in-gutter .anchor-heading__button {
+  position: absolute;
+  inset-inline-end: 100%;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  inline-size: min(var(--page-gutter), var(--size-tap));
+}
+.anchor-heading--in-gutter .anchor-heading__notice:not(.sr-only) {
+  inset-inline-start: 0;
+  max-inline-size: 100%;
 }
 .anchor-heading__title { min-inline-size: 0; cursor: pointer; justify-self: start; }
 .anchor-heading__button {
