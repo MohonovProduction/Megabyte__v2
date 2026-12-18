@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import {useGridColumns} from '@/composables/useGridColumns'
 import {onMounted, ref} from 'vue'
 import {fetchPodcastSeries} from '@/api/content'
@@ -19,7 +20,7 @@ onMounted(() => {
 
 <template>
   <section ref="section" class="editorial-section" aria-labelledby="podcasts-title">
-    <h2 id="podcasts-title" class="editorial-section__heading">Подкасты</h2>
+    <AnchorHeading id="podcasts-title" class="editorial-section__heading">Подкасты</AnchorHeading>
     <div class="switches" role="group" aria-label="Подкасты">
       <button :aria-pressed="!showSeries" @click="showSeries = false">Свежие выпуски</button>
       <button :aria-pressed="showSeries" @click="showSeries = true">Серии</button>

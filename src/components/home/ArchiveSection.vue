@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T">
+import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import {useGridPagination} from '@/composables/useGridPagination'
 import {onScopeDispose, ref} from 'vue'
 import type {ContentPage} from '@/api/content'
@@ -35,10 +36,7 @@ onScopeDispose(() => controller?.abort())
 
 <template>
   <section ref="section" class="editorial-section" :aria-labelledby="`${id}-title`">
-    <h2 :id="`${id}-title`" class="editorial-section__heading">{{
-        title
-      }}
-    </h2>
+    <AnchorHeading :id="`${id}-title`" class="editorial-section__heading">{{ title }}</AnchorHeading>
     <EditorialList
         :id="`${id}-list`"
         :grid-class="catalog ? 'series-grid series-grid--catalog' : paper ? 'editorial-grid--paper' : 'editorial-grid--articles'"

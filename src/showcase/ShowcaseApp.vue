@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { ref } from 'vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import BaseChip from '@/components/atoms/BaseChip.vue'
@@ -93,6 +94,10 @@ const retryMessage = ref('')
                                  @page-change="page = $event" @size-change="pageSize = $event; page = 1"/>
             </div>
             <PodcastExamples level="molecules"/>
+            <div class="showcase__sample">
+              <AnchorHeading as="h3" id="anchor-heading-demo">Заголовок со ссылкой на раздел</AnchorHeading>
+              <p class="editorial-meta">Наведи указатель или перейди к значку клавишей Tab. Нажми на заголовок или значок, чтобы скопировать ссылку.</p>
+            </div>
             <LoadingExample />
           </template>
 

@@ -44,6 +44,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     id: 'molecules',
     title: 'Молекулы',
     rows: [
+      example('AnchorHeading', 'anchor-heading-demo', 'Копирование ссылки, видимый фокус и подтверждение.'),
       queued('ArchiveCard', 'Пакет карточек и выдачи.'),
       queued('ArticleByline', 'Пакет статьи: один и несколько авторов.'),
       queued('ArticleCard', 'Пакет карточек: обычная, компактная и ведущая.'),

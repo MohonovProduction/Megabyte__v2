@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { useGridPagination } from '@/composables/useGridPagination'
 import { ref, onBeforeUnmount } from 'vue'
 import { storeToRefs } from 'pinia'
@@ -26,7 +27,7 @@ onBeforeUnmount(swipe.cancel)
 
 <template>
   <section ref="section" class="editorial-section" aria-labelledby="feed-title">
-    <h2 id="feed-title" class="editorial-section__heading">Лента</h2>
+    <AnchorHeading id="feed-title" class="editorial-section__heading">Лента</AnchorHeading>
     <div class="editorial-filters" role="group" aria-label="Фильтр по темам">
       <BaseChip v-for="(label, topic) in topics" :key="topic" :label="label" :active="topic === activeTopic" @select="store.setTopic(topic as Topic)" />
     </div>

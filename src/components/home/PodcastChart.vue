@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { computed, onMounted, watch } from 'vue'
 import {usePodcastChartStore} from '@/stores/podcastChart'
 import {usePlayerStore} from '@/stores/player'
@@ -38,7 +39,7 @@ onMounted(() => {
 
 <template>
   <section class="podcast-chart" :aria-labelledby="`${id}-heading`" :aria-busy="chart.loading">
-    <h2 :id="`${id}-heading`" class="editorial-subsection__heading">Чарт выпусков</h2>
+    <AnchorHeading :id="`${id}-heading`" class="editorial-subsection__heading">Чарт выпусков</AnchorHeading>
     <template v-if="featured">
       <div class="podcast-chart__hero">
         <PodcastCover class="podcast-chart__cover" :src="featured.cover" eager/>
