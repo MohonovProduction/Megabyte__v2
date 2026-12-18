@@ -3,7 +3,7 @@ import {nextTick, onMounted, onUnmounted, ref, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
-import MobileMenu from './MobileMenu.vue'
+import MobileMenu, {type MobileNavLink} from './MobileMenu.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -44,11 +44,11 @@ watch(() => route.fullPath, () => {
   scrollAnchor = window.scrollY
 })
 
-const links = [
+const links: MobileNavLink[] = [
   {to: '/', label: 'Статьи', icon: 'article'},
   {to: '/podcasts', label: 'Подкасты', icon: 'podcasts'},
   {to: '/newspapers', label: 'На бумаге', icon: 'newspaper'},
-  {href: 'https://story.mbradio.ru', label: 'Истории', icon: 'auto_stories'},
+  {to: '/stories', label: 'Истории', icon: 'auto_stories'},
   {to: '/about', label: 'О нас', icon: 'info'},
 ]
 

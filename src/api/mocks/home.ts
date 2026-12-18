@@ -1,7 +1,7 @@
 import type { ContentPage } from '@/api/content'
 import type { Story } from '@/types/content'
 
-const stories: Story[] = [
+export const stories: readonly Story[] = [
   { href: 'https://story.mbradio.ru/waacking', image: 'https://static.tildacdn.com/tila6563-6237-4563-a337-633239333039/-/resize/640x/2_1.png', title: 'Waacking. История танцевального движения' },
   { href: 'https://story.mbradio.ru/windows_xp', image: 'https://static.tildacdn.com/tild6230-3737-4033-b831-646433646466/-/resize/640x/xp1.png', title: 'Windows XP: 25 лет легенде' },
   { href: 'https://story.mbradio.ru/withoutspecialeffects', image: 'https://static.tildacdn.com/tild3136-6531-4263-b534-313966363834/-/resize/640x/_1.png', title: 'Без спецэффектов' },
