@@ -10,7 +10,7 @@ import SocialLinks from '@/components/molecules/SocialLinks.vue'
         <span>© Мегабайт Медиа, 18+</span>
       </div>
       <div class="footer__links">
-        <RouterLink to="/about">Контакты</RouterLink>
+        <RouterLink to="/about#contacts">Контакты</RouterLink>
         <nav class="footer__social-links" aria-label="Социальные сети «Мегабайта»">
           <SocialLinks variant="footer" />
         </nav>

@@ -69,7 +69,7 @@ const router = createRouter({
             props: true
         },
         {path: '/stories', name: 'stories', component: () => import('@/pages/StoriesPage.vue')},
-        {path: '/about', name: 'about', component: () => import('@/pages/SectionPage.vue'), props: {section: 'О нас'}},
+        {path: '/about', name: 'about', component: () => import('@/pages/AboutPage.vue')},
         {
             path: '/search',
             name: 'search',

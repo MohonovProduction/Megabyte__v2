@@ -7,7 +7,7 @@ import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 const route = useRoute()
 const finishPageLeave = (_element: Element, done: () => void) => done()
-const editorial = new Set(['home', 'podcasts', 'podcast', 'newspapers', 'stories'])
+const editorial = new Set(['home', 'podcasts', 'podcast', 'newspapers', 'stories', 'about'])
 const reader = new Set(['publication', 'author', 'newspaper'])
 const theme = computed(() => editorial.has(String(route.name)) ? 'editorial' : reader.has(String(route.name)) ? 'reader' : 'legacy')
 const titles: Record<string, string> = { podcasts: 'Подкасты', podcast: 'Серия', newspapers: 'На бумаге', newspaper: 'Выпуск', publication: 'Статья', author: 'Автор', about: 'О нас', stories: 'Большие истории', search: 'Поиск', 'not-found': 'Страница не найдена' }
