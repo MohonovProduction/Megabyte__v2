@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 const route = useRoute()
+const finishPageLeave = (_element: Element, done: () => void) => done()
 const editorial = new Set(['home', 'podcasts', 'podcast', 'newspapers'])
 const reader = new Set(['publication', 'author', 'newspaper'])
 const theme = computed(() => editorial.has(String(route.name)) ? 'editorial' : reader.has(String(route.name)) ? 'reader' : 'legacy')
@@ -19,7 +20,13 @@ watch(() => route.fullPath, () => {
 <template>
   <div class="site-shell" :class="`site-shell--${theme}`">
     <SiteHeader />
-    <main><RouterView /></main>
+    <main>
+      <RouterView v-slot="{ Component, route: page }">
+        <Transition name="route-page" @leave="finishPageLeave">
+          <component :is="Component" :key="page.path" />
+        </Transition>
+      </RouterView>
+    </main>
     <SiteFooter />
     <PodcastPlayer />
   </div>

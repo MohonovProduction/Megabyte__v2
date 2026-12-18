@@ -13,3 +13,10 @@
 }
 
 .site-shell > main [id] { scroll-margin-block-start: calc(var(--space-16) + var(--space-8)); }
+
+
+/* Enter only: preserve the router's scroll timing and keep the shell still. */
+@media (prefers-reduced-motion: no-preference) {
+  .route-page-enter-active { transition: opacity var(--motion-list) var(--motion-easing); }
+  .route-page-enter-from { opacity: 0.35; }
+}
