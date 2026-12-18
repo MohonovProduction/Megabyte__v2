@@ -19,11 +19,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <section ref="section" class="editorial-section" aria-labelledby="podcasts-title">
-    <AnchorHeading id="podcasts-title" class="editorial-section__heading">Подкасты</AnchorHeading>
-    <div class="switches" role="group" aria-label="Подкасты">
-      <button :aria-pressed="!showSeries" @click="showSeries = false">Свежие выпуски</button>
-      <button :aria-pressed="showSeries" @click="showSeries = true">Серии</button>
+  <section ref="section" class="editorial-section podcast-rail" aria-labelledby="podcasts-title">
+    <div class="podcast-rail__header">
+      <AnchorHeading id="podcasts-title" class="editorial-section__heading" in-gutter>Подкасты</AnchorHeading>
+      <div class="switches podcast-rail__switches" role="group" aria-label="Подкасты">
+        <button :aria-pressed="!showSeries" @click="showSeries = false">Свежие выпуски</button>
+        <button :aria-pressed="showSeries" @click="showSeries = true">Серии</button>
+      </div>
     </div>
     <PodcastChart v-show="!showSeries" id="home-podcast-chart" :limit="3"/>
     <div v-show="showSeries" class="editorial-subsection">
@@ -34,3 +36,20 @@ onMounted(() => {
     </div>
   </section>
 </template>
+
+<style scoped>
+.podcast-rail {
+  inline-size: min(100%, var(--reader-measure));
+  margin-inline: auto;
+  font: var(--type-reader);
+}
+.podcast-rail__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--column-gap);
+}
+.podcast-rail__header .editorial-section__heading { margin: 0; }
+.podcast-rail__switches { max-inline-size: 100%; margin: 0; }
+</style>

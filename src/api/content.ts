@@ -84,7 +84,7 @@ export async function fetchPodcastChart() {
     if (seen.has(episode.id)) return false
     seen.add(episode.id)
     return true
-  }).slice(0, 5)
+  })
 
   return {
     items,
