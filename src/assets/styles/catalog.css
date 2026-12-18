@@ -1,6 +1,5 @@
 :root {
   --player-height: 76px;
-  --series-tilt: 13deg;
   --sheet-height: 80svh;
   --toc-width: 20rem;
   --paper-ratio: 1 / 1.414;
@@ -56,12 +55,6 @@
 .paper-pair, .story-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--column-gap); }
 .paper-pair .editorial-card__title { font: var(--type-compact); }
 .series-card p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  .series-card .podcast-cover { transition: transform var(--motion-feedback) var(--motion-easing); }
-  .series-card > div:hover .podcast-cover {
-    transform: perspective(800px) rotateX(calc(var(--pitch,0) * var(--series-tilt))) rotateY(calc(var(--yaw,0) * var(--series-tilt)));
-  }
-}
 .series-heading { display:grid; grid-template-columns: 1fr 2fr; align-items:center; gap:var(--space-8); }
 .series-heading h1, .series-heading--loading { font: var(--type-display); }
 .series-heading p, .episode-detail p { white-space: pre-line; font: var(--type-reader); }

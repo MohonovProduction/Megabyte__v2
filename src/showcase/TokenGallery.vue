@@ -30,7 +30,7 @@ const groups = [
   ] },
   { title: 'Движение и фокус', preview: 'none', names: [
     '--motion-feedback', '--motion-list', '--motion-list-offset', '--motion-easing',
-    '--skeleton-duration', '--focus-width',
+    '--skeleton-duration', '--focus-width', '--cover-tilt-angle', '--cover-tilt-depth',
   ] },
 ] as const
 

@@ -42,6 +42,9 @@ const action = computed(() => actions[props.status])
 }
 .podcast-play-button:hover:not(:disabled) { background: var(--color-accent-hover); }
 .podcast-play-button.podcast-play-button--plain { color: var(--color-ink); background: transparent; }
-.podcast-play-button.podcast-play-button--plain:hover:not(:disabled) { color: var(--color-accent); }
+.podcast-play-button.podcast-play-button--plain:is(:hover, :focus-visible):not(:disabled) {
+  color: var(--color-surface);
+  background: var(--color-ink);
+}
 .podcast-play-button:disabled { opacity: .5; cursor: default; }
 </style>

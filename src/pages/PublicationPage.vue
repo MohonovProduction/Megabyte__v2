@@ -5,6 +5,7 @@ import {useRoute} from 'vue-router'
 import {fetchArticle, recordArticleView} from '@/api/articles'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
+import { vCoverTilt } from '@/directives/coverTilt'
 import ArticleContents from '@/components/article/ArticleContents.vue'
 import ArticleBody from '@/components/article/ArticleBody.vue'
 import ArticleRecommendations from '@/components/article/ArticleRecommendations.vue'
@@ -47,11 +48,11 @@ watch(article, (value) => {
               Время чтения: {{ article.minutes }} {{ minuteForms[plural.select(article.minutes)] }}
             </p>
           </header>
-          <figure v-if="article.cover && !coverFailed" class="reader-editorial-cover">
+          <figure v-if="article.cover && !coverFailed" v-cover-tilt class="reader-editorial-cover">
             <DecodedImage :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
           </figure>
         </template>
-        <header v-else class="reader-hero" :class="{ 'reader-hero--covered': article.cover && !coverFailed }">
+        <header v-else v-cover-tilt class="reader-hero" :class="{ 'reader-hero--covered': article.cover && !coverFailed }">
           <DecodedImage v-if="article.cover && !coverFailed" class="reader-cover" :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
           <div class="reader-heading">
             <h1>{{ bindPrepositions(article.title) }}</h1>
