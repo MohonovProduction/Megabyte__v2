@@ -110,5 +110,5 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.podcast-chart__more { display: grid; justify-items: start; overflow-anchor: none; }
+.podcast-chart__more { display: grid; justify-items: center; overflow-anchor: none; }
 </style>
