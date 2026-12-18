@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { typographText } from '@/utils/textTypography'
 import PodcastPlayer from '@/components/layout/PodcastPlayer.vue'
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -11,7 +12,7 @@ const theme = computed(() => editorial.has(String(route.name)) ? 'editorial' : r
 const titles: Record<string, string> = { podcasts: 'Подкасты', podcast: 'Серия', newspapers: 'На бумаге', newspaper: 'Выпуск', publication: 'Статья', author: 'Автор', about: 'О нас', search: 'Поиск', 'not-found': 'Страница не найдена' }
 watch(() => route.fullPath, () => {
   const title = titles[String(route.name)]
-  document.title = title ? title + ' — Мегабайт' : 'Мегабайт Медиа'
+  document.title = typographText(title ? title + ' — Мегабайт' : 'Мегабайт Медиа')
 }, { immediate: true })
 </script>
 

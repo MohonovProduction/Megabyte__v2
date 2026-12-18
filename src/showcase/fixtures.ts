@@ -21,7 +21,7 @@ export const listStates = [
 ] as const
 
 export const sampleArticle: ArticleBlock[] = [
-  { kind: 'heading', level: 3, text: 'Один день в студенческой редакции' },
-  { kind: 'paragraph', text: 'Утром обсуждаем темы, а после обеда собираем первый выпуск. В тексте можно использовать <strong>выделение</strong> и <em>курсив</em>.' },
+  { kind: 'heading', level: 3, text: 'Один день в «Мегабайте»' },
+  { kind: 'paragraph', text: 'Утром обсуждаем темы, а после обеда собираем первый выпуск. В <strong>редакции</strong> проверяем &quot;ёлочки&quot; и не меняем <code>"текст в коде"</code>.' },
   { kind: 'quote', text: 'Сначала история, потом формат.', caption: 'Демонстрационная цитата' },
 ]

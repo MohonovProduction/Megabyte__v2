@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import ShowcaseApp from './ShowcaseApp.vue'
+import { installEditorialTypography } from '@/utils/domTypography'
 import { createPodcastDemo, podcastDemoKey } from './podcastDemo'
 import '@/assets/styles/index.css'
 import 'virtual:editorial-typography.css'
@@ -19,4 +20,8 @@ const router = createRouter({
 const pinia = createPinia()
 const app = createApp(ShowcaseApp).use(pinia).use(router)
 app.provide(podcastDemoKey, createPodcastDemo(pinia))
-app.mount('#app')
+const root = document.getElementById('app')
+if (root) {
+  app.mount(root)
+  app.onUnmount(installEditorialTypography(root))
+}
