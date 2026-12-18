@@ -12,7 +12,3 @@
   .nav--actions { margin-left: auto; }
   .header-search button[type=submit] { display: none; }
 }
-
-@media (max-width: 540px) {
-  .footer__inner { flex-direction: column; }
-}

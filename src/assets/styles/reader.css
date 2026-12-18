@@ -3,12 +3,6 @@
   animation: none;
 }
 
-.site-shell--reader :is(.header, .footer__inner) {
-  background: var(--color-background);
-  box-shadow: none;
-  backdrop-filter: none;
-}
-
 .reader-page {
   display: grid;
   align-content: start;

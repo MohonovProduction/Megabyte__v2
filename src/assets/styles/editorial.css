@@ -3,11 +3,6 @@
   animation: none;
 }
 
-.site-shell--editorial .footer__inner {
-  background: transparent;
-  box-shadow: none;
-}
-
 .editorial-home {
   display: grid;
   gap: var(--section-gap);
@@ -18,7 +13,6 @@
 
 .site-shell--editorial .header {
   background: var(--color-background);
-  box-shadow: none;
   backdrop-filter: none;
   width: min(var(--container-max), calc(100% - var(--page-gutter) * 2));
 }
@@ -237,8 +231,7 @@
 }
 
 .content-pagination,
-.content-pagination__group,
-.footer__social-links {
+.content-pagination__group {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -287,17 +280,6 @@
 
 .content-pagination button:hover:not(:disabled):not([aria-current="page"]):not([aria-pressed="true"]) {
   background: var(--color-surface);
-}
-
-.footer__about {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.footer__about p {
-  margin: 0;
-  max-width: 52ch;
-  font: var(--type-body);
 }
 
 /* Reserve the paper frame even before its image has decoded. */
@@ -440,10 +422,6 @@
     background-color var(--motion-feedback) var(--motion-easing),
     box-shadow var(--motion-feedback) var(--motion-easing),
     transform var(--motion-feedback) var(--motion-easing);
-}
-
-@media (hover: hover) {
-  .site-shell--editorial .footer a:hover { color: var(--color-accent); }
 }
 
 @media (prefers-reduced-motion: reduce) {

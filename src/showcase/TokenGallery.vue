@@ -5,6 +5,7 @@ const groups = [
   { title: 'Палитра', preview: 'color', names: [
     '--color-background', '--color-surface', '--color-ink', '--color-muted', '--color-line',
     '--color-accent', '--color-accent-hover', '--color-cover-placeholder', '--color-music',
+    '--color-footer-surface', '--color-footer-text', '--color-footer-muted', '--color-footer-line',
   ] },
   { title: 'Типографика', preview: 'type', names: [
     '--font-primary', '--font-heading', '--type-display', '--type-section', '--type-card', '--type-compact',
@@ -26,7 +27,7 @@ const groups = [
     '--author-avatar-size', '--author-content-min', '--skeleton-line', '--skeleton-secondary-line',
   ] },
   { title: 'Скругления и тени', preview: 'none', names: [
-    '--radius-card', '--radius-small', '--radius-pill', '--shadow-card', '--shadow-paper',
+    '--radius-card', '--radius-small', '--radius-pill', '--shadow-card', '--shadow-paper', '--shadow-header',
   ] },
   { title: 'Движение и фокус', preview: 'none', names: [
     '--motion-feedback', '--motion-list', '--motion-list-offset', '--motion-easing',
