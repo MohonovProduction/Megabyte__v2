@@ -1,6 +1,7 @@
+<script setup lang="ts">
+import PageStatus from '@/components/molecules/PageStatus.vue'
+</script>
+
 <template>
-  <section class="section-page container"><p class="eyebrow">404</p>
-    <h1>Страница не найдена</h1>
-    <RouterLink class="button" to="/">Вернуться на главную</RouterLink>
-  </section>
+  <PageStatus title="Страница не найдена" caption="404" back-label="Вернуться на главную"/>
 </template>
