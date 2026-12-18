@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, START_LOCATION } from 'vue-router'
 import { jumpToPageTarget, waitForPageAnchor, waitForRestorableScroll } from '@/utils/pageScroll'
 import { cancelWheelInertia } from '@/utils/wheelScroll'
 
@@ -6,18 +6,24 @@ let pendingScroll: AbortController | undefined
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
-    async scrollBehavior(to, _from, savedPosition) {
+    async scrollBehavior(to, from, savedPosition) {
         cancelWheelInertia()
         pendingScroll?.abort()
-        if (!savedPosition && !to.hash) return { top: 0, behavior: 'instant' }
+        // Vue Router can pass history.state.scroll on an initial load or reload,
+        // not just after a real back/forward navigation.
+        const initialHome = to.name === 'home' && from === START_LOCATION
+        const backForwardLoad = initialHome
+            && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward'
+        const restore = initialHome && !backForwardLoad ? null : savedPosition
+        if (!restore && !to.hash) return { top: 0, behavior: 'instant' }
 
         const controller = new AbortController()
         pendingScroll = controller
         try {
-            if (savedPosition) {
-                await waitForRestorableScroll(savedPosition.top, controller)
+            if (restore) {
+                await waitForRestorableScroll(restore.top, controller)
                 if (!controller.signal.aborted) cancelWheelInertia()
-                return controller.signal.aborted ? false : { ...savedPosition, behavior: 'instant' }
+                return controller.signal.aborted ? false : { ...restore, behavior: 'instant' }
             }
             const anchor = await waitForPageAnchor(to.hash, controller)
             if (anchor && !controller.signal.aborted) jumpToPageTarget(anchor)
