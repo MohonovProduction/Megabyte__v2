@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { inject, reactive } from 'vue'
+import { inject, reactive, ref } from 'vue'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
+import PodcastTimeline from '@/components/atoms/PodcastTimeline.vue'
 import EpisodeCard from '@/components/molecules/EpisodeCard.vue'
 import SeriesCard from '@/components/molecules/SeriesCard.vue'
 import PodcastChart from '@/components/home/PodcastChart.vue'
@@ -15,6 +16,7 @@ const demo = inject(podcastDemoKey)
 if (!demo) throw new Error('Витрина подкастов: не подключены демонстрационные данные.')
 const { player, scenario, select } = demo
 type EpisodeState = typeof episodeStates[number]['id']
+const timelinePosition = ref(195)
 const cardStates = reactive<Partial<Record<EpisodeState, EpisodeState>>>({})
 
 function toggleCard(initial: EpisodeState) {
@@ -47,6 +49,11 @@ function toggleCard(initial: EpisodeState) {
                            @toggle="toggleCard(state.id)"/>
       </template>
     </StateMatrix>
+    <h3 id="podcast-timeline-demo" tabindex="-1">PodcastTimeline · шкала перемотки</h3>
+    <p class="editorial-meta">Нажатие, перетаскивание и клавиши изменяют позицию, не запуская аудио.</p>
+    <PodcastTimeline :duration="3827" :position="timelinePosition" @seek="timelinePosition = $event"/>
+    <p class="editorial-meta">Длительность неизвестна</p>
+    <PodcastTimeline/>
   </div>
 
   <div v-else-if="level === 'molecules'" id="podcast-cards" tabindex="-1" class="podcast-example">

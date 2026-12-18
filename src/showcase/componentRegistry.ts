@@ -32,6 +32,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       embedded('DecodedImage', 'Загрузка изображения внутри EditorialCover.', 'podcast-covers'),
       embedded('EditorialCover', 'Базовая рамка и обработка ошибок внутри PodcastCover и редакционных карточек.', 'podcast-covers'),
       example('PodcastCover', 'podcast-covers', 'Кадр 1:1 при загрузке, с изображением и без него.'),
+      example('PodcastTimeline', 'podcast-timeline-demo', 'Кастомная шкала с известной и неизвестной длительностью.'),
       example('PodcastPlayButton', 'podcast-button-states', 'Воспроизведение, пауза, отмена загрузки и повтор.'),
       embedded('EditorialInline', 'Редакционный текст внутри ArticleBody.', 'organisms'),
       example('EditorialSkeleton', 'layout', 'Скелетоны в редакционной раскладке.'),
