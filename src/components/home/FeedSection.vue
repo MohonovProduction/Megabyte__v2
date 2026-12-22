@@ -21,7 +21,7 @@ const { sizes, changeSize } = useGridPagination(section, () => '--article-column
 <template>
   <section ref="section" class="editorial-section" aria-labelledby="feed-title">
     <div class="section-bar">
-      <AnchorHeading id="feed-title" class="editorial-section__heading">Лента</AnchorHeading>
+      <AnchorHeading id="feed-title" class="editorial-section__heading">Статьи</AnchorHeading>
       <div class="editorial-filters" role="group" aria-label="Фильтр по темам">
         <BaseChip v-for="(label, topic) in topics" :key="topic" :label="label" :active="topic === activeTopic" @select="store.setTopic(topic as Topic)" />
       </div>

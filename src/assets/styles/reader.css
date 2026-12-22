@@ -83,7 +83,7 @@
   height: 100%;
 }
 
-.reader-cover { object-fit: cover; }
+.reader-cover { object-fit: cover; max-height: var(--reader-photo-max-height); }
 .reader-hero__surface::after {
   content: "";
   background: var(--reader-cover-scrim);
@@ -125,6 +125,8 @@
 }
 
 .reader-figure img {
+  width: auto;
+  max-height: var(--reader-photo-max-height);
   max-width: 100%;
   height: auto;
   margin-inline: auto;
@@ -171,9 +173,51 @@
   max-block-size: var(--reader-gallery-height);
 }
 
-.reader-gallery__controls { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
-.reader-gallery__controls button[aria-disabled="true"] { color: var(--color-muted); cursor: default; }
-.reader-gallery__controls button[aria-disabled="true"]:hover { background: var(--color-cover-placeholder); }
+.reader-gallery { position: relative; }
+.reader-gallery__controls {
+  position: absolute;
+  left: 50%;
+  top: calc((var(--reader-gallery-height) + var(--photo-height)) / 2 - var(--space-4));
+  transform: translate(-50%, -100%);
+  display: flex;
+  width: max-content;
+  /* Seven targets plus the expanded marker and the two end insets. */
+  max-width: min(calc(var(--space-6) * 9), max(var(--space-24), var(--photo-width) - var(--space-6)));
+  padding: 0 var(--space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+  border-radius: var(--radius-pill);
+  background: var(--color-cover-placeholder);
+  transition: top var(--motion-pagination) var(--motion-pagination-easing);
+}
+.reader-gallery__controls button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: var(--size-tap);
+  padding: 0 var(--space-2);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.reader-gallery__controls button::before {
+  content: '';
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  opacity: .48;
+  transition: width var(--motion-pagination) var(--motion-pagination-easing),
+    opacity var(--motion-feedback) var(--motion-easing);
+}
+.reader-gallery__controls button:hover::before { opacity: .72; }
+.reader-gallery__controls button[aria-current]::before { width: var(--space-8); opacity: 1; }
+.reader-gallery__controls button:focus-visible { outline: none; }
+.reader-gallery__controls button:focus-visible::before {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: var(--space-1);
+}
 
 .reader-byline ul,
 .author-heading__socials {
@@ -208,7 +252,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .reader-page * { transition: none; }
-  .reader-gallery__frame { scroll-behavior: auto; }
+  .reader-gallery__frame, .reader-gallery__controls { scroll-behavior: auto; transition: none; }
+  .reader-gallery__controls button::before { transition: none; }
 }
 
 .reader-tags {
@@ -229,6 +274,7 @@
   border-top: 1px solid var(--color-line);
 }
 .reader-editorial-cover {
+  max-height: var(--reader-photo-max-height);
   position: relative;
   width: 100%;
   aspect-ratio: var(--cover-landscape);

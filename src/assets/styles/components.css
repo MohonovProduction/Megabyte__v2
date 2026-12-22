@@ -1,4 +1,4 @@
-.circle-link, .footer__social {
+.footer__social {
   display: grid;
   place-items: center;
   inline-size: var(--space-8);
@@ -11,8 +11,7 @@
   cursor: pointer;
 }
 
-.circle-link.social { color: var(--color-muted); }
-.circle-link:is(:hover, :focus-visible), .footer__social:is(:hover, :focus-visible) {
+.footer__social:is(:hover, :focus-visible) {
   color: var(--color-accent);
   background: var(--color-cover-placeholder);
 }

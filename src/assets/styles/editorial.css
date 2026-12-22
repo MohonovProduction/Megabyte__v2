@@ -492,11 +492,11 @@
 .content-pagination--pending button { visibility: hidden; }
 
 @media (hover: hover) {
-  .site-shell--editorial :is(.header .circle-link, .mobile-menu-button):hover {
+  .site-shell--editorial .mobile-menu-button:hover {
     transform: translateY(calc(-1 * var(--space-1)));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-shell--editorial :is(.header .circle-link, .mobile-menu-button):hover { transform: none; }
+  .site-shell--editorial .mobile-menu-button:hover { transform: none; }
 }

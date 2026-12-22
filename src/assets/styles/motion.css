@@ -81,7 +81,7 @@
 
   :where(.editorial-card__title, .podcast-chart__row, .podcast-chart__title,
          .podcast-play-button, .content-pagination button, .app-icon, .footer a,
-         .reader-page a, .nav a, .circle-link, .mobile-menu a, .mini-player button) {
+         .reader-page a, .nav a, .header button, .mobile-menu a, .mini-player button) {
     transition-property: color, background-color, border-color, opacity, box-shadow, scale;
     transition-duration: var(--motion-feedback);
     transition-timing-function: var(--motion-easing);

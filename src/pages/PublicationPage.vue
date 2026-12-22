@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed, ref, toRef, watch} from 'vue'
+import {coverTokens} from '@/utils/articleAccent'
 import {useRoute} from 'vue-router'
 import {fetchArticle, recordArticleView} from '@/api/articles'
 import AppIcon from '@/components/atoms/AppIcon.vue'
@@ -16,6 +17,19 @@ const {data: article, status, load} = useRouteResource(toRef(props, 'id'), fetch
 const route = useRoute()
 const editorialLayout = computed(() => route.query.layout === 'editorial')
 const coverFailed = ref(false)
+const retryCover = ref(false)
+const accent = ref<ReturnType<typeof coverTokens>>()
+
+function onCoverLoad(event: Event) {
+  const image = event.target as HTMLImageElement
+  if (!retryCover.value && image.isConnected) accent.value = coverTokens(image)
+}
+
+function onCoverError() {
+  // Retry without CORS so a restrictive image host never hides the cover.
+  if (!retryCover.value) retryCover.value = true
+  else coverFailed.value = true
+}
 const plural = new Intl.PluralRules('ru')
 const minuteForms = {one: 'минута', few: 'минуты', many: 'минут', other: 'минут', zero: 'минут', two: 'минуты'}
 const countViews = import.meta.env.PROD && import.meta.env.MODE === 'production' && window.location.origin === import.meta.env.VITE_ARTICLE_VIEWS_ORIGIN
@@ -25,6 +39,8 @@ watch(() => props.id, () => {
   recorded = false
 }, {flush: 'sync'})
 watch(article, () => {
+  accent.value = undefined
+  retryCover.value = false
   coverFailed.value = false
 })
 watch(article, (value) => {
@@ -35,7 +51,7 @@ watch(article, (value) => {
 </script>
 
 <template>
-  <div class="reader-page" :aria-busy="status === 'loading'">
+  <div class="reader-page" :style="accent" :aria-busy="status === 'loading'">
     <template v-if="article">
       <article :key="id" class="reader-article">
         <template v-if="editorialLayout">
@@ -48,13 +64,15 @@ watch(article, (value) => {
           </header>
           <figure v-if="article.cover && !coverFailed" class="reader-editorial-cover">
             <div class="reader-editorial-cover__surface">
-              <DecodedImage :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
+              <DecodedImage :key="String(retryCover)" :crossorigin="retryCover ? undefined : 'anonymous'"
+                          :src="article.cover" alt="" fetchpriority="high" @load="onCoverLoad" @error="onCoverError"/>
             </div>
           </figure>
         </template>
         <header v-else class="reader-hero" :class="{ 'reader-hero--covered': article.cover && !coverFailed }">
           <div v-if="article.cover && !coverFailed" class="reader-hero__surface">
-            <DecodedImage class="reader-cover" :src="article.cover" alt="" fetchpriority="high" @error="coverFailed = true"/>
+            <DecodedImage class="reader-cover" :key="String(retryCover)" :crossorigin="retryCover ? undefined : 'anonymous'"
+                          :src="article.cover" alt="" fetchpriority="high" @load="onCoverLoad" @error="onCoverError"/>
           </div>
           <div class="reader-heading">
             <h1>{{ article.title }}</h1>

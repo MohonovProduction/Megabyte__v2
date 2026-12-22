@@ -7,7 +7,7 @@ const route = useRoute()
 const magazine = computed(() => ['newton', 'magazine'].includes(String(route.query.type)))
 </script>
 <template>
-  <div class="editorial-home">
+  <div class="editorial-home print-catalog">
     <header>
       <h1 class="editorial-section__heading">На бумаге</h1>
       <nav class="switches" aria-label="Тип издания">
@@ -21,3 +21,13 @@ const magazine = computed(() => ['newton', 'magazine'].includes(String(route.que
     </MotionSwap>
   </div>
 </template>
+
+<style scoped>
+.print-catalog :deep(.editorial-section__heading) {
+  justify-self: center;
+  max-inline-size: 100%;
+  text-align: center;
+  text-wrap: balance;
+}
+.switches { justify-content: center; }
+</style>

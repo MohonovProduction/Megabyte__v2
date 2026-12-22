@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLogo from '@/components/atoms/BrandLogo.vue'
 import { onMounted, onUnmounted, ref, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import AppIcon from '@/components/atoms/AppIcon.vue'
@@ -79,7 +80,7 @@ function submitSearch() {
         <AppIcon name="search" :size="22"/>
         <input ref="searchInput" v-model="query" type="search" placeholder="Поиск по заголовкам" aria-label="Поиск по заголовкам" @keydown.esc="closeSearch"/>
         <button type="submit">Найти</button>
-        <button type="button" class="header-search__close" aria-label="Закрыть поиск" @click="closeSearch">
+        <button type="button" aria-label="Закрыть поиск" @click="closeSearch">
           <AppIcon name="close"/>
         </button>
       </form>
@@ -96,10 +97,10 @@ function submitSearch() {
           </template>
         </nav>
         <RouterLink class="brand" to="/" aria-label="Мегабайт Медиа">
-          <img src="https://megabyte-media.storage.yandexcloud.net/images/general/mb-logo.svg" alt="Мегабайт Медиа"/>
+          <BrandLogo alt="Мегабайт Медиа"/>
         </RouterLink>
         <nav class="nav nav--actions" aria-label="Социальные сети и поиск">
-          <button class="circle-link" type="button" aria-label="Открыть поиск" @click="openSearch">
+          <button type="button" aria-label="Открыть поиск" @click="openSearch">
             <AppIcon name="search" :size="18"/>
           </button>
           <SocialLinks/>

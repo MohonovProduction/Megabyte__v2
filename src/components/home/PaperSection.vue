@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { formatEditorialDate } from '@/utils/editorialContent'
-import { fetchPapers } from '@/api/content'
+import {formatEditorialDate} from '@/utils/editorialContent'
+import {fetchPapers} from '@/api/content'
 import ArchiveSection from '@/components/home/ArchiveSection.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 

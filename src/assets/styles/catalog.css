@@ -1,7 +1,8 @@
 :root {
   --sheet-height: 80svh;
+  --toc-line-height: var(--space-1);
   --toc-line-gap: calc(var(--space-1) / 2);
-  --toc-collapsed-item: var(--space-3);
+  --toc-collapsed-item: var(--space-4);
   --toc-width: 20rem;
   --paper-ratio: 1 / 1.414;
   --player-width: 46rem;
@@ -150,38 +151,39 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) { scroll-padding-bl
 .content-pagination { justify-content:center; }
 .toc, .toc-trigger { position:fixed; right:var(--space-4); top:50%; transform:translateY(-50%); z-index:15; }
 .toc {
+  --toc-motion: var(--motion-list) var(--motion-easing);
   display: grid;
-  justify-items: end;
+  grid-template-columns: minmax(0, 1fr);
+  width: max-content;
   max-height: 60svh;
-  max-width: min(calc(var(--toc-width) + var(--space-12)), 36vw);
-  overflow: auto;
+  max-width: var(--size-tap);
+  min-width: var(--size-tap);
+  overflow: hidden auto;
+  scrollbar-width: none;
   padding: var(--space-2);
   border-radius: var(--radius-small);
-  min-inline-size: var(--size-tap);
-  transition: background-color var(--motion-feedback) var(--motion-easing), box-shadow var(--motion-feedback) var(--motion-easing);
+  transition: max-width var(--toc-motion), padding-inline-start var(--toc-motion),
+    background-color var(--toc-motion), box-shadow var(--toc-motion);
 }
 .toc.expanded {
+  max-width: min(calc(var(--toc-width) + var(--space-12)), 36vw);
+  padding-inline-start: var(--space-5);
   background: var(--color-surface);
   box-shadow: var(--shadow-paper);
-  pointer-events: auto;
 }
 .toc a {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--space-6);
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
-  min-height: var(--space-8);
-  width: 100%;
+  height: var(--toc-collapsed-item);
+  min-width: 0;
   color: var(--color-muted);
   font: var(--type-meta);
-  transition: color var(--motion-feedback) var(--motion-easing);
+  transition: height var(--toc-motion), color var(--motion-feedback) var(--motion-easing);
 }
-.toc:not(.expanded) a {
-  grid-template-columns: 0 var(--space-6);
-  min-height: var(--toc-collapsed-item);
-  pointer-events: none;
-}
-.toc:not(.expanded) a span { padding-inline-end: 0; }
+.toc.expanded a { height: var(--space-6); }
+.toc:not(.expanded) a { pointer-events: none; }
 .toc:not(.expanded) a:focus-visible { outline: none; }
 .toc:not(.expanded) a:focus-visible i { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--space-1); }
 .toc a span {
@@ -199,11 +201,9 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) { scroll-padding-bl
 .toc i, .toc-trigger i {
   display: block;
   width: var(--space-3);
-  height: var(--focus-width);
+  height: var(--toc-line-height);
   border-radius: var(--radius-pill);
   background: var(--color-muted);
-}
-.toc i, .toc-trigger i {
   justify-self: end;
   transition: width var(--motion-feedback) var(--motion-easing),
     background-color var(--motion-feedback) var(--motion-easing);
@@ -265,7 +265,7 @@ html:has(.toc-sheet[open]) { overflow:hidden; }
   .toc { display:none; }
   .toc-trigger {
     display: grid;
-    grid-auto-rows: var(--focus-width);
+    grid-auto-rows: var(--toc-line-height);
     align-content: center;
     justify-items: end;
     gap: var(--toc-line-gap);

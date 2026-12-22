@@ -18,6 +18,7 @@ const props = defineProps<{
   releases?: ReleaseHeroContent[]
   status: ReleaseHeroStage
   captionBelow?: boolean
+  coverTo?: (index: number) => RouteLocationRaw
   catalogLabel?: string
   catalogTo?: RouteLocationRaw
 }>()
@@ -67,7 +68,7 @@ function tilt(event: PointerEvent) {
 
 <template>
   <section class="release-hero" :class="[`release-hero--${format}`, { 'release-hero--caption-below': captionBelow }]" :aria-labelledby="`${id}-heading`">
-    <header>
+    <header :class="{ 'sr-only': coverTo }">
       <h2 :id="`${id}-heading`" class="sr-only">{{ label }}</h2>
       <div aria-live="polite" aria-atomic="true">
         <MotionSwap :state="current ? index : status">
@@ -80,8 +81,8 @@ function tilt(event: PointerEvent) {
     </header>
 
     <div class="release-hero__art" @keydown.left.prevent="turn(-1)" @keydown.right.prevent="turn(1)">
-      <div class="stack" aria-hidden="true" @pointermove="tilt">
-        <div v-for="card in cards" :key="card.key" class="card"
+      <div class="stack" @pointermove="tilt">
+        <div v-for="card in cards" :key="card.key" class="card" :aria-hidden="card.offset !== 0 || !coverTo"
              :class="{ leaving: outgoing === card.key, 'editorial-shimmer': status === 'loading' }"
              :style="{ '--side': card.offset, '--depth': Math.abs(card.offset), '--direction': direction }"
              @animationend.self="outgoing = undefined" @animationcancel.self="outgoing = undefined">
@@ -89,6 +90,8 @@ function tilt(event: PointerEvent) {
           <DecodedImage v-else-if="card.src && !failed.has(card.key)" :src="card.src" alt="" loading="lazy"
                         @error="failed.add(card.key)"/>
           <AppIcon v-else-if="status !== 'loading'" name="newspaper" :size="32"/>
+          <RouterLink v-if="coverTo && current && card.offset === 0" class="cover-link"
+                      :to="coverTo(index)" :aria-label="`Читать выпуск — ${current.title}`" draggable="false"/>
         </div>
       </div>
       <template v-if="items.length > 1">
@@ -141,7 +144,7 @@ header p + p, .meta { color: var(--color-muted); }
 .meta { font: var(--type-meta); }
 .release-hero__art {
   position: relative;
-  width: min(25rem, 100%);
+  width: min(var(--release-art-width, 25rem), 100%);
   padding-block: var(--space-5);
 }
 .stack {
@@ -162,6 +165,11 @@ header p + p, .meta { color: var(--color-muted); }
   z-index: calc(3 - var(--depth));
   transform: translateX(calc(var(--side) * 9%)) rotate(calc(var(--side) * 2.5deg))
     scale(calc(1 - var(--depth) * .1));
+}
+.cover-link { position: absolute; inset: 0; }
+.card:has(.cover-link:focus-visible) {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: var(--space-1);
 }
 .release-hero--podcast .card { border-radius: 6% / 4.5%; }
 .card > :is(img, .podcast-cover) {

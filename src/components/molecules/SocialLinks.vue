@@ -12,7 +12,7 @@ const links: { name: SocialNetwork; href: string; label: string; title: string }
 <template>
   <template v-for="link in links" :key="link.name">
     <a v-if="variant === 'text'" :href="link.href">{{ link.title }}</a>
-    <a v-else :class="[variant === 'header' ? 'circle-link social' : 'footer__social', `social--${link.name}`]"
+    <a v-else :class="[variant === 'header' ? 'social' : 'footer__social', `social--${link.name}`]"
        :href="link.href" :aria-label="link.label"><SocialIcon :name="link.name" /></a>
   </template>
 </template>

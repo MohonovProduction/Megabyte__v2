@@ -5,10 +5,10 @@
 
 @media (max-width: 800px) {
   .container { width: min(calc(100% - var(--space-8)), var(--container-max)); }
-  .header { top: var(--space-2); width: calc(100% - var(--space-4)); height: 56px; padding: var(--space-2); }
+  .header { width: calc(100% - var(--space-4)); padding: var(--space-2); }
   .header-content { display: flex; justify-content: space-between; }
   .header .brand img { width: 110px; }
   .nav--primary { display: none; }
   .nav--actions { margin-left: auto; }
-  .header-search button[type=submit] { display: none; }
+  .header-search { gap: var(--space-1); }
 }

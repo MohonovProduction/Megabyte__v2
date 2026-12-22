@@ -1,24 +1,24 @@
 :root {
   --font-primary: "Commissioner", system-ui, sans-serif;
   --font-heading: "Evolventa", var(--font-primary);
-  --color-ink: #171717;
+  --color-ink: hsl(240 5% 9%);
   --color-background: #fff;
   --color-surface: #fff;
-  --color-line: #d8d5ce;
+  --color-line: hsl(240 11% 83%);
   --color-footer-surface: var(--color-ink);
   --color-footer-text: var(--color-surface);
-  --color-footer-muted: #c6c5c2;
-  --color-muted: #595753;
+  --color-footer-muted: hsl(240 5% 77%);
+  --color-muted: hsl(240 4% 34%);
   --color-accent: #b52b1d;
   --color-accent-hover: #922219;
   --color-music: #ffcc00;
-  --color-cover-placeholder: #edeae4;
+  --color-cover-placeholder: hsl(240 16% 91%);
   --radius-card: 22px;
   --radius-small: 14px;
   --radius-pill: 999px;
   --shadow-card: none;
-  --shadow-header: 0 2px 12px rgb(23 23 23 / 7%);
-  --shadow-floating-panel: 0 14px 40px -24px rgb(23 23 23 / 40%);
+  --shadow-header: 0 2px 12px hsl(240 5% 9% / 7%);
+  --shadow-floating-panel: 0 14px 40px -24px hsl(240 5% 9% / 40%);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -32,6 +32,7 @@
   --space-16: 64px;
   --space-20: 80px;
   --space-24: 96px;
+  --space-28: 112px;
   --home-section-gap: var(--space-16);
   --featured-block-gap: calc(var(--space-6) * 2.5);
   --home-heading-gap: var(--space-6);
@@ -50,7 +51,7 @@
   --archive-columns: 2;
   --article-columns: 1;
   --cover-landscape: 16 / 10;
-  --shadow-paper: 0 2px 6px rgb(23 23 23 / 18%);
+  --shadow-paper: 0 2px 6px hsl(240 5% 9% / 18%);
   --pagination-gap-width: 16px;
   --cover-square: 1;
   --size-tap: 44px;
@@ -107,7 +108,7 @@
     --home-gutter: var(--space-16);
     --column-gap: var(--space-6);
     --page-columns: 12;
-    --home-section-gap: var(--space-24);
+    --home-section-gap: var(--space-28);
     --featured-block-gap: var(--space-20);
     --home-heading-gap: var(--space-10);
     --podcast-columns: 4;
@@ -119,16 +120,26 @@
 }
 
 :root {
+  --header-top: 14px;
+  --header-height: 62px;
+  --reader-photo-max-height: calc(100svh - var(--header-top) - var(--header-height));
   --type-reader: 400 17px / 26px var(--font-primary);
   --type-reader-heading: 700 26px / 30px var(--font-heading);
   --reader-measure: 65ch;
   --reader-cover-width: 960px;
-  --reader-cover-min-height: clamp(18rem, 55vw, 32rem);
-  --reader-cover-scrim: linear-gradient(180deg, transparent, rgb(0 0 0 / 88%));
-  --reader-gallery-height: min(70svh, 36rem);
+  --reader-cover-min-height: min(clamp(18rem, 55vw, 32rem), var(--reader-photo-max-height));
+  --reader-cover-scrim: linear-gradient(180deg, transparent, hsl(240 5% 9% / 88%));
+  --reader-gallery-height: min(70svh, 36rem, var(--reader-photo-max-height));
   --reader-min-height: 60vh;
   --author-avatar-size: 112px;
   --author-content-min: 240px;
+}
+
+@media (max-width: 800px) {
+  :root {
+    --header-top: var(--space-2);
+    --header-height: 56px;
+  }
 }
 
 @media (min-width: 768px) {

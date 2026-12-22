@@ -4,6 +4,7 @@ import { useRouteResource } from '@/composables/useRouteResource'
 import { fetchSeries } from '@/api/content'
 import { usePlayerStore } from '@/stores/player'
 import { usePodcastChartStore } from '@/stores/podcastChart'
+import type { coverTokens } from '@/utils/articleAccent'
 import { episodeCount } from '@/utils/editorialContent'
 import type { Episode } from '@/types/content'
 import AppIcon from '@/components/atoms/AppIcon.vue'
@@ -17,6 +18,8 @@ const props = defineProps<{ id: string }>()
 const { data, status, load } = useRouteResource(toRef(props, 'id'), fetchSeries)
 const player = usePlayerStore()
 const chart = usePodcastChartStore()
+const accent = ref<ReturnType<typeof coverTokens>>()
+watch(data, () => { accent.value = undefined })
 const oldestFirst = ref(false)
 const episodes = computed(() => data.value?.episodes ?? [])
 const ordered = computed(() => oldestFirst.value ? [...episodes.value].reverse() : episodes.value)
@@ -37,13 +40,13 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
 </script>
 
 <template>
-  <div class="editorial-home editorial-home--front series-page" :aria-busy="status === 'loading'">
+  <div class="editorial-home editorial-home--front series-page" :style="accent" :aria-busy="status === 'loading'">
     <div class="series-intro">
       <RouterLink class="editorial-button series-back" :to="{ name: 'podcasts' }">
         <AppIcon name="chevron_left"/>Все подкасты
       </RouterLink>
       <header v-if="data || status === 'loading'" class="series-heading">
-        <PodcastCover class="series-cover" :src="data?.cover" :loading="!data" eager/>
+        <PodcastCover class="series-cover" :src="data?.cover" :loading="!data" eager @accent="accent = $event"/>
         <div v-if="data" class="series-copy motion-reveal">
           <div>
             <h1>{{ data.title }}</h1>

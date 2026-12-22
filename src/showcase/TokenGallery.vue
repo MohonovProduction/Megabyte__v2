@@ -23,7 +23,7 @@ const groups = [
   { title: 'Обложки и размеры', preview: 'none', names: [
     '--cover-square', '--cover-landscape', '--paper-cover-frame', '--paired-cover-frame', '--size-tap', '--episode-cover', '--series-cover-max',
     '--compact-cover', '--reader-measure', '--reader-cover-width', '--reader-cover-min-height',
-    '--reader-cover-scrim', '--reader-gallery-height', '--reader-min-height',
+    '--header-height', '--header-top', '--reader-photo-max-height', '--reader-cover-scrim', '--reader-gallery-height', '--reader-min-height',
     '--author-avatar-size', '--author-content-min', '--skeleton-line', '--skeleton-secondary-line',
   ] },
   { title: 'Скругления и тени', preview: 'none', names: [

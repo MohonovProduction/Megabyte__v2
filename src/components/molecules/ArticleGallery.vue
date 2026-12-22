@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
-import AppIcon from '@/components/atoms/AppIcon.vue'
+import { onBeforeUnmount, ref, watchPostEffect } from 'vue'
 import ArticleFigure from '@/components/molecules/ArticleFigure.vue'
 import { useSwipe } from '@/composables/useSwipe'
 import type { ArticleImage } from '@/types/article'
@@ -9,18 +8,55 @@ const props = defineProps<{ images: ArticleImage[] }>()
 const frame = ref<HTMLElement>()
 const index = ref(0)
 
-function move(step: number) {
+const controls = ref<HTMLElement>()
+const photoSize = ref({ width: 0, height: 0 })
+
+// The photograph can be shorter than its frame, and captions sit outside it.
+watchPostEffect((cleanup) => {
+  const image = frame.value?.children[index.value]?.querySelector('img')
+  if (!image || !controls.value) return
+  const observer = new ResizeObserver(() => {
+    photoSize.value = { width: image.offsetWidth, height: image.offsetHeight }
+  })
+  observer.observe(image)
+  cleanup(() => observer.disconnect())
+})
+
+function select(next: number) {
   const viewport = frame.value
-  const next = index.value + step
   if (!viewport || next < 0 || next >= props.images.length) return
   viewport.scrollTo({ left: next * viewport.clientWidth })
+}
+
+function move(step: number) {
+  select(index.value + step)
+}
+
+function navigate(event: KeyboardEvent, step: number) {
+  const dots = controls.value
+  if (!dots || !(event.target instanceof HTMLElement)) return
+  const next = Array.from(dots.children).indexOf(event.target) + step
+  const button = dots.children[next] as HTMLButtonElement | undefined
+  if (!button) return
+  button.focus({ preventScroll: true })
+  select(next)
 }
 
 function syncIndex() {
   const viewport = frame.value
   if (!viewport?.clientWidth) return
-  index.value = Math.round(viewport.scrollLeft / viewport.clientWidth)
+  const next = Math.max(0, Math.min(props.images.length - 1, Math.round(viewport.scrollLeft / viewport.clientWidth)))
+  if (next === index.value) return
+  index.value = next
 }
+
+watchPostEffect(() => {
+  const dots = controls.value
+  const dot = dots?.children[index.value] as HTMLElement | undefined
+  if (photoSize.value.width && dots && dot && dots.scrollWidth > dots.clientWidth) {
+    dots.scrollTo({ left: dot.offsetLeft + dot.offsetWidth / 2 - dots.clientWidth / 2 })
+  }
+})
 
 const swipe = useSwipe(() => move(-1), () => move(1))
 
@@ -39,14 +75,13 @@ onBeforeUnmount(swipe.cancel)
         <ArticleFigure :image="image" />
       </div>
     </div>
-    <div v-if="images.length > 1" class="reader-gallery__controls">
-      <button class="editorial-button" type="button" aria-label="Предыдущий кадр" :aria-disabled="index === 0" @click="move(-1)">
-        <AppIcon name="chevron_left" />
-      </button>
-      <span class="editorial-meta" role="status">{{ index + 1 }} / {{ images.length }}</span>
-      <button class="editorial-button" type="button" aria-label="Следующий кадр" :aria-disabled="index === images.length - 1" @click="move(1)">
-        <AppIcon name="chevron_right" />
-      </button>
+    <div v-if="images.length > 1" ref="controls" class="reader-gallery__controls"
+      :style="{ '--photo-height': photoSize.height + 'px', '--photo-width': photoSize.width + 'px' }" role="group" aria-label="Выбор фотографии"
+      @keydown.left.prevent="navigate($event, -1)" @keydown.right.prevent="navigate($event, 1)">
+      <button v-for="(_, position) in images" :key="position" type="button"
+        :aria-label="`Фото ${position + 1} из ${images.length}`" :aria-current="position === index || undefined"
+        @click="select(position)"/>
     </div>
+    <span v-if="images.length > 1" class="sr-only" role="status">Фото {{ index + 1 }} из {{ images.length }}</span>
   </section>
 </template>

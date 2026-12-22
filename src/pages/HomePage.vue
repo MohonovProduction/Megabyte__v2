@@ -1,22 +1,26 @@
 <script setup lang="ts">
-import { fetchStories } from '@/api/mocks/home'
+import {fetchStories} from '@/api/mocks/home'
 import ArchiveSection from '@/components/home/ArchiveSection.vue'
 import FeedSection from '@/components/home/FeedSection.vue'
 import HeroSection from '@/components/home/HeroSection.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
-import { useHomePapers } from '@/composables/useHomePapers'
+import {useHomePapers} from '@/composables/useHomePapers'
 import PodcastRail from '@/components/home/PodcastRail.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
-import LatestReleaseHero, { type ReleaseHeroStage } from '@/components/layout/LatestReleaseHero.vue'
+import LatestReleaseHero, {type ReleaseHeroStage} from '@/components/layout/LatestReleaseHero.vue'
 
-const { papers, retryPaper } = useHomePapers()
+const {papers, retryPaper} = useHomePapers()
 const formats = [
-  { type: 'newspaper', id: 'newspapers', label: 'Газета «Мегабайт»', catalog: 'К выпускам газеты' },
-  { type: 'newton', id: 'magazine', label: 'Журнал NewTone', catalog: 'К выпускам NewTone' },
+  {type: 'newspaper', id: 'newspapers', label: 'Газета «Мегабайт»', catalog: 'К выпускам газеты'},
+  {type: 'newton', id: 'magazine', label: 'Журнал NewTone', catalog: 'К выпускам NewTone'},
 ] as const
 
+function issueRoute(type: 'newspaper' | 'newton', index: number) {
+  return { name: 'newspaper', params: { id: papers[type].releases[index].id } }
+}
+
 function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
-  const { releases, loading, error } = papers[type]
+  const {releases, loading, error} = papers[type]
   return releases.length ? 'ready' : loading ? 'loading' : error ? 'error' : 'empty'
 }
 </script>
@@ -26,15 +30,18 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
     <HeroSection :papers="papers" @retry-paper="retryPaper"/>
     <FeedSection/>
     <section class="editorial-section" aria-labelledby="print-title">
-      <AnchorHeading id="print-title" class="editorial-section__heading">Печатные издания</AnchorHeading>
+      <AnchorHeading id="print-title" class="editorial-section__heading">На бумаге</AnchorHeading>
       <div class="print-grid">
         <div v-for="format in formats" :id="format.id" :key="format.type">
           <LatestReleaseHero :id="format.id" :format="format.type" :label="format.label"
-            :releases="papers[format.type].releases" :status="paperStatus(format.type)"
-            :catalog-label="format.catalog" :catalog-to="{ name: 'newspapers', query: { type: format.type } }">
+                             :cover-to="index => issueRoute(format.type, index)"
+                             :releases="papers[format.type].releases" :status="paperStatus(format.type)"
+                             :catalog-label="format.catalog" :catalog-to="{ name: 'newspapers', query: { type: format.type } }">
             <template #action="{ index }">
               <RouterLink class="editorial-button editorial-button--primary"
-                :to="{ name: 'newspaper', params: { id: papers[format.type].releases[index].id } }">Читать выпуск</RouterLink>
+                          :to="issueRoute(format.type, index)">Читать
+                выпуск
+              </RouterLink>
             </template>
           </LatestReleaseHero>
         </div>
@@ -50,8 +57,15 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
 </template>
 
 <style scoped>
-.print-grid { display: grid; gap: var(--heading-gap) var(--column-gap); grid-template-columns: minmax(0, 1fr); }
+.print-grid { --release-art-width: calc(var(--space-24) * 6);
+  display: grid;
+  gap: var(--heading-gap) var(--column-gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @media (min-width: 768px) {
-  .stories { --article-columns: 3; }
+  .stories {
+    --article-columns: 3;
+  }
 }
 </style>
