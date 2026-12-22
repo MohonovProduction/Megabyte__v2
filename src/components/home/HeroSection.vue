@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { computed, onMounted } from 'vue'
+import { usePodcastChartStore } from '@/stores/podcastChart'
+import { usePlayerStore } from '@/stores/player'
+import EpisodeCard from '@/components/molecules/EpisodeCard.vue'
 import LatestPaper from './LatestPaper.vue'
 import type { HomePaperSnapshot } from '@/composables/useHomePapers'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
@@ -11,6 +15,12 @@ import {usePagedContent} from '@/composables/usePagedContent'
 
 defineProps<{ papers: Record<'newspaper' | 'newton', HomePaperSnapshot> }>()
 defineEmits<{ retryPaper: [type: 'newspaper' | 'newton'] }>()
+
+const chart = usePodcastChartStore()
+const player = usePlayerStore()
+const episode = computed(() => chart.chart?.latestPublished)
+const active = computed(() => episode.value && player.track?.id === episode.value.id && player.track.source === episode.value.source)
+onMounted(() => chart.load())
 
 const {items, loading, error, loadMore} = usePagedContent(fetchFeatured, (item) => item.id)
 const stories = usePagedContent(() => fetchStories(0, 3), item => item.href)
@@ -26,6 +36,9 @@ void loadMore()
       <EditorialSkeleton v-else-if="loading" variant="featured"/>
       <ContentStatus v-else :loading="false" :error="error" empty @load="loadMore"/>
       <div class="featured-grid__list">
+        <EpisodeCard v-if="episode" class="motion-reveal" :episode="episode"
+                     :status="active ? player.status : 'idle'" :current="active" @toggle="player.toggle(episode)"/>
+        <EditorialSkeleton v-else-if="chart.loading || (!chart.chart && !chart.error)" variant="episode"/>
         <ArticleCard v-for="item in items.slice(1, 3)" :key="item.id" :item="item" variant="compact"/>
         <EditorialSkeleton v-for="index in loading ? 2 : 0" :key="index" variant="compact"/>
         <div class="paper-pair">

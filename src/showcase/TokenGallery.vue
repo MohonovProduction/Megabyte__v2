@@ -14,14 +14,14 @@ const groups = [
   { title: 'Сетка и отступы', preview: 'none', names: [
     '--page-columns', '--archive-columns', '--article-columns', '--podcast-columns',
     '--container-max', '--page-gutter', '--home-container-max', '--home-gutter', '--column-gap', '--section-gap', '--heading-gap',
-    '--home-section-gap', '--home-heading-gap', '--section-content-gap', '--pagination-spacing', '--pagination-gap-width',
+    '--home-section-gap', '--featured-block-gap', '--home-heading-gap', '--section-content-gap', '--pagination-spacing', '--pagination-gap-width',
   ] },
   { title: 'Интервалы', preview: 'size', names: [
     '--space-1', '--space-2', '--space-3', '--space-4', '--space-5',
     '--space-6', '--space-8', '--space-10', '--space-12', '--space-16', '--space-20', '--space-24',
   ] },
   { title: 'Обложки и размеры', preview: 'none', names: [
-    '--cover-square', '--cover-landscape', '--paper-cover-frame', '--size-tap', '--episode-cover', '--series-cover-max',
+    '--cover-square', '--cover-landscape', '--paper-cover-frame', '--paired-cover-frame', '--size-tap', '--episode-cover', '--series-cover-max',
     '--compact-cover', '--reader-measure', '--reader-cover-width', '--reader-cover-min-height',
     '--reader-cover-scrim', '--reader-gallery-height', '--reader-min-height',
     '--author-avatar-size', '--author-content-min', '--skeleton-line', '--skeleton-secondary-line',
