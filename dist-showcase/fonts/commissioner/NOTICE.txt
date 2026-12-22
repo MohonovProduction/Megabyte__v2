@@ -1,0 +1,5 @@
+Commissioner by The Commissioner Project Authors.
+SIL Open Font License 1.1; see OFL.txt.
+Unmodified Google Fonts web builds v24, normal weight axis 100–900.
+The site uses the Latin, Latin Extended, Cyrillic and Cyrillic Extended subsets.
+Project source: https://github.com/kosbarts/Commissioner
