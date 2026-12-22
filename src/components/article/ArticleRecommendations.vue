@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { toRef } from 'vue'
 import { fetchRecommendations } from '@/api/articles'
 import ArticleCard from '@/components/molecules/ArticleCard.vue'
@@ -12,7 +13,7 @@ const { data, status, load } = useRouteResource(toRef(props, 'id'), fetchRecomme
 
 <template>
   <section v-if="status !== 'missing' && (status !== 'ready' || data?.length)" class="editorial-section" aria-labelledby="related-title">
-    <h2 id="related-title" class="reader-section-heading">Ещё почитать по теме</h2>
+    <AnchorHeading id="related-title" class="reader-section-heading">Ещё почитать по теме</AnchorHeading>
     <EditorialList id="related-list" grid-class="editorial-grid--articles" variant="article"
       :loading="status === 'loading'" :placeholders="status === 'loading' ? 3 : 0">
       <ArticleCard v-for="item in data" :key="item.id" :item="item" />

@@ -11,8 +11,8 @@ function editorialTypography(): Plugin {
   const Typography = require('typography')
   const typography = new Typography({
     includeNormalize: false,
-    headerFontFamily: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
-    bodyFontFamily: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
+    headerFontFamily: ['Evolventa', 'Commissioner', 'system-ui', 'sans-serif'],
+    bodyFontFamily: ['Commissioner', 'system-ui', 'sans-serif'],
     overrideStyles: () => ({ p: { marginBottom: 0 } }),
   })
   const styles = typography.toJSON()
@@ -48,9 +48,15 @@ function editorialTypography(): Plugin {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [vue(), editorialTypography()],
+  build: mode === 'showcase'
+    ? {
+        outDir: 'dist-showcase',
+        rollupOptions: { input: fileURLToPath(new URL('./showcase.html', import.meta.url)) },
+      }
+    : undefined,
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-})
+}))

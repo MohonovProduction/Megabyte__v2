@@ -1,11 +1,18 @@
 <script setup lang="ts">
-defineProps<{ variant?: 'featured' | 'compact' | 'paper' | 'episode' | 'article' }>()
+import PodcastCover from './PodcastCover.vue'
+
+defineProps<{ variant?: 'featured' | 'compact' | 'paper' | 'episode' | 'article' | 'series'; alignedPaper?: boolean }>()
 </script>
 
 <template>
   <div class="editorial-skeleton" :class="variant && `editorial-skeleton--${variant}`" aria-hidden="true">
-    <div class="editorial-skeleton__cover" />
-    <div class="editorial-skeleton__copy">
+    <PodcastCover v-if="variant === 'series' || variant === 'episode'" class="editorial-skeleton__cover" loading/>
+    <div v-else class="editorial-skeleton__cover" />
+    <div v-if="alignedPaper && variant === 'paper'" class="editorial-card__copy">
+      <h3 class="editorial-card__title"><span class="editorial-skeleton__line" /><span class="editorial-skeleton__line editorial-skeleton__line--short" /></h3>
+      <span class="editorial-meta"><span class="editorial-skeleton__line editorial-skeleton__line--short" /></span>
+    </div>
+    <div v-else class="editorial-skeleton__copy">
       <span class="editorial-skeleton__line" />
       <span class="editorial-skeleton__line editorial-skeleton__line--short" />
       <span v-if="variant === 'article'" class="editorial-skeleton__line editorial-skeleton__line--short" />

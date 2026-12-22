@@ -19,8 +19,13 @@ function array(value: unknown): unknown[] {
 
 function image(value: unknown): ArticleImage | undefined {
   const data = record(value)
-  const url = webUrl(record(data.file).url ?? data.url)
-  if (url) return { url, caption: string(data.caption), alt: string(data.alt) }
+  const file = record(data.file)
+  const url = webUrl(file.url ?? data.url)
+  if (!url) return
+  const width = Number(file.width ?? data.width)
+  const height = Number(file.height ?? data.height)
+  const hasSize = Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0
+  return { url, caption: string(data.caption), alt: string(data.alt), ...(hasSize ? { width, height } : {}) }
 }
 
 function articleBlock(value: unknown): ArticleBlock | undefined {
@@ -86,6 +91,7 @@ export async function fetchArticle(id: string, signal?: AbortSignal): Promise<Ar
     id: Number(data.id),
     title: string(data.title),
     cover: webUrl(data.cover),
+    description: string(data.description) || undefined,
     publishedAt: string(data.published_date) || undefined,
     minutes: Number.isInteger(minutes) && minutes > 0 ? minutes : undefined,
     blocks: normalized?.length || blocks?.length === 0 ? normalized ?? [] : null,

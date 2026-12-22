@@ -23,9 +23,12 @@ onScopeDispose(() => controller.abort())
       <li v-for="(person, index) in authors" :key="index">
         <img v-if="profiles[person.id]?.avatar" :src="profiles[person.id]?.avatar" alt="" @error="profiles[person.id]!.avatar = undefined"/>
         <div>
-        <RouterLink v-if="Number.isSafeInteger(person.id) && person.id > 0" :to="{ name: 'author', params: { id: person.id } }">{{ person.name }}</RouterLink>
+        <RouterLink v-if="Number.isSafeInteger(person.id) && person.id > 0" :to="{ name: 'author', params: { id: person.id } }">{{ profiles[person.id]?.name || person.name }}</RouterLink>
         <span v-else>{{ person.name }}</span>
-          <p class="editorial-meta">{{ profiles[person.id]?.role || person.role }}</p>
+          <p v-if="profiles[person.id]?.role" class="editorial-meta">{{ profiles[person.id]?.role }}</p>
+          <p v-if="person.role && person.role !== profiles[person.id]?.role" class="editorial-meta">
+            Роль в материале: {{ person.role }}
+          </p>
         </div>
       </li>
     </ul>
