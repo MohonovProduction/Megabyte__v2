@@ -3,7 +3,7 @@ import type { Pinia } from 'pinia'
 import { usePlayerStore } from '@/stores/player'
 import { usePodcastChartStore } from '@/stores/podcastChart'
 import type { Episode } from '@/types/content'
-import { demoDurations, demoEpisodes, type PodcastScenario } from './podcastFixtures'
+import { demoDurations, demoEpisodes, demoSeries, type PodcastScenario } from './podcastFixtures'
 
 // Only installed by the showcase entry. Components keep their real rendering and
 // state subscriptions; demo actions never call the API or set an Audio source.
@@ -15,7 +15,7 @@ export function createPodcastDemo(pinia: Pinia) {
     if (duration !== undefined) player.durations.set(episode.source, duration)
   }
   const scenario = ref<PodcastScenario>('ready')
-  const chartItems = demoEpisodes.map(episode => ({ ...episode, releaseDate: episode.date, cover: episode.cover }))
+  const chartItems = demoEpisodes.map(episode => ({ ...episode, seriesId: demoSeries.id, releaseDate: episode.date, cover: episode.cover }))
 
   function clearTrack() {
     player.track = undefined

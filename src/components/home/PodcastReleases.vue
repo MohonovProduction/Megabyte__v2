@@ -8,6 +8,7 @@ import { usePlayerStore } from '@/stores/player'
 import { usePodcastChartStore } from '@/stores/podcastChart'
 import type { Episode } from '@/types/content'
 
+defineProps<{ catalog?: boolean }>()
 const chart = usePodcastChartStore()
 const player = usePlayerStore()
 const episodes = computed(() => chart.chart?.releases ?? [])
@@ -41,7 +42,11 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
 <template>
   <div class="episodes">
     <LatestReleaseHero id="latest-podcast" v-model:index="selected" format="podcast" label="Подкасты"
-      :releases="episodes" :status="stage" catalog-label="К подкастам" :catalog-to="{ name: 'podcasts' }">
+      :releases="episodes" :status="stage" :caption-below="catalog"
+      catalog-label="К подкастам" :catalog-to="catalog ? undefined : { name: 'podcasts' }">
+      <template v-if="catalog && episode" #subtitle>
+        <RouterLink class="series-link" :to="{ name: 'podcast', params: { id: episode.seriesId } }">{{ episode.series }}</RouterLink>
+      </template>
       <template #timeline>
         <PodcastTimeline :key="episode.source" class="timeline" :duration="active ? player.duration ?? duration(episode) : duration(episode)"
           :position="active ? player.position : 0" :available="active && player.canSeek" @seek="player.seek"/>
@@ -54,7 +59,7 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
     </LatestReleaseHero>
     <div>
       <ol class="podcast-chart__list" role="list">
-        <PodcastChartRow v-for="(item, index) in episodes" :key="item.id" :episode="item" :position="index + 1"
+        <PodcastChartRow v-for="(item, index) in episodes" :key="item.id" :episode="item" :position="index + 1" :series-id="catalog ? item.seriesId : undefined"
           :duration="duration(item)" :current="selected === index" :status="isCurrent(item) ? player.status : 'idle'"
           @toggle="toggle(index)"/>
       </ol>
@@ -73,6 +78,15 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
   grid-template-columns: minmax(0, 1fr);
   gap: var(--column-gap);
   align-items: center;
+}
+.series-link, .episodes :deep(a.podcast-chart__series) {
+  position: relative;
+  justify-self: start;
+  transition: color var(--motion-feedback) var(--motion-easing);
+}
+.series-link:hover, .episodes :deep(a.podcast-chart__series:hover) {
+  color: var(--color-accent);
+  text-decoration: underline;
 }
 .timeline { width: min(100%, 24rem); }
 .episodes :deep(.podcast-chart__row) {

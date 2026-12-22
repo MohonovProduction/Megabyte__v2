@@ -21,7 +21,7 @@ const groups = [
     '--space-6', '--space-8', '--space-10', '--space-12', '--space-16', '--space-20', '--space-24',
   ] },
   { title: 'Обложки и размеры', preview: 'none', names: [
-    '--cover-square', '--cover-landscape', '--paper-cover-frame', '--size-tap', '--episode-cover',
+    '--cover-square', '--cover-landscape', '--paper-cover-frame', '--size-tap', '--episode-cover', '--series-cover-max',
     '--compact-cover', '--reader-measure', '--reader-cover-width', '--reader-cover-min-height',
     '--reader-cover-scrim', '--reader-gallery-height', '--reader-min-height',
     '--author-avatar-size', '--author-content-min', '--skeleton-line', '--skeleton-secondary-line',

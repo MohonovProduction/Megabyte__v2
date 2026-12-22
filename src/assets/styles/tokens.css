@@ -55,6 +55,7 @@
   --cover-square: 1;
   --size-tap: 44px;
   --episode-cover: 56px;
+  --series-cover-max: 240px;
   --compact-cover: 96px;
   --focus-width: 2px;
   --motion-feedback: 180ms;
@@ -92,7 +93,8 @@
     --heading-gap: var(--space-6);
     --section-content-gap: var(--space-5);
     --pagination-spacing: var(--space-8);
-    --podcast-columns: 4;
+    --podcast-columns: 3;
+    --series-cover-max: 280px;
   }
 }
 
@@ -104,7 +106,8 @@
     --page-columns: 12;
     --home-section-gap: var(--space-24);
     --home-heading-gap: var(--space-10);
-    --podcast-columns: 6;
+    --podcast-columns: 4;
+    --series-cover-max: 384px;
     --type-display: 700 56px / 58px var(--font-heading);
     --type-section: 700 64px / 72px var(--font-heading);
     --type-card: 600 24px / 28px var(--font-primary);

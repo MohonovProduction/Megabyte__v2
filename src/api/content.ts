@@ -45,7 +45,7 @@ interface SeriesEpisode {
 export async function fetchSeries(id: string, signal?: AbortSignal) {
   const { data } = await apiClient.get<PodcastSeries & { series: SeriesEpisode[] }>('/api/podcasts/' + id, { signal })
   const episodes = (data.series ?? []).map(item => ({
-    ...item, date: item.releaseDate, series: data.title, cover: webUrl(data.cover),
+    ...item, date: item.releaseDate, series: data.title, seriesId: Number(id), cover: webUrl(data.cover),
     source: webUrl(item.source) ?? '',
   })).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
   return { ...data, episodes }

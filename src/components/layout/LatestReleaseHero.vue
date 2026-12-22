@@ -17,8 +17,9 @@ const props = defineProps<{
   release?: ReleaseHeroContent
   releases?: ReleaseHeroContent[]
   status: ReleaseHeroStage
-  catalogLabel: string
-  catalogTo: RouteLocationRaw
+  captionBelow?: boolean
+  catalogLabel?: string
+  catalogTo?: RouteLocationRaw
 }>()
 const index = defineModel<number>('index', { default: 0 })
 const items = computed(() => props.releases ?? (props.release ? [props.release] : []))
@@ -65,14 +66,14 @@ function tilt(event: PointerEvent) {
 </script>
 
 <template>
-  <section class="release-hero" :class="`release-hero--${format}`" :aria-labelledby="`${id}-heading`">
+  <section class="release-hero" :class="[`release-hero--${format}`, { 'release-hero--caption-below': captionBelow }]" :aria-labelledby="`${id}-heading`">
     <header>
       <h2 :id="`${id}-heading`" class="sr-only">{{ label }}</h2>
       <div aria-live="polite" aria-atomic="true">
         <MotionSwap :state="current ? index : status">
           <div :key="current ? index : status">
             <p>{{ current?.title ?? 'Последний выпуск' }}</p>
-            <p v-if="current">{{ current.series || date }}</p>
+            <p v-if="current"><slot name="subtitle">{{ current.series || date }}</slot></p>
           </div>
         </MotionSwap>
       </div>
@@ -96,14 +97,14 @@ function tilt(event: PointerEvent) {
       </template>
     </div>
 
-    <p v-if="current?.series" :key="date" class="meta motion-reveal">{{ date }}</p>
+    <p v-if="current?.series && !captionBelow" :key="date" class="meta motion-reveal">{{ date }}</p>
     <p v-else-if="!current" class="meta" role="status">
       {{ status === 'loading' ? 'Загружаем выпуск…' : status === 'error' ? 'Не удалось загрузить выпуск.' : 'Опубликованных выпусков пока нет.' }}
     </p>
     <slot v-if="current" name="timeline"/>
     <div class="actions">
       <slot v-if="current" name="action" :index="index"/>
-      <RouterLink class="editorial-button" :to="catalogTo">{{ catalogLabel }}</RouterLink>
+      <RouterLink v-if="catalogTo && catalogLabel" class="editorial-button" :to="catalogTo">{{ catalogLabel }}</RouterLink>
     </div>
   </section>
 </template>
@@ -124,6 +125,9 @@ function tilt(event: PointerEvent) {
 .release-hero--newspaper { --ratio: var(--paper-ratio); }
 .release-hero--newton .stack { width: min(64.7%, (100% - 8rem) * 1.06); }
 .release-hero--podcast { --ratio: var(--cover-square); }
+.release-hero--caption-below .release-hero__art { grid-row: 1; }
+.release-hero--caption-below header { font: var(--type-card); letter-spacing: normal; }
+.release-hero--caption-below header p + p { margin-top: var(--space-2); font: var(--type-body); }
 header {
   max-width: min(94%, 38rem);
   overflow-wrap: anywhere;
