@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import LatestPaper from './LatestPaper.vue'
-import type { HomePaperSnapshot } from './PaperSection.vue'
+import type { HomePaperSnapshot } from '@/composables/useHomePapers'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 import {fetchStories} from '@/api/mocks/home'
 import {fetchFeatured} from '@/api/content'

@@ -19,9 +19,8 @@ const props = defineProps<{
   catalogLabel: string
   catalogTo: RouteLocationRaw
 }>()
-const emit = defineEmits<{ select: [index: number] }>()
+const index = defineModel<number>('index', { default: 0 })
 const items = computed(() => props.releases ?? (props.release ? [props.release] : []))
-const index = ref(0)
 const outgoing = ref<number>()
 const direction = ref(1)
 const failed = ref(new Set<number>())
@@ -40,17 +39,20 @@ watch(items, () => {
   failed.value.clear()
   outgoing.value = undefined
   index.value = 0
-  emit('select', 0)
 })
 
 function turn(step: number) {
   const count = items.value.length
   if (count < 2 || outgoing.value !== undefined) return
-  direction.value = step
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) outgoing.value = index.value
   index.value = (index.value + step + count) % count
-  emit('select', index.value)
 }
+
+watch(index, (next, previous) => {
+  const count = items.value.length
+  if (previous >= count || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  direction.value = (next - previous + count) % count <= count / 2 ? 1 : -1
+  outgoing.value = previous
+})
 
 function tilt(event: PointerEvent) {
   if (event.pointerType === 'touch') return
@@ -62,8 +64,7 @@ function tilt(event: PointerEvent) {
 </script>
 
 <template>
-  <section class="release-hero" :class="`release-hero--${format}`" :aria-labelledby="`${id}-heading`"
-           @keydown.left.prevent="turn(-1)" @keydown.right.prevent="turn(1)">
+  <section class="release-hero" :class="`release-hero--${format}`" :aria-labelledby="`${id}-heading`">
     <header>
       <h2 :id="`${id}-heading`" class="sr-only">{{ label }}</h2>
       <div aria-live="polite" aria-atomic="true">
@@ -72,7 +73,7 @@ function tilt(event: PointerEvent) {
       </div>
     </header>
 
-    <div class="release-hero__art">
+    <div class="release-hero__art" @keydown.left.prevent="turn(-1)" @keydown.right.prevent="turn(1)">
       <div class="stack" aria-hidden="true" @pointermove="tilt">
         <div v-for="card in cards" :key="card.key" class="card"
              :class="{ leaving: outgoing === card.key, 'editorial-shimmer': status === 'loading' }"
@@ -94,8 +95,11 @@ function tilt(event: PointerEvent) {
     <p v-else-if="!current" class="meta" role="status">
       {{ status === 'loading' ? 'Загружаем выпуск…' : status === 'error' ? 'Не удалось загрузить выпуск.' : 'Опубликованных выпусков пока нет.' }}
     </p>
-    <slot v-if="current" name="action" :index="index"/>
-    <RouterLink class="editorial-button" :to="catalogTo">{{ catalogLabel }}</RouterLink>
+    <slot v-if="current" name="timeline"/>
+    <div class="actions">
+      <slot v-if="current" name="action" :index="index"/>
+      <RouterLink class="editorial-button" :to="catalogTo">{{ catalogLabel }}</RouterLink>
+    </div>
   </section>
 </template>
 
@@ -106,11 +110,14 @@ function tilt(event: PointerEvent) {
   justify-items: center;
   text-align: center;
   gap: var(--space-4);
-  padding-block: var(--space-8);
+  padding-block: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
   color: var(--color-ink);
   overflow: clip;
 }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
 .release-hero--newspaper { --ratio: var(--paper-ratio); }
+.release-hero--newton .stack { width: min(64.7%, (100% - 8rem) * 1.06); }
 .release-hero--podcast { --ratio: var(--cover-square); }
 header {
   max-width: min(94%, 38rem);
@@ -129,7 +136,7 @@ header p + p, .meta { color: var(--color-muted); }
   padding-block: var(--space-5);
 }
 .stack {
-  width: 61%;
+  width: min(61%, calc(100% - 8rem));
   margin: auto;
   position: relative;
   aspect-ratio: var(--ratio);
