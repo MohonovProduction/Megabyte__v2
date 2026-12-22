@@ -22,7 +22,7 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
 </script>
 
 <template>
-  <div class="editorial-home">
+  <div class="editorial-home editorial-home--front">
     <HeroSection :papers="papers" @retry-paper="retryPaper"/>
     <FeedSection/>
     <section class="editorial-section" aria-labelledby="print-title">
@@ -50,9 +50,9 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
 </template>
 
 <style scoped>
-.print-grid { display: grid; gap: var(--column-gap); grid-template-columns: minmax(0, 1fr); }
+.print-grid { display: grid; gap: var(--heading-gap) var(--column-gap); grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 768px) {
   .print-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stories { --article-columns: 2; }
+  .stories { --article-columns: 3; }
 }
 </style>

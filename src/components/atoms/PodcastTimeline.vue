@@ -147,7 +147,7 @@ watch([duration, enabled], reset)
   background: var(--color-accent);
 }
 .podcast-timeline__thumb {
-  display: none;
+  opacity: 0;
   position: absolute;
   inset: 50% auto auto var(--seek-progress);
   inline-size: var(--seek-thumb);
@@ -156,5 +156,13 @@ watch([duration, enabled], reset)
   background: var(--color-accent);
   transform: translate(-50%, -50%);
 }
-.podcast-timeline--enabled .podcast-timeline__thumb { display: block; }
+.podcast-timeline--enabled .podcast-timeline__thumb { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .podcast-timeline:not(.podcast-timeline--preview) .podcast-timeline__fill {
+    transition: inline-size var(--motion-feedback) linear;
+  }
+  .podcast-timeline:not(.podcast-timeline--preview) .podcast-timeline__thumb {
+    transition: left var(--motion-feedback) linear, opacity var(--motion-feedback) var(--motion-easing);
+  }
+}
 </style>

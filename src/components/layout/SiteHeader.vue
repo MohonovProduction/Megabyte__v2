@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {nextTick, onMounted, onUnmounted, ref, watch} from 'vue'
+import { onMounted, onUnmounted, ref, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
@@ -20,7 +20,7 @@ function updateHeaderVisibility() {
   const maxScroll = document.documentElement.scrollHeight - window.innerHeight
   const position = Math.max(0, Math.min(window.scrollY, maxScroll))
 
-  if (position <= (header.value?.offsetHeight ?? 0) || searchOpen.value || menuOpen.value || header.value?.contains(document.activeElement)) {
+  if (position <= (header.value?.offsetHeight ?? 0) || searchOpen.value || menuOpen.value || header.value?.querySelector(':focus-visible')) {
     hiddenOnScroll.value = false
     scrollAnchor = position
     return
@@ -52,11 +52,11 @@ const links: MobileNavLink[] = [
   {to: '/about', label: 'О нас', icon: 'info'},
 ]
 
-async function openSearch() {
+function openSearch() {
   searchOpen.value = true
-  await nextTick()
-  searchInput.value?.focus()
 }
+
+watch(searchInput, input => input?.focus({ preventScroll: true }), { flush: 'post' })
 
 function closeSearch() {
   searchOpen.value = false

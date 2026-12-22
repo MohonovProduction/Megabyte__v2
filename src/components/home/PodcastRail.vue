@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MotionSwap from '@/components/atoms/MotionSwap.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import {useGridColumns} from '@/composables/useGridColumns'
 import {onMounted, ref} from 'vue'
@@ -27,12 +28,16 @@ onMounted(() => {
         <button :aria-pressed="showSeries" @click="showSeries = true">Серии</button>
       </div>
     </div>
-    <PodcastReleases v-show="!showSeries"/>
-    <div v-show="showSeries" class="editorial-subsection">
-      <EditorialList id="series-list" grid-class="series-grid" variant="series" :loading="series.loading.value" :placeholders="series.loading.value && !series.items.value.length ? seriesColumns : 0">
-        <SeriesCard v-for="item in series.items.value" :key="item.id" :item="item"/>
-      </EditorialList>
-      <ContentStatus :loading="series.loading.value" :error="series.error.value" :empty="!series.items.value.length" :more="series.nextOffset.value !== null" list-id="series-list" @load="series.loadMore"/>
-    </div>
+    <MotionSwap :state="showSeries">
+      <PodcastReleases/>
+      <template #alternate>
+        <div class="editorial-subsection">
+          <EditorialList id="series-list" grid-class="series-grid" variant="series" :loading="series.loading.value" :placeholders="series.loading.value && !series.items.value.length ? seriesColumns : 0">
+            <SeriesCard v-for="item in series.items.value" :key="item.id" :item="item"/>
+          </EditorialList>
+          <ContentStatus :loading="series.loading.value" :error="series.error.value" :empty="!series.items.value.length" :more="series.nextOffset.value !== null" list-id="series-list" @load="series.loadMore"/>
+        </div>
+      </template>
+    </MotionSwap>
   </section>
 </template>

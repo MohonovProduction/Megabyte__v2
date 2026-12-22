@@ -31,8 +31,14 @@
   --space-10: 40px;
   --space-12: 48px;
   --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --home-section-gap: var(--space-16);
+  --home-heading-gap: var(--space-6);
 
   --container-max: 1280px;
+  --home-container-max: 1200px;
+  --home-gutter: var(--space-6);
   --page-gutter: var(--space-4);
   --column-gap: var(--space-4);
   --section-gap: var(--space-12);
@@ -51,10 +57,15 @@
   --episode-cover: 56px;
   --compact-cover: 96px;
   --focus-width: 2px;
-  --motion-feedback: 150ms;
-  --motion-player-enter: 400ms;
-  --motion-player-leave: 220ms;
-  --motion-player-overshoot: cubic-bezier(.2, 1.15, .4, 1);
+  --motion-feedback: 180ms;
+  --motion-list: 320ms;
+  --motion-panel: 400ms;
+  --motion-flip: 560ms;
+  --motion-easing: cubic-bezier(.22, 1, .36, 1);
+  --motion-symmetric: cubic-bezier(.45, 0, .55, 1);
+  --motion-list-offset: var(--space-2);
+  --motion-player-enter: var(--motion-panel);
+  --motion-player-leave: var(--motion-list);
   --cover-tilt-angle: 13deg;
   --cover-tilt-depth: 800px;
 
@@ -70,11 +81,14 @@
 @media (min-width: 768px) {
   :root {
     --page-gutter: var(--space-6);
+    --home-gutter: var(--space-10);
     --column-gap: var(--space-5);
     --page-columns: 8;
     --archive-columns: 4;
     --article-columns: 3;
     --section-gap: var(--space-16);
+    --home-section-gap: var(--space-20);
+    --home-heading-gap: var(--space-8);
     --heading-gap: var(--space-6);
     --section-content-gap: var(--space-5);
     --pagination-spacing: var(--space-8);
@@ -85,8 +99,11 @@
 @media (min-width: 1200px) {
   :root {
     --page-gutter: var(--space-12);
+    --home-gutter: var(--space-16);
     --column-gap: var(--space-6);
     --page-columns: 12;
+    --home-section-gap: var(--space-24);
+    --home-heading-gap: var(--space-10);
     --podcast-columns: 6;
     --type-display: 700 56px / 58px var(--font-heading);
     --type-section: 700 64px / 72px var(--font-heading);
@@ -116,11 +133,17 @@
 }
 
 :root {
-  --motion-list: 260ms;
-  --motion-easing: ease-out;
-  --motion-list-offset: var(--space-2);
   --paper-cover-frame: 3 / 4;
   --skeleton-line: 1em;
   --skeleton-duration: 1500ms;
   --skeleton-secondary-line: 1.5em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-feedback: 0ms;
+    --motion-list: 0ms;
+    --motion-panel: 0ms;
+    --motion-flip: 0ms;
+  }
 }

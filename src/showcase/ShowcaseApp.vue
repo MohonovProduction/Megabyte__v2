@@ -71,7 +71,6 @@ const samplePaper = { title: 'Как студенческая редакция �
               <div class="showcase__row editorial-filters">
                 <BaseChip label="Наука" :active="chipSelected" @select="chipSelected = !chipSelected"/>
                 <IconButton
-                  class="editorial-button"
                   :icon="iconSelected ? 'bookmark_added' : 'bookmark'"
                   label="Закладка"
                   :aria-pressed="iconSelected"

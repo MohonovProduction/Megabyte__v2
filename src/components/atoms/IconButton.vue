@@ -6,5 +6,14 @@ defineEmits<{ click: [event: MouseEvent] }>()
 </script>
 
 <template>
-  <button type="button" :aria-label="label" @click="$emit('click', $event)"><AppIcon :name="icon" :size="size" :filled="filled" /></button>
+  <button class="icon-button" type="button" :aria-label="label" @click="$emit('click', $event)"><AppIcon :name="icon" :size="size" :filled="filled" /></button>
 </template>
+
+<style scoped>
+.icon-button {
+  inline-size: var(--size-tap);
+  block-size: var(--size-tap);
+  padding: 0;
+  flex: none;
+}
+</style>

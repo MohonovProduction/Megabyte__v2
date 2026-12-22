@@ -56,7 +56,7 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
       <ol class="podcast-chart__list" role="list">
         <PodcastChartRow v-for="(item, index) in episodes" :key="item.id" :episode="item" :position="index + 1"
           :duration="duration(item)" :current="selected === index" :status="isCurrent(item) ? player.status : 'idle'"
-          :class="{ playing: isCurrent(item) && player.status === 'playing' }" @toggle="toggle(index)"/>
+          @toggle="toggle(index)"/>
       </ol>
       <p v-if="player.status === 'error' && episodes.some(isCurrent)" role="status">Аудио недоступно. Попробуй ещё раз.</p>
       <div v-if="chart.error || chart.chart?.incomplete" class="editorial-status">
@@ -88,21 +88,6 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
 .episodes :deep(.podcast-chart__title) { grid-column: 3; align-self: end; }
 .episodes :deep(.podcast-chart__series) { grid-area: 2 / 3; align-self: start; min-height: 0; }
 .episodes :deep(.podcast-chart__row[aria-current]) { background: var(--color-cover-placeholder); }
-.episodes :deep(.playing .podcast-chart__row-control)::after {
-  content: '';
-  position: absolute;
-  right: var(--space-2);
-  bottom: var(--space-3);
-  width: 3px;
-  height: 8px;
-  color: var(--color-accent);
-  background: currentColor;
-  box-shadow: -5px 2px, -10px -2px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .episodes :deep(.playing .podcast-chart__row-control)::after { animation: levels .4s ease-in-out infinite alternate; }
-  @keyframes levels { to { transform: scaleY(.4); box-shadow: -5px -5px, -10px 4px; } }
-}
 .episodes :deep(.podcast-play-button)::after { content: ''; position: absolute; inset: 0; }
 @media (min-width: 768px) {
   .episodes { grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr)); }

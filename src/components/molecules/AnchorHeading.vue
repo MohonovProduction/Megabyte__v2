@@ -45,7 +45,7 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
 </script>
 
 <template>
-  <component :is="as" :id="id" class="anchor-heading" :class="{ 'anchor-heading--in-gutter': inGutter }" :aria-labelledby="`${id}-anchor-label`" tabindex="-1">
+  <component :is="as" :id="id" class="anchor-heading" :aria-labelledby="`${id}-anchor-label`" tabindex="-1">
     <button ref="button" class="anchor-heading__button" type="button" aria-label="Скопировать ссылку на раздел"
             :aria-describedby="`${id}-anchor-label`" @click="copy">
       <AppIcon name="link" :size="inGutter ? 16 : 20" />
@@ -66,28 +66,20 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
 .anchor-heading {
   position: relative;
   display: grid;
-  grid-template-columns: var(--size-tap) minmax(0, 1fr);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
-.anchor-heading--in-gutter { grid-template-columns: minmax(0, 1fr); }
-.anchor-heading--in-gutter .anchor-heading__button {
+.anchor-heading__title { min-inline-size: 0; cursor: pointer; justify-self: start; }
+.anchor-heading__button {
   position: absolute;
   inset-inline-end: 100%;
   inset-block-start: 50%;
   transform: translateY(-50%);
-  inline-size: min(var(--page-gutter), var(--size-tap));
-}
-.anchor-heading--in-gutter .anchor-heading__notice:not(.sr-only) {
-  inset-inline-start: 0;
-  max-inline-size: 100%;
-}
-.anchor-heading__title { min-inline-size: 0; cursor: pointer; justify-self: start; }
-.anchor-heading__button {
   display: grid;
   place-items: center;
-  inline-size: var(--size-tap);
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: min(var(--page-gutter), var(--size-tap));
   min-block-size: var(--size-tap);
   padding: 0;
   border: 0;
@@ -95,6 +87,9 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
   color: var(--color-muted);
   font: var(--type-body);
   cursor: pointer;
+}
+@media (max-width: 767.98px) {
+  .anchor-heading__button .app-icon { scale: .8; }
 }
 .anchor-heading__button:hover { color: var(--color-ink); }
 .anchor-heading__button:focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: calc(-1 * var(--focus-width)); }
@@ -109,8 +104,8 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
   position: absolute;
   z-index: 3;
   inset-block-start: 100%;
-  inset-inline-start: var(--size-tap);
-  max-inline-size: calc(100% - var(--size-tap));
+  inset-inline-start: 0;
+  max-inline-size: 100%;
   background: var(--color-ink);
   color: var(--color-surface);
   font: var(--type-meta);

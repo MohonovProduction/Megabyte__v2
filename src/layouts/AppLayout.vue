@@ -6,7 +6,6 @@ import { useRoute } from 'vue-router'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 const route = useRoute()
-const finishPageLeave = (_element: Element, done: () => void) => done()
 const reader = new Set(['publication', 'author', 'newspaper'])
 const theme = computed(() => reader.has(String(route.name)) ? 'reader' : 'editorial')
 const titles: Record<string, string> = { podcasts: 'Подкасты', podcast: 'Серия', newspapers: 'На бумаге', newspaper: 'Выпуск', publication: 'Статья', author: 'Автор', about: 'О нас', stories: 'Большие истории', search: 'Поиск', 'not-found': 'Страница не найдена' }
@@ -21,7 +20,7 @@ watch(() => route.fullPath, () => {
     <SiteHeader />
     <main>
       <RouterView v-slot="{ Component, route: page }">
-        <Transition name="route-page" @leave="finishPageLeave">
+        <Transition name="route-page" mode="out-in">
           <component :is="Component" :key="page.path" />
         </Transition>
       </RouterView>

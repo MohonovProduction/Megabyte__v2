@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import MotionSwap from '@/components/atoms/MotionSwap.vue'
 import PaperSection from '@/components/home/PaperSection.vue'
 const route = useRoute()
 const magazine = computed(() => ['newton', 'magazine'].includes(String(route.query.type)))
@@ -14,7 +15,9 @@ const magazine = computed(() => ['newton', 'magazine'].includes(String(route.que
         <RouterLink to="/newspapers?type=newton" :aria-current="magazine ? 'page' : undefined">NewTone</RouterLink>
       </nav>
     </header>
-    <PaperSection v-if="magazine" id="magazine" title="Журнал NewTone" type="newton"/>
-    <PaperSection v-else id="newspapers" title="Газета" type="newspaper"/>
+    <MotionSwap :state="magazine">
+      <PaperSection v-if="magazine" key="magazine" id="magazine" title="Журнал NewTone" type="newton"/>
+      <PaperSection v-else key="newspapers" id="newspapers" title="Газета" type="newspaper"/>
+    </MotionSwap>
   </div>
 </template>

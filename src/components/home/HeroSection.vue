@@ -13,7 +13,7 @@ defineProps<{ papers: Record<'newspaper' | 'newton', HomePaperSnapshot> }>()
 defineEmits<{ retryPaper: [type: 'newspaper' | 'newton'] }>()
 
 const {items, loading, error, loadMore} = usePagedContent(fetchFeatured, (item) => item.id)
-const stories = usePagedContent(() => fetchStories(0, 2), item => item.href)
+const stories = usePagedContent(() => fetchStories(0, 3), item => item.href)
 void stories.loadMore()
 void loadMore()
 </script>

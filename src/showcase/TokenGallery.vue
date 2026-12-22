@@ -13,12 +13,12 @@ const groups = [
   ] },
   { title: 'Сетка и отступы', preview: 'none', names: [
     '--page-columns', '--archive-columns', '--article-columns', '--podcast-columns',
-    '--container-max', '--page-gutter', '--column-gap', '--section-gap', '--heading-gap',
-    '--section-content-gap', '--pagination-spacing', '--pagination-gap-width',
+    '--container-max', '--page-gutter', '--home-container-max', '--home-gutter', '--column-gap', '--section-gap', '--heading-gap',
+    '--home-section-gap', '--home-heading-gap', '--section-content-gap', '--pagination-spacing', '--pagination-gap-width',
   ] },
   { title: 'Интервалы', preview: 'size', names: [
     '--space-1', '--space-2', '--space-3', '--space-4', '--space-5',
-    '--space-6', '--space-8', '--space-10', '--space-12', '--space-16',
+    '--space-6', '--space-8', '--space-10', '--space-12', '--space-16', '--space-20', '--space-24',
   ] },
   { title: 'Обложки и размеры', preview: 'none', names: [
     '--cover-square', '--cover-landscape', '--paper-cover-frame', '--size-tap', '--episode-cover',
@@ -30,7 +30,8 @@ const groups = [
     '--radius-card', '--radius-small', '--radius-pill', '--shadow-card', '--shadow-paper', '--shadow-header',
   ] },
   { title: 'Движение и фокус', preview: 'none', names: [
-    '--motion-feedback', '--motion-list', '--motion-list-offset', '--motion-easing',
+    '--motion-feedback', '--motion-list', '--motion-panel', '--motion-flip',
+    '--motion-list-offset', '--motion-easing', '--motion-symmetric', '--motion-player-enter', '--motion-player-leave',
     '--skeleton-duration', '--focus-width', '--cover-tilt-angle', '--cover-tilt-depth',
   ] },
 ] as const

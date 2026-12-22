@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type {RouteLocationRaw} from 'vue-router'
+import MotionSwap from '@/components/atoms/MotionSwap.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import IconButton from '@/components/atoms/IconButton.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
@@ -68,8 +69,12 @@ function tilt(event: PointerEvent) {
     <header>
       <h2 :id="`${id}-heading`" class="sr-only">{{ label }}</h2>
       <div aria-live="polite" aria-atomic="true">
-        <p>{{ current?.title ?? 'Последний выпуск' }}</p>
-        <p v-if="current">{{ current.series || date }}</p>
+        <MotionSwap :state="current ? index : status">
+          <div :key="current ? index : status">
+            <p>{{ current?.title ?? 'Последний выпуск' }}</p>
+            <p v-if="current">{{ current.series || date }}</p>
+          </div>
+        </MotionSwap>
       </div>
     </header>
 
@@ -86,12 +91,12 @@ function tilt(event: PointerEvent) {
         </div>
       </div>
       <template v-if="items.length > 1">
-        <IconButton class="editorial-button" icon="chevron_left" label="Предыдущий выпуск" @click="turn(-1)"/>
-        <IconButton class="editorial-button" icon="chevron_right" label="Следующий выпуск" @click="turn(1)"/>
+        <IconButton icon="chevron_left" label="Предыдущий выпуск" @click="turn(-1)"/>
+        <IconButton icon="chevron_right" label="Следующий выпуск" @click="turn(1)"/>
       </template>
     </div>
 
-    <p v-if="current?.series" class="meta">{{ date }}</p>
+    <p v-if="current?.series" :key="date" class="meta motion-reveal">{{ date }}</p>
     <p v-else-if="!current" class="meta" role="status">
       {{ status === 'loading' ? 'Загружаем выпуск…' : status === 'error' ? 'Не удалось загрузить выпуск.' : 'Опубликованных выпусков пока нет.' }}
     </p>
@@ -170,12 +175,12 @@ header p + p, .meta { color: var(--color-muted); }
 .release-hero__art button:first-of-type { left: 0; }
 .release-hero__art button:last-of-type { right: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .card { transition: transform .48s cubic-bezier(.2,.8,.2,1); }
+  .card { transition: transform var(--motion-panel) var(--motion-easing); }
   .stack:hover .card:first-child {
     transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg)) scale(1.09);
-    transition-duration: .18s;
+    transition-duration: var(--motion-feedback);
   }
-  .card.leaving { animation: flip .56s ease-in-out; }
+  .card.leaving { animation: flip var(--motion-flip) var(--motion-symmetric); }
   @keyframes flip {
     0% { transform: none; z-index: 4; }
     48% { transform: translateX(calc(-90% * var(--direction))) rotateY(calc(68deg * var(--direction))); z-index: 4; }
