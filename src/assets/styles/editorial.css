@@ -177,6 +177,12 @@
 .editorial-button:hover,
 .editorial-filters button:hover { background: var(--color-ink); color: var(--color-surface); }
 .editorial-filters button.active { background: var(--color-accent); color: var(--color-surface); }
+.editorial-button--primary {
+  gap: var(--space-2);
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+.editorial-button--primary:hover { background: var(--color-accent-hover); }
 .editorial-button[aria-disabled=true] { cursor: progress; }
 
 .editorial-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { RouteLocationRaw } from 'vue-router'
+import type {RouteLocationRaw} from 'vue-router'
 import AppIcon from '@/components/atoms/AppIcon.vue'
+import IconButton from '@/components/atoms/IconButton.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
-import { formatEditorialDate, webUrl } from '@/utils/editorialContent'
+import {formatEditorialDate, webUrl} from '@/utils/editorialContent'
 
 export type ReleaseHeroStage = 'loading' | 'ready' | 'empty' | 'error'
 export type ReleaseHeroContent = { title: string; cover?: string; date?: string; series?: string }
@@ -13,152 +14,165 @@ const props = defineProps<{
   format: 'newspaper' | 'newton' | 'podcast'
   label: string
   release?: ReleaseHeroContent
+  releases?: ReleaseHeroContent[]
   status: ReleaseHeroStage
   catalogLabel: string
   catalogTo: RouteLocationRaw
 }>()
-const failed = ref(false)
-const source = computed(() => webUrl(props.release?.cover))
-const date = computed(() => formatEditorialDate(props.release?.date))
-watch(source, () => { failed.value = false })
+const emit = defineEmits<{ select: [index: number] }>()
+const items = computed(() => props.releases ?? (props.release ? [props.release] : []))
+const index = ref(0)
+const outgoing = ref<number>()
+const direction = ref(1)
+const failed = ref(new Set<number>())
+const current = computed(() => items.value[index.value])
+const date = computed(() => formatEditorialDate(current.value?.date))
+const cards = computed(() => {
+  const count = items.value.length
+  const offsets = [0, -1, 1, -2, 2].slice(0, count)
+  return (count ? offsets : [0]).map(offset => {
+    const key = count ? (index.value + offset + count) % count : 0
+    return { key, offset, src: webUrl(items.value[key]?.cover) }
+  })
+})
+
+watch(items, () => {
+  failed.value.clear()
+  outgoing.value = undefined
+  index.value = 0
+  emit('select', 0)
+})
+
+function turn(step: number) {
+  const count = items.value.length
+  if (count < 2 || outgoing.value !== undefined) return
+  direction.value = step
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) outgoing.value = index.value
+  index.value = (index.value + step + count) % count
+  emit('select', index.value)
+}
+
+function tilt(event: PointerEvent) {
+  if (event.pointerType === 'touch') return
+  const stack = event.currentTarget as HTMLElement
+  const rect = stack.getBoundingClientRect()
+  stack.style.setProperty('--yaw', ((event.clientX - rect.left) / rect.width - .5) * 24 + 'deg')
+  stack.style.setProperty('--pitch', (.5 - (event.clientY - rect.top) / rect.height) * 20 + 'deg')
+}
 </script>
 
 <template>
-  <section class="release-hero" :class="`release-hero--${format}`" :aria-labelledby="`${id}-heading`">
-    <div class="release-hero__art" aria-hidden="true">
-      <div class="release-hero__stack">
-        <span class="release-hero__layer release-hero__layer--rear"/>
-        <span class="release-hero__layer release-hero__layer--middle"/>
-        <div class="release-hero__front"
-             :class="{ 'release-hero__front--paper': format !== 'podcast',
-                       'release-hero__front--loading editorial-shimmer': status === 'loading' && format !== 'podcast' }">
-          <PodcastCover v-if="format === 'podcast'" :src="source" :loading="status === 'loading'"/>
-          <DecodedImage v-else-if="source && !failed" :src="source" alt="" loading="lazy" @error="failed = true"/>
-          <AppIcon v-else-if="status !== 'loading'" name="newspaper" class="release-hero__placeholder" :size="32"/>
+  <section class="release-hero" :class="`release-hero--${format}`" :aria-labelledby="`${id}-heading`"
+           @keydown.left.prevent="turn(-1)" @keydown.right.prevent="turn(1)">
+    <header>
+      <h2 :id="`${id}-heading`" class="sr-only">{{ label }}</h2>
+      <div aria-live="polite" aria-atomic="true">
+        <p>{{ current?.title ?? 'Последний выпуск' }}</p>
+        <p v-if="current">{{ current.series || date }}</p>
+      </div>
+    </header>
+
+    <div class="release-hero__art">
+      <div class="stack" aria-hidden="true" @pointermove="tilt">
+        <div v-for="card in cards" :key="card.key" class="card"
+             :class="{ leaving: outgoing === card.key, 'editorial-shimmer': status === 'loading' }"
+             :style="{ '--side': card.offset, '--depth': Math.abs(card.offset), '--direction': direction }"
+             @animationend.self="outgoing = undefined" @animationcancel.self="outgoing = undefined">
+          <PodcastCover v-if="format === 'podcast'" :src="card.src" :loading="status === 'loading'"/>
+          <DecodedImage v-else-if="card.src && !failed.has(card.key)" :src="card.src" alt="" loading="lazy"
+                        @error="failed.add(card.key)"/>
+          <AppIcon v-else-if="status !== 'loading'" name="newspaper" :size="32"/>
         </div>
       </div>
+      <template v-if="items.length > 1">
+        <IconButton class="editorial-button" icon="chevron_left" label="Предыдущий выпуск" @click="turn(-1)"/>
+        <IconButton class="editorial-button" icon="chevron_right" label="Следующий выпуск" @click="turn(1)"/>
+      </template>
     </div>
 
-    <div class="release-hero__copy">
-      <p class="release-hero__label">{{ label }}</p>
-      <h2 :id="`${id}-heading`" class="release-hero__title">{{ release?.title ?? 'Последний выпуск' }}</h2>
-      <p v-if="release?.series || date" class="release-hero__meta">
-        <span v-if="release?.series">{{ release.series }}</span>
-        <time v-if="date" :datetime="release?.date">{{ date }}</time>
-      </p>
-      <p v-else-if="!release" class="release-hero__meta" role="status">
-        {{ status === 'loading' ? 'Загружаем выпуск…' : status === 'error' ? 'Не удалось загрузить выпуск.' : 'Опубликованных выпусков пока нет.' }}
-      </p>
-      <div class="release-hero__actions">
-        <slot v-if="release" name="action"/>
-        <RouterLink class="release-hero__catalog" :to="catalogTo">
-          <span>{{ catalogLabel }}</span><AppIcon name="arrow_forward" :size="20"/>
-        </RouterLink>
-      </div>
-    </div>
+    <p v-if="current?.series" class="meta">{{ date }}</p>
+    <p v-else-if="!current" class="meta" role="status">
+      {{ status === 'loading' ? 'Загружаем выпуск…' : status === 'error' ? 'Не удалось загрузить выпуск.' : 'Опубликованных выпусков пока нет.' }}
+    </p>
+    <slot v-if="current" name="action" :index="index"/>
+    <RouterLink class="editorial-button" :to="catalogTo">{{ catalogLabel }}</RouterLink>
   </section>
 </template>
 
 <style scoped>
 .release-hero {
-  --release-art-width: 13rem;
-  --release-cover-ratio: var(--paper-cover-frame);
-  --release-shadow: var(--shadow-paper);
-  --release-radius: var(--radius-small);
+  --ratio: var(--paper-cover-frame);
   display: grid;
-  grid-template-areas: "art" "copy";
-  align-items: center;
-  gap: var(--section-content-gap);
-  min-inline-size: 0;
-  padding: var(--space-4);
+  justify-items: center;
+  text-align: center;
+  gap: var(--space-4);
+  padding-block: var(--space-8);
   color: var(--color-ink);
+  overflow: clip;
 }
-.release-hero--newspaper { --release-cover-ratio: var(--paper-ratio); }
-.release-hero--podcast { --release-cover-ratio: var(--cover-square); }
+.release-hero--newspaper { --ratio: var(--paper-ratio); }
+.release-hero--podcast { --ratio: var(--cover-square); }
+header {
+  max-width: min(94%, 38rem);
+  overflow-wrap: anywhere;
+  font: var(--type-reader-heading);
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  line-height: 1.05;
+  letter-spacing: -.035em;
+}
+p, h2 { margin: 0; }
+header p + p, .meta { color: var(--color-muted); }
+.meta { font: var(--type-meta); }
 .release-hero__art {
-  grid-area: art;
-  display: grid;
-  place-items: center;
-  min-inline-size: 0;
-  padding: var(--space-8) var(--space-6);
-}
-.release-hero__stack {
   position: relative;
-  isolation: isolate;
-  inline-size: min(100%, var(--release-art-width));
-  aspect-ratio: var(--release-cover-ratio);
+  width: min(25rem, 100%);
+  padding-block: var(--space-5);
 }
-.release-hero__layer, .release-hero__front {
+.stack {
+  width: 61%;
+  margin: auto;
+  position: relative;
+  aspect-ratio: var(--ratio);
+  perspective: 950px;
+}
+.card {
   position: absolute;
   inset: 0;
-  border-radius: var(--release-radius);
-}
-.release-hero__layer {
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-}
-.release-hero__layer--rear { transform: translate(var(--space-3), var(--space-1)) rotate(5deg); }
-.release-hero__layer--middle { transform: translate(calc(-1 * var(--space-3)), var(--space-1)) rotate(-4deg); }
-.release-hero--podcast .release-hero__layer { border: 0; background: var(--color-line); }
-.release-hero--podcast .release-hero__layer--middle {
-  background: color-mix(in srgb, var(--color-ink) 14%, var(--color-surface));
-}
-.release-hero__front {
   display: grid;
   place-items: center;
-  contain: paint;
   overflow: hidden;
-  color: var(--color-muted);
-  background: var(--color-surface);
-  box-shadow: var(--release-shadow);
+  background: var(--color-cover-placeholder);
+  box-shadow: var(--shadow-paper);
+  z-index: calc(3 - var(--depth));
+  transform: translateX(calc(var(--side) * 9%)) rotate(calc(var(--side) * 2.5deg))
+    scale(calc(1 - var(--depth) * .1));
 }
-.release-hero__front :is(img, .podcast-cover) {
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: contain;
+.release-hero--podcast .card { border-radius: 6% / 4.5%; }
+.card > :is(img, .podcast-cover) {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  border-radius: inherit;
 }
-.release-hero__front :deep(.podcast-cover img) { object-fit: contain; }
-.release-hero__front--loading { background: var(--color-cover-placeholder); }
-.release-hero__front .podcast-cover { pointer-events: none; border-radius: inherit; }
-.release-hero__copy { grid-area: copy; display: grid; align-content: center; gap: var(--space-3); min-inline-size: 0; overflow-wrap: anywhere; }
-.release-hero__label, .release-hero__title, .release-hero__meta { margin: 0; }
-.release-hero__label, .release-hero__meta { font: var(--type-meta); color: var(--color-muted); }
-.release-hero__title { font: var(--type-reader-heading); }
-.release-hero__meta, .release-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.release-hero__actions { margin-block-start: var(--space-1); }
-.release-hero__actions :slotted(.editorial-button), .release-hero__catalog {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-block-size: var(--size-tap);
-  text-align: start;
+.release-hero__art button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
 }
-.release-hero__actions :slotted(.editorial-button) {
-  background: var(--color-ink);
-  color: var(--color-surface);
-}
-.release-hero__actions :slotted(.editorial-button:hover) { background: var(--color-accent); }
-.release-hero__catalog {
-  border-radius: var(--radius-small);
-  padding-inline: var(--space-2);
-  color: var(--color-ink);
-  font: var(--type-badge);
-}
-.release-hero__catalog:hover { color: var(--color-accent); }
-@media (min-width: 768px) {
-  .release-hero {
-    --release-art-width: 15rem;
-    grid-template-areas: "copy art";
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: var(--space-6);
-    padding: var(--space-6);
+.release-hero__art button:first-of-type { left: 0; }
+.release-hero__art button:last-of-type { right: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .card { transition: transform .48s cubic-bezier(.2,.8,.2,1); }
+  .stack:hover .card:first-child {
+    transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg)) scale(1.09);
+    transition-duration: .18s;
   }
-  .release-hero__art { padding: var(--space-10) var(--space-8); }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .release-hero__layer, .release-hero__front { transition: transform var(--motion-list) var(--motion-easing); }
-  .release-hero__art:hover .release-hero__layer--rear { transform: translate(var(--space-4), var(--space-2)) rotate(7deg); }
-  .release-hero__art:hover .release-hero__layer--middle { transform: translate(calc(-1 * var(--space-4)), var(--space-2)) rotate(-6deg); }
-  .release-hero__art:hover .release-hero__front { transform: translateY(calc(-1 * var(--space-1))); }
+  .card.leaving { animation: flip .56s ease-in-out; }
+  @keyframes flip {
+    0% { transform: none; z-index: 4; }
+    48% { transform: translateX(calc(-90% * var(--direction))) rotateY(calc(68deg * var(--direction))); z-index: 4; }
+    50% { z-index: 1; }
+  }
 }
 </style>

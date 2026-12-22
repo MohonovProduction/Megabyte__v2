@@ -29,7 +29,9 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
 
 const chart = usePodcastChartStore()
 const player = usePlayerStore()
-const episode = computed(() => chart.chart?.latestPublished)
+const episodes = computed(() => chart.chart?.releases ?? [])
+const selectedEpisode = ref(0)
+const episode = computed(() => episodes.value[selectedEpisode.value])
 const activeEpisode = computed(() => episode.value && player.track?.id === episode.value.id && player.track.source === episode.value.source)
 const podcastStatus = computed<ReleaseHeroStage>(() => episode.value ? 'ready' : chart.error ? 'error' : chart.loading || !chart.chart ? 'loading' : 'empty')
 const episodeAction = computed(() => activeEpisode.value && player.status === 'playing'
@@ -45,11 +47,11 @@ const episodeAction = computed(() => activeEpisode.value && player.status === 'p
 
     <div class="editorial-home__format">
       <LatestReleaseHero id="latest-newspaper" format="newspaper" label="Газета «Мегабайт»"
-                         :release="papers.newspaper.published" :status="paperStatus('newspaper')"
+                         :releases="papers.newspaper.releases" :status="paperStatus('newspaper')"
                          catalog-label="К выпускам газеты" :catalog-to="{ name: 'newspapers', query: { type: 'newspaper' } }">
-        <template #action>
-          <RouterLink v-if="papers.newspaper.published" class="editorial-button"
-                      :to="{ name: 'newspaper', params: { id: papers.newspaper.published.id } }">Читать выпуск</RouterLink>
+        <template #action="{ index }">
+          <RouterLink v-if="papers.newspaper.releases?.[index]" class="editorial-button editorial-button--primary"
+                      :to="{ name: 'newspaper', params: { id: papers.newspaper.releases[index].id } }">Читать выпуск</RouterLink>
         </template>
       </LatestReleaseHero>
       <PaperSection id="newspapers" ref="newspaper" title="Газета" type="newspaper" observe-latest @latest="papers.newspaper = $event"/>
@@ -57,11 +59,11 @@ const episodeAction = computed(() => activeEpisode.value && player.status === 'p
 
     <div class="editorial-home__format">
       <LatestReleaseHero id="latest-newtone" format="newton" label="Журнал NewTone"
-                         :release="papers.newton.published" :status="paperStatus('newton')"
+                         :releases="papers.newton.releases" :status="paperStatus('newton')"
                          catalog-label="К выпускам NewTone" :catalog-to="{ name: 'newspapers', query: { type: 'newton' } }">
-        <template #action>
-          <RouterLink v-if="papers.newton.published" class="editorial-button"
-                      :to="{ name: 'newspaper', params: { id: papers.newton.published.id } }">Читать выпуск</RouterLink>
+        <template #action="{ index }">
+          <RouterLink v-if="papers.newton.releases?.[index]" class="editorial-button editorial-button--primary"
+                      :to="{ name: 'newspaper', params: { id: papers.newton.releases[index].id } }">Читать выпуск</RouterLink>
         </template>
       </LatestReleaseHero>
       <PaperSection id="magazine" ref="newton" title="Журнал NewTone" type="newton" observe-latest @latest="papers.newton = $event"/>
@@ -69,9 +71,9 @@ const episodeAction = computed(() => activeEpisode.value && player.status === 'p
 
     <div class="editorial-home__format">
       <LatestReleaseHero id="latest-podcast" format="podcast" label="Подкасты"
-                         :release="episode" :status="podcastStatus" catalog-label="К подкастам" :catalog-to="{ name: 'podcasts' }">
+                         :releases="episodes" @select="selectedEpisode = $event" :status="podcastStatus" catalog-label="К подкастам" :catalog-to="{ name: 'podcasts' }">
         <template #action>
-          <button v-if="episode" type="button" class="editorial-button" @click="player.toggle(episode)">
+          <button v-if="episode" type="button" class="editorial-button editorial-button--primary" @click="player.toggle(episode)">
             <AppIcon :name="episodeAction.icon" :size="20"/>{{ episodeAction.label }}
           </button>
         </template>

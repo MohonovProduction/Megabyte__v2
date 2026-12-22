@@ -12,13 +12,15 @@ export function isPublishedRelease(value: string, now = new Date()): boolean {
   return millis <= now.getTime()
 }
 
+export function publishedReleases<T extends { id: number; title: string; date: string }>(
+  items: readonly T[], now = new Date(),
+): T[] {
+  return items.filter(item => Number.isSafeInteger(item.id) && item.id > 0 && item.title?.trim() && isPublishedRelease(item.date, now))
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || b.id - a.id)
+}
+
 export function latestPublishedRelease<T extends { id: number; title: string; date: string }>(
   items: readonly T[], now = new Date(),
 ): T | undefined {
-  return items.reduce<T | undefined>((latest, item) => {
-    if (!Number.isSafeInteger(item.id) || item.id < 1 || !item.title?.trim() || !isPublishedRelease(item.date, now)) return latest
-    if (!latest) return item
-    const order = Date.parse(item.date) - Date.parse(latest.date)
-    return order > 0 || (order === 0 && item.id > latest.id) ? item : latest
-  }, undefined)
+  return publishedReleases(items, now)[0]
 }

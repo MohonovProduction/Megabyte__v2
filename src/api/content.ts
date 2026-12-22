@@ -1,4 +1,4 @@
-import { latestPublishedRelease } from '@/utils/latestRelease'
+import { publishedReleases } from '@/utils/latestRelease'
 import { webUrl } from '@/utils/editorialContent'
 import type { Paper, PodcastSeries, Preview } from '@/types/content'
 import { apiClient } from './client'
@@ -84,12 +84,14 @@ export async function fetchPodcastChart() {
     if (seen.has(episode.id)) return false
     seen.add(episode.id)
     return true
-  }).slice(0, 5)
+  })
+  const releases = publishedReleases(items).slice(0, 5)
 
   return {
-    items,
+    items: items.slice(0, 5),
+    releases,
     // Home uses the same collected episodes, without changing chart membership/order.
-    latestPublished: latestPublishedRelease(ordered),
+    latestPublished: releases.at(0),
     incomplete: failedSeries > 0,
   }
 }
