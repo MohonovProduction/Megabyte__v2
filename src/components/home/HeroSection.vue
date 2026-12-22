@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import LatestPaper from './LatestPaper.vue'
-import type { HomePaperSnapshot } from './PaperSection.vue'
+import type { HomePaperSnapshot } from '@/composables/useHomePapers'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 import {fetchStories} from '@/api/mocks/home'
 import {fetchFeatured} from '@/api/content'
@@ -13,7 +13,7 @@ defineProps<{ papers: Record<'newspaper' | 'newton', HomePaperSnapshot> }>()
 defineEmits<{ retryPaper: [type: 'newspaper' | 'newton'] }>()
 
 const {items, loading, error, loadMore} = usePagedContent(fetchFeatured, (item) => item.id)
-const stories = usePagedContent(() => fetchStories(0, 2), item => item.href)
+const stories = usePagedContent(() => fetchStories(0, 3), item => item.href)
 void stories.loadMore()
 void loadMore()
 </script>

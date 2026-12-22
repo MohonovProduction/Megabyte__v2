@@ -36,7 +36,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       example('PodcastPlayButton', 'podcast-button-states', 'Воспроизведение, пауза, отмена загрузки и повтор.'),
       embedded('EditorialInline', 'Редакционный текст внутри ArticleBody.', 'organisms'),
       example('EditorialSkeleton', 'layout', 'Скелетоны в редакционной раскладке.'),
-      example('IconButton', 'atoms', 'На сайте пока не используется; в витрине есть интерактивный пример.'),
+      example('IconButton', 'atoms', 'Круглая кнопка с иконкой для каруселей и плеера.'),
       embedded('PdfSheet', 'В будущем примере PdfReader, не отдельная плитка.'),
       embedded('SocialIcon', 'Иконки внутри SocialLinks и подвала.', 'layout'),
     ],

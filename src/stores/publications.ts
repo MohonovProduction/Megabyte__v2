@@ -13,7 +13,7 @@ export const topicLabels = {
 } as const
 
 export const usePublicationsStore = defineStore('publications', () => {
-  const rows = ref(1)
+  const rows = ref(2)
   const activeTopic = ref<Topic>('all')
   const page = useNumberedContent((offset, limit) => {
     const topic = activeTopic.value

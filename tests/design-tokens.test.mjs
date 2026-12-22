@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+
+const root = new URL('../', import.meta.url)
+const html = readFileSync(new URL('index.html', root), 'utf8')
+const tokens = readFileSync(new URL('src/assets/styles/tokens.css', root), 'utf8')
+const editorialStyles = readFileSync(new URL('src/assets/styles/editorial.css', root), 'utf8')
+
+test('early page background and browser theme color match the CSS background token', () => {
+  const background = tokens.match(/--color-background:\s*(#[\da-f]{3,8})/i)?.[1]?.toLowerCase()
+  const themeColor = html.match(/<meta\s+name="theme-color"\s+content="(#[\da-f]{3,8})"/i)?.[1]?.toLowerCase()
+  const earlyBackground = html.match(/<style>\s*html\s*\{\s*background:\s*(#[\da-f]{3,8})\s*\}\s*<\/style>/i)?.[1]?.toLowerCase()
+
+  assert.ok(background, 'CSS background token exists')
+  assert.equal(themeColor, background)
+  assert.equal(earlyBackground, background)
+})
+
+test('top-level editorial section headings consume the section typography token', () => {
+  assert.match(editorialStyles, /\.editorial-section__heading\s*\{\s*font:\s*var\(--type-section\);\s*\}/)
+})

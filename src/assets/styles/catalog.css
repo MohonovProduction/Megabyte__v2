@@ -57,7 +57,7 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) { scroll-padding-bl
   color: var(--color-ink);
   cursor: pointer;
 }
-.mini-player__close:hover { background: var(--color-cover-placeholder); }
+.mini-player__close:hover { background: var(--color-ink); color: var(--color-surface); }
 .mini-player :focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: 0; }
 .mini-player.mini-player--inline { position: relative; inset: auto; inline-size: min(100%, var(--player-width)); z-index: auto; }
 
@@ -82,7 +82,7 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) { scroll-padding-bl
 @media (prefers-reduced-motion: no-preference) {
   .mini-player-enter-active {
     transition: opacity var(--motion-player-enter) var(--motion-easing),
-                transform var(--motion-player-enter) var(--motion-player-overshoot);
+                transform var(--motion-player-enter) var(--motion-easing);
   }
   .mini-player-leave-active {
     transition: opacity var(--motion-player-leave) var(--motion-easing),
@@ -123,17 +123,13 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) { scroll-padding-bl
   color: var(--color-ink);
   font: var(--type-badge);
   padding: var(--space-2) var(--space-4);
-  transition: background-color var(--motion-feedback), color var(--motion-feedback);
+  transition: background-color var(--motion-feedback) var(--motion-easing), color var(--motion-feedback) var(--motion-easing);
 }
 .switches > * { min-height: var(--size-tap); cursor: pointer; }
 .switches > :is(:hover,[aria-pressed=true],[aria-current=page]) { color: var(--color-surface); background: var(--color-ink); }
 .paper-pair, .story-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--column-gap); }
 .paper-pair .editorial-card__title { font: var(--type-compact); }
 .series-card p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.series-heading { display:grid; grid-template-columns: 1fr 2fr; align-items:center; gap:var(--space-8); }
-.series-heading h1, .series-heading--loading { font: var(--type-display); }
-.series-heading p, .episode-detail p { white-space: pre-line; font: var(--type-reader); }
-.episode-detail { grid-template-columns: minmax(0,1fr) var(--size-tap); align-items:start; }
 .issue { width:min(100%,var(--reader-cover-width)); margin:auto; display:grid; gap:var(--space-3); }
 .issue img { width:100%; }
 .pdf-sheet { position:relative; aspect-ratio:var(--paper-ratio); width:100%; }
@@ -162,7 +158,7 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) { scroll-padding-bl
   padding: var(--space-2);
   border-radius: var(--radius-small);
   min-inline-size: var(--size-tap);
-  transition: background-color var(--motion-feedback), box-shadow var(--motion-feedback);
+  transition: background-color var(--motion-feedback) var(--motion-easing), box-shadow var(--motion-feedback) var(--motion-easing);
 }
 .toc.expanded {
   background: var(--color-surface);
@@ -178,7 +174,7 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) { scroll-padding-bl
   width: 100%;
   color: var(--color-muted);
   font: var(--type-meta);
-  transition: color var(--motion-feedback);
+  transition: color var(--motion-feedback) var(--motion-easing);
 }
 .toc:not(.expanded) a {
   grid-template-columns: 0 var(--space-6);
@@ -285,7 +281,7 @@ html:has(.toc-sheet[open]) { overflow:hidden; }
   .reader-article:has(.toc-trigger) .reader-prose { padding-inline-end: var(--space-8); }
 }
 @media (max-width: 767px) {
-  .story-pair, .series-heading { grid-template-columns:minmax(0,1fr); }
+  .story-pair { grid-template-columns:minmax(0,1fr); }
   .editorial-section__heading { overflow-wrap:anywhere; }
   .content-pagination, .content-pagination__group { flex-wrap:nowrap; gap:0; }
   .content-pagination { gap:var(--space-2); }
@@ -293,7 +289,28 @@ html:has(.toc-sheet[open]) { overflow:hidden; }
   .content-pagination__gap, .content-pagination button[aria-label^="Страница "]:not([aria-current]) { display:none; }
   .content-pagination button { padding:0; }
 }
-.series-grid--catalog { grid-template-columns: repeat(var(--podcast-columns), minmax(0, 1fr)); }
+.series-grid--catalog {
+  grid-template-columns: repeat(var(--podcast-columns), minmax(0, 1fr));
+  row-gap: var(--heading-gap);
+  align-items: stretch;
+}
+.series-grid--catalog .series-card {
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+.series-grid--catalog .editorial-card__copy {
+  grid-template-rows: auto minmax(2lh, 1fr) auto;
+  font: var(--type-body);
+  overflow-wrap: anywhere;
+}
+.series-grid--catalog .editorial-card__title { font: var(--type-compact); min-block-size: 2lh; }
+.series-grid--catalog .series-card p {
+  margin: 0;
+  align-self: start;
+  font: var(--type-body);
+  -webkit-line-clamp: 2;
+}
+.series-grid--catalog .editorial-meta { grid-row: 3; }
 @media (prefers-reduced-motion: reduce) {
   .switches > *, .tag-row span, .toc, .toc a, .toc a span, .toc i, .toc-trigger i { transition:none; }
 }
@@ -340,7 +357,7 @@ html:has(.toc-sheet[open]) { overflow:hidden; }
   grid-row: 1 / span 2;
   min-block-size: var(--size-tap);
 }
-.podcast-chart__row-number { display: none; font-variant-numeric: tabular-nums; }
+.podcast-chart__row-number { opacity: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
 .podcast-chart__row-control > * { grid-area: 1 / 1; }
 .podcast-chart__row .podcast-cover {
   grid-column: 2;
@@ -360,7 +377,7 @@ html:has(.toc-sheet[open]) { overflow:hidden; }
 .podcast-chart__row[aria-current] .podcast-chart__title { color: var(--color-accent); font-weight: 600; }
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   .podcast-chart__row:hover { background: var(--color-surface); }
-  .podcast-chart__row:not(:hover, :focus-within, [aria-current]) .podcast-chart__row-number { display: block; }
+  .podcast-chart__row:not(:hover, :focus-within, [aria-current]) .podcast-chart__row-number { opacity: 1; }
   .podcast-chart__row:not(:hover, :focus-within, [aria-current]) .podcast-play-button > .app-icon { opacity: 0; }
 }
 .podcast-chart__skeleton { display: grid; gap: var(--section-content-gap); }

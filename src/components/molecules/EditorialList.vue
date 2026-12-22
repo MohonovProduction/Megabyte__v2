@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUpdate, onScopeDispose, ref, watch } from 'vue'
+import { animateHeight, milliseconds } from '@/utils/motion'
 import { usePaginatedSwipe, type SwipePagination } from '@/composables/usePaginatedSwipe'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 
@@ -27,7 +28,6 @@ function clearPageAnimation() {
   pageAnimations = []
   snapshot?.remove()
   snapshot = undefined
-  frame.value?.style.removeProperty('min-block-size')
   pageTransition.value = false
 }
 
@@ -46,7 +46,7 @@ watch(() => props.pagination?.page, (page, oldPage) => {
   if (!ms) return
   const distance = host.clientWidth
   if (!distance) return
-  host.style.minBlockSize = `${grid.offsetHeight}px`
+  const height = host.getBoundingClientRect().height
   const old = grid.cloneNode(true) as HTMLElement
   old.inert = true
   old.setAttribute('aria-hidden', 'true')
@@ -60,6 +60,7 @@ watch(() => props.pagination?.page, (page, oldPage) => {
   const generation = animationGeneration
   void nextTick(() => {
     if (generation !== animationGeneration || !host.isConnected || snapshot !== old) return
+    animateHeight(host, height, '--motion-list')
     const timing = { duration: ms, easing, fill: 'both' } as const
     pageAnimations = [
       old.animate([{ transform: `translateX(${previousOffset}px)` }, { transform: `translateX(${-direction * distance}px)` }], timing),
@@ -73,11 +74,6 @@ watch(() => props.pagination?.page, (page, oldPage) => {
   })
 })
 
-function milliseconds(token: string) {
-  const value = Number.parseFloat(token)
-  return token.trim().endsWith('ms') ? value : value * 1000
-}
-
 function preventNativeDrag(event: DragEvent) {
   if ((props.pagination?.pages ?? 0) > 1) event.preventDefault()
 }
@@ -86,8 +82,13 @@ const exits = new Set<Animation>()
 
 onBeforeUpdate(() => {
   const host = frame.value
-  if (!host || props.placeholders || props.loading || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!host || pageTransition.value || dragging.value || props.loading || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const origin = host.getBoundingClientRect()
+  if (origin.height && !props.placeholders) {
+    void nextTick(() => {
+      if (!pageTransition.value && !dragging.value) animateHeight(host, origin.height, '--motion-list')
+    })
+  }
   for (const item of host.querySelectorAll(':scope > .editorial-grid > .editorial-skeleton')) {
     const rect = item.getBoundingClientRect()
     if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > window.innerHeight) continue

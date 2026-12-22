@@ -49,3 +49,11 @@ export function formatEditorialDate(value?: string | null): string | undefined {
   const date = new Date(value)
   if (Number.isFinite(date.getTime())) return editorDate.format(date)
 }
+
+const plurals = new Intl.PluralRules('ru')
+export function episodeCount(value: number | string) {
+  const count = Number(value)
+  if (!Number.isFinite(count)) return String(value)
+  const form = plurals.select(count)
+  return `${count} ${form === 'one' ? 'выпуск' : form === 'few' ? 'выпуска' : 'выпусков'}`
+}

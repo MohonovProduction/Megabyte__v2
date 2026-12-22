@@ -54,14 +54,41 @@
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 
-  .header-swap-enter-active, .header-swap-leave-active,
-  .mobile-menu-enter-active, .mobile-menu-leave-active {
-    transition: opacity var(--motion-list) var(--motion-easing), transform var(--motion-list) var(--motion-easing);
+  .header-swap-enter-active, .mobile-menu-enter-active, .panel-swap-enter-active,
+  .route-page-enter-active {
+    transition: opacity var(--motion-list) var(--motion-easing),
+                translate var(--motion-list) var(--motion-easing);
+  }
+  .header-swap-leave-active, .mobile-menu-leave-active, .panel-swap-leave-active,
+  .route-page-leave-active {
+    pointer-events: none;
+    transition: opacity var(--motion-feedback) var(--motion-symmetric),
+                translate var(--motion-feedback) var(--motion-symmetric);
+  }
+  .header-swap-enter-from, .mobile-menu-enter-from, .mobile-menu-leave-to,
+  .panel-swap-enter-from { opacity: 0; translate: 0 var(--motion-list-offset); }
+  .header-swap-leave-to, .panel-swap-leave-to {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--motion-list-offset));
+  }
+  .route-page-enter-from, .route-page-leave-to { opacity: 0; }
+  .panel-swap-leave-active { position: absolute; inset: 0 0 auto; }
+
+  .motion-reveal { animation: reveal var(--motion-list) var(--motion-easing); }
+  @keyframes reveal {
+    from { opacity: 0; translate: 0 var(--motion-list-offset); }
   }
 
-  .header-swap-enter-from { opacity: 0; transform: translateX(var(--space-4)); }
-  .header-swap-leave-to { opacity: 0; transform: translateX(calc(-1 * var(--space-4))); }
-  .mobile-menu-enter-from, .mobile-menu-leave-to { opacity: 0; transform: translateY(var(--space-4)); }
-  .route-page-enter-active { transition: opacity var(--motion-list) var(--motion-easing); }
-  .route-page-enter-from { opacity: 0.35; }
+  :where(.editorial-card__title, .podcast-chart__row, .podcast-chart__title,
+         .podcast-play-button, .content-pagination button, .app-icon, .footer a,
+         .reader-page a, .nav a, .circle-link, .mobile-menu a, .mini-player button) {
+    transition-property: color, background-color, border-color, opacity, box-shadow, scale;
+    transition-duration: var(--motion-feedback);
+    transition-timing-function: var(--motion-easing);
+  }
+  .podcast-chart__row-control > .podcast-chart__row-number {
+    transition: opacity var(--motion-feedback) var(--motion-easing);
+  }
+  .site-shell { transition: padding-bottom var(--motion-panel) var(--motion-easing); }
 }
+.motion-swap { position: relative; min-width: 0; }

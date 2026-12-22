@@ -1,4 +1,4 @@
-import { latestPublishedRelease } from '@/utils/latestRelease'
+import { publishedReleases } from '@/utils/latestRelease'
 import { webUrl } from '@/utils/editorialContent'
 import type { Paper, PodcastSeries, Preview } from '@/types/content'
 import { apiClient } from './client'
@@ -45,7 +45,7 @@ interface SeriesEpisode {
 export async function fetchSeries(id: string, signal?: AbortSignal) {
   const { data } = await apiClient.get<PodcastSeries & { series: SeriesEpisode[] }>('/api/podcasts/' + id, { signal })
   const episodes = (data.series ?? []).map(item => ({
-    ...item, date: item.releaseDate, series: data.title, cover: webUrl(data.cover),
+    ...item, date: item.releaseDate, series: data.title, seriesId: Number(id), cover: webUrl(data.cover),
     source: webUrl(item.source) ?? '',
   })).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
   return { ...data, episodes }
@@ -85,11 +85,13 @@ export async function fetchPodcastChart() {
     seen.add(episode.id)
     return true
   })
+  const releases = publishedReleases(items).slice(0, 5)
 
   return {
     items,
+    releases,
     // Home uses the same collected episodes, without changing chart membership/order.
-    latestPublished: latestPublishedRelease(ordered),
+    latestPublished: releases.at(0),
     incomplete: failedSeries > 0,
   }
 }

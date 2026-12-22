@@ -71,7 +71,6 @@ const samplePaper = { title: 'Как студенческая редакция �
               <div class="showcase__row editorial-filters">
                 <BaseChip label="Наука" :active="chipSelected" @select="chipSelected = !chipSelected"/>
                 <IconButton
-                  class="editorial-button"
                   :icon="iconSelected ? 'bookmark_added' : 'bookmark'"
                   label="Закладка"
                   :aria-pressed="iconSelected"
@@ -145,12 +144,12 @@ const samplePaper = { title: 'Как студенческая редакция �
               <LatestReleaseHero id="release-paper-demo" format="newspaper" label="Газета «Мегабайт»"
                                  :release="releaseState === 'ready' ? samplePaper : undefined" :status="releaseState"
                                  catalog-label="К выпускам газеты" :catalog-to="{ name: 'newspapers', query: { type: 'newspaper' } }">
-                <template #action><button type="button" class="editorial-button">Читать выпуск</button></template>
+                <template #action><button type="button" class="editorial-button editorial-button--primary">Читать выпуск</button></template>
               </LatestReleaseHero>
               <LatestReleaseHero id="release-podcast-demo" format="podcast" label="Подкасты"
                                  :release="releaseState === 'ready' ? demoEpisodes[0] : undefined" :status="releaseState"
                                  catalog-label="К подкастам" :catalog-to="{ name: 'podcasts' }">
-                <template #action><button type="button" class="editorial-button">Слушать</button></template>
+                <template #action><button type="button" class="editorial-button editorial-button--primary">Слушать</button></template>
               </LatestReleaseHero>
             </div>
             <div class="showcase__sample showcase__header-demo">

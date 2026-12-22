@@ -1,0 +1,20 @@
+Material Symbols Rounded 24pt Regular
+Copyright 2026 Google LLC. All Rights Reserved.
+Apache License 2.0 (LICENSE.txt)
+https://github.com/google/material-design-icons
+
+Google Fonts WOFF2, version 2.989 (v392), weight 400, FILL 0–1.
+The file is an unmodified subset served by Google Fonts.
+
+Как обновить набор для AppIcon
+
+1. Проверьте имена в AppIcon и IconButton, включая динамические состояния
+   и примеры в src/showcase. Впишите новые имена в параметр icon_names
+   в алфавитном порядке через запятую без пробелов.
+2. Откройте ссылку ниже в браузере. Скачайте WOFF2 по адресу из src
+   в полученном CSS и замените файл material-symbols-rounded.woff2.
+   Сохраните диапазон FILL для обычного и залитого состояний.
+3. Обновите версию и ссылку здесь. В приложении и на витрине проверьте
+   новые значки, меню и кнопки плеера с отключёнными внешними ресурсами.
+
+https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:FILL@0..1&icon_names=alternate_email,arrow_back,arrow_downward,arrow_forward,arrow_outward,arrow_upward,article,auto_stories,bookmark,bookmark_added,broken_image,check,chevron_left,chevron_right,close,done,download,east,error,expand_more,format_quote,graphic_eq,headphones,headset,image,info,library_books,link,menu,music_note,newspaper,north_east,open_in_new,pause,person,photo_library,play_arrow,podcasts,schedule,search,share,south_east,straighten,west&display=block

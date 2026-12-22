@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { shallowRef, shallowReactive, ref } from 'vue'
 import { fetchPodcastChart } from '@/api/content'
 import { fetchPodcastDuration, podcastDurationSource } from '@/api/podcastDuration'
-import { latestPublishedRelease } from '@/utils/latestRelease'
+import { publishedReleases } from '@/utils/latestRelease'
 import type { Episode } from '@/types/content'
 
 export const usePodcastChartStore = defineStore('podcast-chart', () => {
@@ -52,7 +52,8 @@ export const usePodcastChartStore = defineStore('podcast-chart', () => {
         const items = new Map(chart.value.items.map(episode => [episode.id, episode]))
         for (const episode of result.items) items.set(episode.id, episode)
         const merged = [...items.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || b.id - a.id)
-        chart.value = { ...result, items: merged, latestPublished: latestPublishedRelease(merged) }
+        const releases = publishedReleases(merged).slice(0, 5)
+        chart.value = { ...result, items: merged, releases, latestPublished: releases.at(0) }
       } else {
         chart.value = result
       }
