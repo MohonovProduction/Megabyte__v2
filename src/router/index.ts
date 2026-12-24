@@ -71,12 +71,8 @@ const router = createRouter({
         {path: '/topics/:topic(study|science|daily|entertainment)', name: 'topic', props: true, component: () => import('@/pages/TopicPage.vue')},
         {path: '/stories', name: 'stories', component: () => import('@/pages/StoriesPage.vue')},
         {path: '/about', name: 'about', component: () => import('@/pages/AboutPage.vue')},
-        {
-            path: '/search',
-            name: 'search',
-            component: () => import('@/pages/SectionPage.vue'),
-            props: {section: 'Поиск'}
-        },
+        {path: '/articles', name: 'articles', component: () => import('@/pages/ArticlesPage.vue')},
+        {path: '/search', name: 'search', redirect: {name: 'articles'}},
         {path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/pages/NotFoundPage.vue')},
     ],
 })

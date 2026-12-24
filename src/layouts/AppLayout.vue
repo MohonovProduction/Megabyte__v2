@@ -8,7 +8,7 @@ import SiteHeader from '@/components/layout/SiteHeader.vue'
 const route = useRoute()
 const reader = new Set(['publication', 'newspaper'])
 const theme = computed(() => reader.has(String(route.name)) ? 'reader' : 'editorial')
-const titles: Record<string, string> = { podcasts: 'Подкасты', podcast: 'Серия', newspapers: 'На бумаге', newspaper: 'Выпуск', publication: 'Статья', author: 'Автор', about: 'О нас', topic: 'Рубрика', stories: 'Большие истории', search: 'Поиск', 'not-found': 'Страница не найдена' }
+const titles: Record<string, string> = { podcasts: 'Подкасты', podcast: 'Серия', newspapers: 'На бумаге', newspaper: 'Выпуск', publication: 'Статья', author: 'Автор', about: 'О нас', topic: 'Рубрика', stories: 'Большие истории', articles: 'Статьи', 'not-found': 'Страница не найдена' }
 watch(() => route.fullPath, () => {
   const title = titles[String(route.name)]
   document.title = typographText(title ? title + ' — Мегабайт' : 'Мегабайт Медиа')

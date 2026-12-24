@@ -46,7 +46,7 @@ watch(() => route.fullPath, () => {
 })
 
 const links: MobileNavLink[] = [
-  {to: '/', label: 'Статьи', icon: 'article'},
+  {to: '/articles', label: 'Статьи', icon: 'article'},
   {to: '/podcasts', label: 'Подкасты', icon: 'podcasts'},
   {to: '/newspapers', label: 'На бумаге', icon: 'newspaper'},
   {to: '/stories', label: 'Большие истории', icon: 'auto_stories'},
@@ -67,7 +67,7 @@ function closeSearch() {
 function submitSearch() {
   const q = query.value.trim()
   if (!q) return
-  router.push({name: 'search', query: {q}})
+  router.push({name: 'articles', query: {q}})
   closeSearch()
 }
 </script>
@@ -78,7 +78,7 @@ function submitSearch() {
     <Transition name="header-swap" mode="out-in">
       <form v-if="searchOpen" key="search" class="header-search" role="search" @submit.prevent="submitSearch">
         <AppIcon name="search" :size="22"/>
-        <input ref="searchInput" v-model="query" type="search" placeholder="Поиск по заголовкам" aria-label="Поиск по заголовкам" @keydown.esc="closeSearch"/>
+        <input ref="searchInput" v-model="query" type="search" placeholder="Поиск по статьям" aria-label="Поиск по статьям" @keydown.esc="closeSearch"/>
         <button type="submit">Найти</button>
         <button type="button" aria-label="Закрыть поиск" @click="closeSearch">
           <AppIcon name="close"/>

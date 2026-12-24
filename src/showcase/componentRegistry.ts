@@ -45,6 +45,12 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     id: 'molecules',
     title: 'Молекулы',
     rows: [
+      example('CatalogFilters', 'catalog-filters', 'Поиск, выбор условий и сортировка статей.'),
+      embedded('MultiSelect', 'Выбор авторов и тегов с поиском.', 'catalog-filters'),
+      embedded('SearchInput', 'Строка поиска.', 'catalog-filters'),
+      embedded('DatePicker', 'Календарь с выбором одного дня.', 'catalog-filters'),
+      embedded('FilterPopover', 'Раскрытие полей фильтрации.', 'catalog-filters'),
+      embedded('BottomSheet', 'Фильтры и сортировка на телефоне.', 'catalog-filters'),
       example('AnchorHeading', 'anchor-heading-demo', 'Копирование ссылки, видимый фокус и подтверждение.'),
       queued('ArchiveCard', 'Пакет карточек и выдачи.'),
       queued('ArticleByline', 'Пакет статьи: один и несколько авторов.'),

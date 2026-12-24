@@ -69,7 +69,7 @@ function contributor(value: unknown): Contributor {
   return { id: Number(data.id), name, role: string(data.role) }
 }
 
-function preview(value: unknown): ArticlePreview {
+function preview(value: unknown): ArticlePreview & { publishedAt: string } {
   const data = record(value)
   const topic = data.topic
   return {
@@ -77,6 +77,7 @@ function preview(value: unknown): ArticlePreview {
     title: string(data.title),
     cover: webUrl(data.cover),
     excerpt: string(data.description),
+    publishedAt: string(data.published_date),
     date: formatEditorialDate(string(data.published_date)),
     topic: topic === 'study' || topic === 'science' || topic === 'daily' || topic === 'entertainment' ? topic : undefined,
   }
@@ -134,15 +135,15 @@ export function recordArticleView(id: string) {
   return apiClient.post(`/api/catalog/articles/viewed/${id}`)
 }
 
-export async function fetchTopicArticles(topic: Topic, offset: number, limit: number, signal?: AbortSignal) {
+export async function fetchTopicArticles(topic: Topic, offset: number, limit: number, signal?: AbortSignal, search = '') {
   const filters = Object.fromEntries(['study', 'science', 'daily', 'entertainment'].map(key =>
     [key, topic === 'all' || topic === key]))
   const { data } = await apiClient.post<{ count: number; results: unknown[] }>('/api/catalog/',
-    { topic: filters, search: '' }, { params: { offset, limit }, signal })
+    { topic: filters, search }, { params: { offset, limit }, signal })
   return {
     items: data.results.map(preview),
     total: data.count,
-    nextOffset: offset + limit < data.count ? offset + limit : null,
+    nextOffset: data.results.length && offset + data.results.length < data.count ? offset + data.results.length : null,
   }
 }
 
@@ -151,7 +152,7 @@ export async function fetchTeam(signal: AbortSignal) {
   return data.map(record).map(group => ({
     role: string(group.name_plural),
     people: array(group.users).map(record).map(user => ({
-      id: Number(user.id), name: string(user.name), avatar: webUrl(user.avatar),
+      id: Number(user.id), name: contributor(user).name, avatar: webUrl(user.avatar),
     })).filter(user => Number.isSafeInteger(user.id) && user.id > 0 && user.name),
   })).filter(group => group.people.length)
 }

@@ -21,6 +21,9 @@ import PodcastExamples from './PodcastExamples.vue'
 import LoadingExample from './LoadingExample.vue'
 import { chipStates, listStates, sampleArticle, sections } from './fixtures'
 
+import CatalogFilters from '@/components/molecules/CatalogFilters.vue'
+import { emptyFilters } from '@/utils/catalog'
+const catalog = ref(emptyFilters())
 const chipSelected = ref(false)
 const iconSelected = ref(false)
 const page = ref(1)
@@ -82,6 +85,11 @@ const samplePaper = { title: 'Как студенческая редакция �
           </template>
 
           <template v-else-if="section.id === 'molecules'">
+            <div id="catalog-filters" class="showcase__sample">
+              <h3>Фильтры каталога статей</h3>
+              <CatalogFilters v-model="catalog" :authors="[{id:'1',name:'Анна Иванова'},{id:'2',name:'Иван Петров'}]"
+                :tags="['Наука','История','Кино'].map(name => ({id:name,name}))"/>
+            </div>
             <StateMatrix id="list-states" title="ContentStatus · состояния выдачи" :states="listStates">
               <template #sample="{ state }">
                 <ContentStatus
