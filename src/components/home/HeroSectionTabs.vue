@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { fetchTopicArticles } from '@/api/articles'
-import { stories } from '@/api/mocks/home'
-import { usePagedContent } from '@/composables/usePagedContent'
-import { usePodcastChartStore } from '@/stores/podcastChart'
-import { usePlayerStore } from '@/stores/player'
+import {computed, onMounted, ref} from 'vue'
+import {fetchTopicArticles} from '@/api/articles'
+import {stories} from '@/api/mocks/home'
+import {usePagedContent} from '@/composables/usePagedContent'
+import {usePodcastChartStore} from '@/stores/podcastChart'
+import {usePlayerStore} from '@/stores/player'
 import BaseChip from '@/components/atoms/BaseChip.vue'
 import EditorialCover from '@/components/atoms/EditorialCover.vue'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
@@ -14,10 +14,10 @@ import PodcastTimeline from '@/components/atoms/PodcastTimeline.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 
-const tabs = { articles: 'Статьи', stories: 'Большие истории', podcasts: 'Подкасты' }
+const tabs = {articles: 'Статьи', stories: 'Большие истории', podcasts: 'Подкасты'}
 const selected = ref<keyof typeof tabs>('articles')
-const { items, loading, error, loadMore } = usePagedContent(
-  offset => fetchTopicArticles('all', offset, 4), article => article.id,
+const {items, loading, error, loadMore} = usePagedContent(
+    offset => fetchTopicArticles('all', offset, 4), article => article.id,
 )
 const lead = computed(() => items.value[0])
 const chart = usePodcastChartStore()
@@ -87,29 +87,85 @@ void loadMore()
 .split-hero {
   display: grid;
   grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr));
-  gap: var(--space-10) var(--column-gap);
+  gap: var(--space-10) var(--space-20);
   align-items: start;
 }
-.split-hero > * { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere }
-.split-hero p { margin: 0; font: var(--type-body) }
-.editorial-card--featured { gap: var(--space-4) }
-.editorial-card--featured p { font: var(--type-reader) }
-.side, .selection, .episode { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--heading-gap) }
-.selection { gap: var(--space-8) }
-.selection .editorial-card { gap: var(--space-2) }
-.controls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); align-items: center }
-.editorial-filters button:focus-visible { outline: var(--focus-width) solid var(--color-accent) }
+
+.split-hero > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere
+}
+
+.split-hero p {
+  margin: 0;
+  font: var(--type-body)
+}
+
+.editorial-card--featured {
+  gap: var(--space-4)
+}
+
+.editorial-card--featured p {
+  font: var(--type-reader)
+}
+
+.side, .selection, .episode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4)
+}
+
+.selection {
+  gap: var(--space-8)
+}
+
+.selection .editorial-card {
+  gap: var(--space-2)
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center
+}
+
+.editorial-filters button:focus-visible {
+  outline: var(--focus-width) solid var(--color-accent)
+}
+
 @media (min-width: 768px) {
-  .split-hero > :first-child { grid-column: span 4 }
-  .split-hero > .side { grid-column: 5 / -1 }
-  .story { width: 80% }
+  .split-hero > :first-child {
+    grid-column: span 4
+  }
+
+  .split-hero > .side {
+    grid-column: 5 / -1
+  }
+
+  .story {
+    width: 80%
+  }
 }
+
 @media (min-width: 1200px) {
-  .split-hero > :first-child { grid-column: span 7 }
-  .split-hero > .side { grid-column: 8 / -1; padding-block-start: var(--space-8) }
+  .split-hero > :first-child {
+    grid-column: span 7
+  }
+
+  .split-hero > .side {
+    grid-column: 8 / -1;
+  }
 }
+
 @media (max-width: 959px) {
-  .editorial-filters { gap: var(--space-1) }
-  .editorial-filters button { padding-inline: var(--space-2) }
+  .editorial-filters {
+    gap: var(--space-1)
+  }
+
+  .editorial-filters button {
+    padding-inline: var(--space-2)
+  }
 }
 </style>

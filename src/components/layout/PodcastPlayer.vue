@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { usePlayerStore } from '@/stores/player'
+import {ref, watch} from 'vue'
+import {usePlayerStore} from '@/stores/player'
 import IconButton from '@/components/atoms/IconButton.vue'
 import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
 import PodcastTimeline from '@/components/atoms/PodcastTimeline.vue'
@@ -19,10 +19,10 @@ function close() {
   const active = document.activeElement
   if (panel.value?.contains(active)) {
     const goal = opener?.isConnected && opener !== document.body
-      ? opener
-      : panel.value.closest('.site-shell')?.querySelector<HTMLElement>('.header .brand')
+        ? opener
+        : panel.value.closest('.site-shell')?.querySelector<HTMLElement>('.header .brand')
         ?? panel.value.closest('.podcast-example')?.querySelector<HTMLElement>('h3')
-    goal?.focus({ preventScroll: true })
+    goal?.focus({preventScroll: true})
   }
   player.stop()
   opener = undefined
@@ -39,7 +39,9 @@ function close() {
       <div class="mini-player__copy">
         <strong class="mini-player__title" :title="player.track.title">{{ player.track.title }}</strong>
         <span class="mini-player__meta" :title="player.track.series">{{ player.track.series }}</span>
-        <span class="mini-player__status" role="status">{{ player.status === 'error' ? 'Нет аудио' : player.status === 'loading' ? 'Загрузка…' : '' }}</span>
+        <span class="mini-player__status" role="status">{{
+            player.status === 'error' ? 'Нет аудио' : player.status === 'loading' ? 'Загрузка…' : ''
+          }}</span>
       </div>
       <PodcastTimeline :key="player.track.source" class="mini-player__timeline"
                        :duration="player.duration ?? player.durations.get(player.track.source)"

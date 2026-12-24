@@ -117,7 +117,7 @@
         --catalog-page-size: 9;
         --podcast-columns: 4;
         --series-cover-max: 384px;
-        --type-display: 700 56px / 58px var(--font-heading);
+        --type-display: 37px / 39px var(--font-heading);
         --type-section: 700 64px / 72px var(--font-heading);
         --type-card: 600 24px / 28px var(--font-primary);
     }

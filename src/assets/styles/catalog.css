@@ -41,7 +41,7 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     grid-template-columns: var(--size-tap) var(--size-tap) minmax(0, 1fr) minmax(12rem, 1.4fr) var(--size-tap);
     grid-template-areas: "toggle next copy timeline close";
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-4);
     padding: var(--player-padding);
     color: var(--color-ink);
     background: var(--color-surface);
@@ -64,6 +64,7 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
 }
 
 .mini-player__copy {
+    align-self: center;
     grid-area: copy;
     min-inline-size: 0;
     min-block-size: var(--player-copy-height);
@@ -200,8 +201,8 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
 }
 
 .switches > :is([aria-pressed=true],[aria-current=page]) {
-  color: var(--color-surface);
-  background: var(--color-ink);
+    color: var(--color-surface);
+    background: var(--color-ink);
 }
 
 .paper-pair, .story-pair {
