@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import {computed, nextTick, onMounted, ref, watch} from 'vue'
 import {usePodcastChartStore} from '@/stores/podcastChart'
 import {usePlayerStore} from '@/stores/player'
-import type { Episode, PlaybackStatus } from '@/types/content'
+import type {Episode, PlaybackStatus} from '@/types/content'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
 import PodcastChartRow from '@/components/molecules/PodcastChartRow.vue'
@@ -16,6 +16,7 @@ const total = computed(() => chart.chart?.items.length ?? 0)
 const visibleLimit = computed(() => Math.max(props.limit, chart.visibleLimits.get(props.id) ?? 0))
 const items = computed(() => chart.chart?.items.slice(0, visibleLimit.value) ?? [])
 const announcement = ref('')
+
 async function showMore(event: MouseEvent) {
   const count = items.value.length
   if (count >= total.value) return
@@ -24,9 +25,10 @@ async function showMore(event: MouseEvent) {
   announcement.value = `Показано ${items.value.length} из ${total.value}`
   if (keepFocus) {
     await nextTick()
-    list.value?.children[count]?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+    list.value?.children[count]?.querySelector<HTMLElement>('button')?.focus({preventScroll: true})
   }
 }
+
 const featured = computed(() => items.value[0])
 const controlsActive = computed(() => featured.value != null && isCurrent(featured.value))
 const featuredDuration = computed(() => featured.value ? (controlsActive.value ? player.duration : undefined) ?? durationFor(featured.value) : undefined)
@@ -35,7 +37,7 @@ function durationFor(episode: Episode) {
   return player.durations.get(episode.source) ?? chart.durations.get(episode.source)
 }
 
-watch(items, episodes => chart.loadDurations(episodes), { immediate: true })
+watch(items, episodes => chart.loadDurations(episodes), {immediate: true})
 
 function isCurrent(episode: Episode) {
   return player.track?.id === episode.id && player.track.source === episode.source
@@ -73,7 +75,9 @@ onMounted(() => {
                          :status="statusFor(episode)" :current="isCurrent(episode)" @toggle="player.toggle(episode)"/>
       </ol>
       <div v-if="items.length < total" class="podcast-chart__more">
-        <button type="button" class="editorial-button" :aria-controls="`${id}-episodes`" @click="showMore">Загрузить ещё</button>
+        <button type="button" class="editorial-button" :aria-controls="`${id}-episodes`" @click="showMore">Загрузить
+          ещё
+        </button>
       </div>
       <span class="sr-only" role="status">{{ announcement }}</span>
       <p v-if="items.some(isCurrent) && player.status === 'error'" class="editorial-meta" role="status">
@@ -84,7 +88,8 @@ onMounted(() => {
       <div class="podcast-chart__hero">
         <PodcastCover class="podcast-chart__cover" loading/>
         <div class="podcast-chart__copy">
-          <p class="editorial-meta podcast-chart__skeleton-label"><span class="editorial-skeleton__line editorial-skeleton__line--short"/></p>
+          <p class="editorial-meta podcast-chart__skeleton-label">
+            <span class="editorial-skeleton__line editorial-skeleton__line--short"/></p>
           <h3 class="podcast-chart__skeleton-label"><span class="editorial-skeleton__line"/></h3>
           <div class="podcast-chart__timeline-placeholder"/>
           <span class="editorial-skeleton__action podcast-chart__skeleton-play"/>
@@ -110,5 +115,9 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.podcast-chart__more { display: grid; justify-items: center; overflow-anchor: none; }
+.podcast-chart__more {
+  display: grid;
+  justify-items: center;
+  overflow-anchor: none;
+}
 </style>

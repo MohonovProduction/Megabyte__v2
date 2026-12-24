@@ -2,6 +2,8 @@
 import {fetchStories} from '@/api/mocks/home'
 import ArchiveSection from '@/components/home/ArchiveSection.vue'
 import FeedSection from '@/components/home/FeedSection.vue'
+import {useRoute} from 'vue-router'
+import HeroSectionTabs from '@/components/home/HeroSectionTabs.vue'
 import HeroSection from '@/components/home/HeroSection.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import {useHomePapers} from '@/composables/useHomePapers'
@@ -9,6 +11,7 @@ import PodcastRail from '@/components/home/PodcastRail.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 import LatestReleaseHero, {type ReleaseHeroStage} from '@/components/layout/LatestReleaseHero.vue'
 
+const route = useRoute()
 const {papers, retryPaper} = useHomePapers()
 const formats = [
   {type: 'newspaper', id: 'newspapers', label: 'Газета «Мегабайт»', catalog: 'К выпускам газеты'},
@@ -16,7 +19,7 @@ const formats = [
 ] as const
 
 function issueRoute(type: 'newspaper' | 'newton', index: number) {
-  return { name: 'newspaper', params: { id: papers[type].releases[index].id } }
+  return {name: 'newspaper', params: {id: papers[type].releases[index].id}}
 }
 
 function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
@@ -27,7 +30,8 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
 
 <template>
   <div class="editorial-home editorial-home--front">
-    <HeroSection :papers="papers" @retry-paper="retryPaper"/>
+    <HeroSectionTabs v-if="route.query.hero === 'new'"/>
+    <HeroSection v-else :papers="papers" @retry-paper="retryPaper"/>
     <FeedSection/>
     <section class="editorial-section" aria-labelledby="print-title">
       <AnchorHeading id="print-title" class="editorial-section__heading">На бумаге</AnchorHeading>
@@ -57,7 +61,8 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
 </template>
 
 <style scoped>
-.print-grid { --release-art-width: calc(var(--space-24) * 6);
+.print-grid {
+  --release-art-width: calc(var(--space-24) * 6);
   display: grid;
   gap: var(--heading-gap) var(--column-gap);
   grid-template-columns: minmax(0, 1fr);
