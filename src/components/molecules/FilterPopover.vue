@@ -73,8 +73,7 @@ button[aria-expanded=true] {
   background: var(--color-surface);
   padding: var(--space-4);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-floating-panel);
-  border: 1px solid var(--color-line)
+  box-shadow: var(--shadow-floating-panel)
 }
 
 .filter-pop:first-child .filter-panel {
