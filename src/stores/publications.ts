@@ -1,7 +1,6 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { mockPage } from '@/api/mocks/home'
-import { publications } from '@/api/mocks/publications'
+import { fetchTopicArticles } from '@/api/articles'
 import { useNumberedContent } from '@/composables/useNumberedContent'
 import type { Topic } from '@/types/content'
 
@@ -13,13 +12,8 @@ export const topicLabels = {
 } as const
 
 export const usePublicationsStore = defineStore('publications', () => {
-  const rows = ref(2)
   const activeTopic = ref<Topic>('all')
-  const page = useNumberedContent((offset, limit) => {
-    const topic = activeTopic.value
-    const filtered = topic === 'all' ? publications : publications.filter((item) => item.topic === topic)
-    return mockPage(filtered, offset, limit)
-  })
+  const page = useNumberedContent((offset, limit) => fetchTopicArticles(activeTopic.value, offset, limit))
 
   function setTopic(topic: Topic) {
     if (activeTopic.value === topic) return
@@ -27,5 +21,5 @@ export const usePublicationsStore = defineStore('publications', () => {
     return page.selectPage(1)
   }
 
-  return { ...page, rows, activeTopic, setTopic }
+  return { ...page, activeTopic, setTopic }
 })

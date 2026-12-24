@@ -1,3 +1,4 @@
+import type { Topic } from '@/types/content'
 import { apiClient } from './client'
 import { fetchPage } from './content'
 import type { Article, ArticleBlock, ArticleImage, ArticlePreview, Author, Contributor } from '@/types/article'
@@ -131,4 +132,26 @@ export async function fetchAuthorArticles(id: string, offset: number, limit: num
 
 export function recordArticleView(id: string) {
   return apiClient.post(`/api/catalog/articles/viewed/${id}`)
+}
+
+export async function fetchTopicArticles(topic: Topic, offset: number, limit: number, signal?: AbortSignal) {
+  const filters = Object.fromEntries(['study', 'science', 'daily', 'entertainment'].map(key =>
+    [key, topic === 'all' || topic === key]))
+  const { data } = await apiClient.post<{ count: number; results: unknown[] }>('/api/catalog/',
+    { topic: filters, search: '' }, { params: { offset, limit }, signal })
+  return {
+    items: data.results.map(preview),
+    total: data.count,
+    nextOffset: offset + limit < data.count ? offset + limit : null,
+  }
+}
+
+export async function fetchTeam(signal: AbortSignal) {
+  const { data } = await apiClient.get<unknown[]>('/api/authors/', { signal })
+  return data.map(record).map(group => ({
+    role: string(group.name_plural),
+    people: array(group.users).map(record).map(user => ({
+      id: Number(user.id), name: string(user.name), avatar: webUrl(user.avatar),
+    })).filter(user => Number.isSafeInteger(user.id) && user.id > 0 && user.name),
+  })).filter(group => group.people.length)
 }

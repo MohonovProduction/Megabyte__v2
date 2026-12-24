@@ -24,8 +24,8 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) { scroll-padding-bl
   margin-inline: auto;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: var(--size-tap) minmax(0, 1fr) minmax(12rem, 1.4fr) var(--size-tap);
-  grid-template-areas: "toggle copy timeline close";
+  grid-template-columns: var(--size-tap) var(--size-tap) minmax(0, 1fr) minmax(12rem, 1.4fr) var(--size-tap);
+  grid-template-areas: "toggle next copy timeline close";
   align-items: center;
   gap: var(--space-2);
   padding: var(--player-padding);
@@ -35,6 +35,8 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) { scroll-padding-bl
   box-shadow: var(--shadow-floating-panel);
   font: var(--type-body);
 }
+.mini-player__next { grid-area: next; }
+.mini-player__next:disabled { opacity: .4; pointer-events: none; }
 .mini-player__toggle { grid-area: toggle; }
 .mini-player__copy { grid-area: copy; min-inline-size: 0; min-block-size: var(--player-copy-height); }
 .mini-player :is(.mini-player__title, .mini-player__meta, .mini-player__status) {
@@ -70,8 +72,8 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) { scroll-padding-bl
   .mini-player {
     inset-inline-end: max(var(--player-menu-clearance), env(safe-area-inset-right));
     inline-size: auto;
-    grid-template-columns: var(--size-tap) minmax(0, 1fr) var(--size-tap);
-    grid-template-areas: "toggle copy close" "timeline timeline timeline";
+    grid-template-columns: var(--size-tap) var(--size-tap) minmax(0, 1fr) var(--size-tap);
+    grid-template-areas: "toggle next copy close" "timeline timeline timeline timeline";
     row-gap: var(--space-1);
   }
   .site-shell:has(.mini-player:not(.mini-player--inline)) .mobile-menu {
@@ -115,7 +117,7 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) { scroll-padding-bl
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
-.switches > *, .tag-row span {
+.switches > *, .tag-row > * {
   display: inline-flex;
   align-items: center;
   border: none;
@@ -312,7 +314,7 @@ html:has(.toc-sheet[open]) { overflow:hidden; }
 }
 .series-grid--catalog .editorial-meta { grid-row: 3; }
 @media (prefers-reduced-motion: reduce) {
-  .switches > *, .tag-row span, .toc, .toc a, .toc a span, .toc i, .toc-trigger i { transition:none; }
+  .switches > *, .tag-row > *, .toc, .toc a, .toc a span, .toc i, .toc-trigger i { transition:none; }
 }
 
 .podcast-chart {
@@ -399,4 +401,8 @@ html:has(.toc-sheet[open]) { overflow:hidden; }
   .podcast-chart__title { grid-column: 3; }
   .podcast-chart__series { grid-column: 4; min-block-size: 1lh; }
   .podcast-chart__duration { grid-column: 5; }
+}
+
+.paged-section .editorial-grid {
+  grid-template-columns: repeat(var(--catalog-columns), minmax(0, 1fr));
 }

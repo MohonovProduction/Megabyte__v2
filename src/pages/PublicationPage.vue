@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed, ref, toRef, watch} from 'vue'
+import { topicLabels } from '@/stores/publications'
 import {coverTokens} from '@/utils/articleAccent'
 import {useRoute} from 'vue-router'
 import {fetchArticle, recordArticleView} from '@/api/articles'
@@ -16,6 +17,12 @@ const props = defineProps<{ id: string }>()
 const {data: article, status, load} = useRouteResource(toRef(props, 'id'), fetchArticle)
 const route = useRoute()
 const editorialLayout = computed(() => route.query.layout === 'editorial')
+const badges = computed(() => article.value?.tags.map(label => {
+  const normalized = label.trim().toLowerCase().replaceAll('ё', 'е')
+  const topic = Object.entries(topicLabels).find(([, title]) =>
+    title.toLowerCase().replaceAll('ё', 'е') === normalized)?.[0]
+  return { label, topic }
+}))
 const coverFailed = ref(false)
 const retryCover = ref(false)
 const accent = ref<ReturnType<typeof coverTokens>>()
@@ -83,7 +90,10 @@ watch(article, (value) => {
           </div>
         </header>
         <div v-if="article.tags.length" class="tag-row reader-tags" aria-label="Теги">
-          <span v-for="tag in article.tags" :key="tag">{{ tag }}</span>
+          <template v-for="{ label, topic } in badges" :key="label">
+            <RouterLink v-if="topic" :to="{ name: 'topic', params: { topic } }">{{ label }}</RouterLink>
+            <span v-else>{{ label }}</span>
+          </template>
         </div>
         <ArticleByline :authors="article.authors" :published-at="article.publishedAt"/>
         <ArticleContents v-if="article.blocks"/>

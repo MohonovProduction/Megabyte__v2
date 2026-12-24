@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { headingSlug } from '@/utils/headingSlug'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import EditorialInline from '@/components/atoms/EditorialInline.vue'
 import ArticleFigure from '@/components/molecules/ArticleFigure.vue'
@@ -15,7 +16,7 @@ const headings = computed(() => {
     const template = document.createElement('template')
     template.innerHTML = sanitizeInline(block.text)
     const text = template.content.textContent ?? ''
-    const slug = text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'heading'
+    const slug = headingSlug(text)
     const number = (occurrences.get(slug) ?? 0) + 1
     occurrences.set(slug, number)
     return `section-${slug}:${number}`

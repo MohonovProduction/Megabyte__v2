@@ -14,7 +14,7 @@ watch(author, () => {
 </script>
 
 <template>
-  <div class="reader-page" :aria-busy="status === 'loading'">
+  <div class="editorial-home editorial-home--front author-page" :aria-busy="status === 'loading'">
     <template v-if="author">
       <header class="reader-heading author-heading">
         <img v-if="author.avatar && !avatarFailed" :src="author.avatar" alt="" class="author-heading__avatar" @error="avatarFailed = true"/>
@@ -45,3 +45,19 @@ watch(author, () => {
     <ContentStatus v-else :loading="false" :error="status === 'error'" :empty="false" @load="load"/>
   </div>
 </template>
+
+<style scoped>
+.author-page .author-heading {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--column-gap);
+}
+@media (min-width: 768px) {
+  .author-page .author-heading {
+    grid-template-columns: repeat(var(--catalog-columns), minmax(0, 1fr));
+  }
+  .author-heading__avatar { justify-self: center; }
+  .author-heading > div { grid-column: span 2; }
+}
+</style>

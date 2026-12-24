@@ -68,6 +68,7 @@ const router = createRouter({
             component: () => import('@/pages/NewspaperPage.vue'),
             props: true
         },
+        {path: '/topics/:topic(study|science|daily|entertainment)', name: 'topic', props: true, component: () => import('@/pages/TopicPage.vue')},
         {path: '/stories', name: 'stories', component: () => import('@/pages/StoriesPage.vue')},
         {path: '/about', name: 'about', component: () => import('@/pages/AboutPage.vue')},
         {

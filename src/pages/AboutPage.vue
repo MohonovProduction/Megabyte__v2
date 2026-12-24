@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { reactive, ref, onScopeDispose } from 'vue'
+import { fetchTeam } from '@/api/articles'
+import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
@@ -7,6 +9,24 @@ import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import { about, mediaRegistration } from '@/content/about'
 
 const failedPortraits = reactive(new Set<string>())
+
+const groups = ref<Awaited<ReturnType<typeof fetchTeam>>>([])
+const loading = ref(false)
+const error = ref(false)
+const controller = new AbortController()
+async function loadTeam() {
+  loading.value = true
+  error.value = false
+  try {
+    groups.value = await fetchTeam(controller.signal)
+  } catch {
+    error.value = true
+  } finally {
+    loading.value = false
+  }
+}
+void loadTeam()
+onScopeDispose(() => controller.abort())
 
 const sections = [
   { id: 'formats', title: 'Что мы делаем' },
@@ -50,19 +70,24 @@ const sections = [
       <section v-if="about.team" class="editorial-section" aria-labelledby="team">
         <AnchorHeading id="team" class="about-heading" in-gutter>Кто делает «Мегабайт»</AnchorHeading>
         <p class="about-prose">{{ about.team }}</p>
-        <ul class="about-team">
-          <li v-for="lead in about.teamLeads" :key="lead.name" class="about-team__lead">
-            <span class="about-team__portrait" aria-hidden="true">
-              <DecodedImage v-if="lead.portrait && !failedPortraits.has(lead.name)" :src="lead.portrait"
-                            alt="" loading="lazy" @error="failedPortraits.add(lead.name)"/>
-              <AppIcon v-else name="person"/>
-            </span>
-            <div>
-              <p class="about-team__name">{{ lead.name }}</p>
-              <p class="about-team__role">{{ lead.role }}</p>
-            </div>
-          </li>
-        </ul>
+        <ContentStatus :loading="loading" :error="error" :empty="!groups.length" @load="loadTeam"/>
+        <div class="about-grid">
+          <section v-for="group in groups" :key="group.role" class="about-panel motion-reveal">
+            <h3>{{ group.role }}</h3>
+            <ul class="about-team">
+              <li v-for="person in group.people" :key="person.id">
+                <RouterLink class="about-team__lead" :to="{ name: 'author', params: { id: person.id } }">
+                  <span class="about-team__portrait" aria-hidden="true">
+                    <DecodedImage v-if="person.avatar && !failedPortraits.has(person.name)" :src="person.avatar"
+                                  alt="" loading="lazy" @error="failedPortraits.add(person.name)"/>
+                    <AppIcon v-else name="person"/>
+                  </span>
+                  <span class="about-team__name">{{ person.name }}</span>
+                </RouterLink>
+              </li>
+            </ul>
+          </section>
+        </div>
       </section>
 
       <section v-if="about.projects.length" class="editorial-section" aria-labelledby="projects">
@@ -179,7 +204,8 @@ const sections = [
   gap: var(--space-3);
   align-items: center;
 }
-.about-team__name { font-weight: 600; }
+.about-team__name { font-weight: 600; transition: color var(--motion-feedback) var(--motion-easing); }
+.about-team__lead:hover { color: var(--color-accent); }
 .about-team__portrait {
   display: grid;
   place-items: center;

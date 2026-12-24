@@ -34,6 +34,7 @@ export interface PodcastSeries extends Preview {
 export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'error'
 
 export interface Episode extends Preview {
+  seriesId?: number
   series: string
   date: string
   source: string

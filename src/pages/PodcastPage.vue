@@ -54,7 +54,7 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
           </div>
           <p v-if="data.description">{{ data.description }}</p>
           <button v-if="latest?.source" type="button" class="editorial-button editorial-button--primary"
-                  @click="player.toggle(latest)">
+                  @click="player.toggle(latest, episodes)">
             <AppIcon :name="action.icon"/>{{ action.label }}
           </button>
         </div>
@@ -83,7 +83,7 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
         <EpisodeCard v-for="episode in ordered" :key="episode.id" :episode="episode" detail
                      :current="isCurrent(episode)" :status="isCurrent(episode) ? player.status : 'idle'"
                      :duration="player.durations.get(episode.source) ?? chart.durations.get(episode.source)"
-                     @toggle="player.toggle(episode)"/>
+                     @toggle="player.toggle(episode, episodes)"/>
       </TransitionGroup>
     </section>
   </div>

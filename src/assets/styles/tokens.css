@@ -48,6 +48,8 @@
   --pagination-spacing: var(--space-6);
   --podcast-columns: 2;
   --page-columns: 4;
+  --catalog-page-size: 3;
+  --catalog-columns: 1;
   --archive-columns: 2;
   --article-columns: 1;
   --cover-landscape: 16 / 10;
@@ -89,6 +91,7 @@
     --home-gutter: var(--space-10);
     --column-gap: var(--space-5);
     --page-columns: 8;
+    --catalog-columns: 3;
     --archive-columns: 4;
     --article-columns: 3;
     --section-gap: var(--space-16);
@@ -111,6 +114,7 @@
     --home-section-gap: var(--space-28);
     --featured-block-gap: var(--space-20);
     --home-heading-gap: var(--space-10);
+    --catalog-page-size: 9;
     --podcast-columns: 4;
     --series-cover-max: 384px;
     --type-display: 700 56px / 58px var(--font-heading);

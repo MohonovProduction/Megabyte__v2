@@ -12,14 +12,14 @@ import ContentPagination from '@/components/molecules/ContentPagination.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 
 const store = usePublicationsStore()
-const { activeTopic, items, page, size, total, pageCount, loading, error, requestedSize } = storeToRefs(store)
+const { activeTopic, items, page, total, pageCount, loading, error, requestedSize } = storeToRefs(store)
 const topics = { all: 'Всё', ...topicLabels }
 const section = ref<HTMLElement>()
-const { sizes, changeSize } = useGridPagination(section, () => '--article-columns', store.selectSize, storeToRefs(store).rows)
+useGridPagination(section, store.selectSize)
 </script>
 
 <template>
-  <section ref="section" class="editorial-section" aria-labelledby="feed-title">
+  <section ref="section" class="editorial-section paged-section" aria-labelledby="feed-title">
     <div class="section-bar">
       <AnchorHeading id="feed-title" class="editorial-section__heading">Статьи</AnchorHeading>
       <div class="editorial-filters" role="group" aria-label="Фильтр по темам">
@@ -38,6 +38,6 @@ const { sizes, changeSize } = useGridPagination(section, () => '--article-column
       <ArticleCard v-for="item in items" :key="item.id" :item="item" />
     </EditorialList>
     <ContentStatus :loading="loading" :error="error" :empty="!items.length" list-id="feed-list" @load="store.retry" />
-    <ContentPagination v-if="total || loading" :pending="!total" :page="page" :pages="pageCount" :size="total ? size : requestedSize" label="Лента" list-id="feed-list" @page-change="store.selectPage" :sizes="sizes" @size-change="changeSize" />
+    <ContentPagination v-if="total || loading" :pending="!total" :page="page" :pages="pageCount" label="Лента" list-id="feed-list" @page-change="store.selectPage" />
   </section>
 </template>

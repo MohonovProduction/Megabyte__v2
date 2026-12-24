@@ -34,6 +34,8 @@ function close() {
     <aside v-if="player.track" ref="panel" class="mini-player" :class="{ 'mini-player--inline': inline }" aria-label="Плеер">
       <PodcastPlayButton class="mini-player__toggle" :status="player.status" :episode-title="player.track.title"
                          @toggle="player.track && player.toggle(player.track)"/>
+      <IconButton class="mini-player__next" icon="skip_next" label="Следующий выпуск"
+                  :disabled="!player.nextEpisode" @click="player.next()"/>
       <div class="mini-player__copy">
         <strong class="mini-player__title" :title="player.track.title">{{ player.track.title }}</strong>
         <span class="mini-player__meta" :title="player.track.series">{{ player.track.series }}</span>

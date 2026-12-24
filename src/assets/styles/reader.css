@@ -261,7 +261,9 @@
   margin: 0 auto;
   font: var(--type-reader);
 }
-.reader-tags span { max-width: 100%; overflow-wrap: anywhere; }
+.reader-tags a { color: var(--color-accent); text-decoration: underline; }
+.reader-tags a:hover { background: var(--color-accent); color: var(--color-surface); }
+.reader-tags > * { max-width: 100%; overflow-wrap: anywhere; }
 .reader-editorial-heading { display: grid; gap: var(--space-4); }
 .reader-editorial-heading .reader-deck {
   margin: 0;

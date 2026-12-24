@@ -24,8 +24,6 @@ import { chipStates, listStates, sampleArticle, sections } from './fixtures'
 const chipSelected = ref(false)
 const iconSelected = ref(false)
 const page = ref(1)
-const pageSize = ref(4)
-const sizes = [4, 8, 12] as const
 const retryMessage = ref('')
 const releaseState = ref<ReleaseHeroStage>('ready')
 const releaseStates = [
@@ -97,10 +95,10 @@ const samplePaper = { title: 'Как студенческая редакция �
             <p v-if="retryMessage" role="status" class="editorial-meta">{{ retryMessage }}</p>
             <div class="showcase__sample">
               <h3>ContentPagination · страницы и объём</h3>
-              <p id="showcase-page-info" aria-live="polite">Страница {{ page }} из 7, по {{ pageSize }} материалов.</p>
-              <ContentPagination :page="page" :pages="7" :size="pageSize" :sizes="sizes"
+              <p id="showcase-page-info" aria-live="polite">Страница {{ page }} из 7.</p>
+              <ContentPagination :page="page" :pages="7"
                                  list-id="showcase-page-info" label="Демонстрационная выдача"
-                                 @page-change="page = $event" @size-change="pageSize = $event; page = 1"/>
+                                 @page-change="page = $event"/>
             </div>
             <PodcastExamples level="molecules"/>
             <div class="showcase__sample">

@@ -12,7 +12,7 @@ const groups = [
     '--type-body', '--type-meta', '--type-badge', '--type-reader', '--type-reader-heading',
   ] },
   { title: 'Сетка и отступы', preview: 'none', names: [
-    '--page-columns', '--archive-columns', '--article-columns', '--podcast-columns',
+    '--page-columns', '--catalog-columns', '--catalog-page-size', '--archive-columns', '--article-columns', '--podcast-columns',
     '--container-max', '--page-gutter', '--home-container-max', '--home-gutter', '--column-gap', '--section-gap', '--heading-gap',
     '--home-section-gap', '--featured-block-gap', '--home-heading-gap', '--section-content-gap', '--pagination-spacing', '--pagination-gap-width',
   ] },

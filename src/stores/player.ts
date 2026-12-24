@@ -1,4 +1,6 @@
-import { ref, shallowReactive } from 'vue'
+import { episodeQueue } from '@/utils/episodeQueue'
+import { usePodcastChartStore } from './podcastChart'
+import { computed, shallowRef, ref, shallowReactive } from 'vue'
 import { defineStore } from 'pinia'
 import type { Episode, PlaybackStatus } from '@/types/content'
 
@@ -6,6 +8,16 @@ export const usePlayerStore = defineStore('player', () => {
   const currentId = ref<number | null>(null)
   const status = ref<PlaybackStatus>('idle')
   const track = ref<Episode>()
+  const queue = shallowRef<Episode[]>([])
+  const nextEpisode = computed(() => {
+    const index = queue.value.findIndex(item => item.id === track.value?.id && item.source === track.value.source)
+    return index < 0 ? undefined : queue.value[index + 1]
+  })
+
+  function next() {
+    if (nextEpisode.value) return toggle(nextEpisode.value, queue.value)
+  }
+
   const position = ref(0)
   const duration = ref<number>()
   const canSeek = ref(false)
@@ -45,6 +57,7 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   function stop() {
+    queue.value = []
     track.value = undefined
     request++
     clearSource(media)
@@ -52,8 +65,11 @@ export const usePlayerStore = defineStore('player', () => {
     status.value = 'idle'
   }
 
-  async function toggle(episode: Episode) {
+  async function toggle(episode: Episode, series?: readonly Episode[]) {
     if (!episode.source) return
+    if (series || track.value?.source !== episode.source || track.value?.id !== episode.id) {
+      queue.value = episodeQueue(episode, series ?? usePodcastChartStore().chart?.items ?? [])
+    }
     if (track.value?.source !== episode.source) currentId.value = null
     track.value = episode
     if (episode.id === currentId.value && (status.value === 'playing' || status.value === 'loading')) {
@@ -102,7 +118,9 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   function ended() {
-    if (status.value === 'playing') status.value = 'idle'
+    if (status.value !== 'playing' || !media.ended || media.currentSrc !== track.value?.source) return
+    status.value = 'idle'
+    void next()
   }
 
   function playbackError() {
@@ -110,5 +128,5 @@ export const usePlayerStore = defineStore('player', () => {
     if (status.value === 'playing') status.value = 'error'
   }
 
-  return { track, currentId, status, position, duration, canSeek, durations, seek, toggle, stop, ended, playbackError }
+  return { nextEpisode, next, track, currentId, status, position, duration, canSeek, durations, seek, toggle, stop, ended, playbackError }
 })
