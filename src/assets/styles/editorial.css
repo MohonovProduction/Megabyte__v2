@@ -253,7 +253,6 @@
 .episode-card .podcast-cover { border-radius: var(--radius-small); }
 .episode-card h3 { font: var(--type-compact); }
 .episode-card p { margin: var(--space-1) 0 0; }
-.editorial-home :focus-visible { outline: none; }
 
 @media (min-width: 768px) {
   .editorial-section--hero { gap: var(--space-10); }

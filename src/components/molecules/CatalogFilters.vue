@@ -9,7 +9,7 @@ import DatePicker from './DatePicker.vue'
 import BaseChip from '../atoms/BaseChip.vue'
 import AppIcon from '../atoms/AppIcon.vue'
 
-const props = defineProps<{ authors: FilterOption[]; tags: FilterOption[] }>()
+const props = defineProps<{ authors: FilterOption[]; tags?: FilterOption[] }>()
 const filters = defineModel<CatalogFilters>({required: true})
 const media = window.matchMedia('(max-width: 767px)')
 const mobile = ref(media.matches)
@@ -40,10 +40,10 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
     <component :is="mobile ? BottomSheet : 'div'" v-if="!mobile || sheet" :label="sheet" @close="sheet = ''">
       <div v-if="!mobile || sheet === 'Фильтрация'" class="fields">
         <SearchInput v-model="filters.query" label="Поиск по статьям"/>
-        <div class="selectors">
+        <div class="selectors" :class="{ 'selectors--no-tags': !tags?.length }">
           <MultiSelect v-model="filters.authors" :options="authors" label="Авторы" icon="person" people/>
           <DatePicker v-model="filters.day"/>
-          <MultiSelect v-model="filters.tags" :options="tags" label="Теги" icon="tag"/>
+          <MultiSelect v-if="tags?.length" v-model="filters.tags" :options="tags" label="Теги" icon="tag"/>
         </div>
         <div v-if="people.length" class="switches chosen people">
           <button v-for="person in people" :key="person.id" type="button" :aria-label="'Убрать автора ' + person.name"
@@ -52,7 +52,7 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
             <AppIcon name="close" :size="16"/>
           </button>
         </div>
-        <div v-if="filters.tags.length" class="switches chosen">
+        <div v-if="tags?.length && filters.tags.length" class="switches chosen">
           <BaseChip v-for="tag in filters.tags" :key="tag" removable :label="tag" :aria-label="'Убрать тег ' + tag"
                     @select="filters.tags = filters.tags.filter(id => id !== tag)"/>
         </div>
@@ -74,6 +74,8 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
   grid-template-columns:repeat(3, minmax(0, 1fr));
   gap: var(--column-gap)
 }
+
+.selectors--no-tags { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .order {
   width: fit-content;
@@ -122,7 +124,7 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
 }
 
 @media (max-width: 767px) {
-  .selectors {
+  .selectors, .selectors--no-tags {
     grid-template-columns:1fr;
     gap: var(--space-2)
   }

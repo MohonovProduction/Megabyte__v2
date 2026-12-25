@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {nextTick, onMounted, onUnmounted, ref, watch} from 'vue'
 import {useRoute} from 'vue-router'
-import {fetchArticle, fetchTeam} from '@/api/articles'
+import {fetchTeam} from '@/api/articles'
 import {catalogSource} from '@/api/catalog'
 import {useGridColumns} from '@/composables/useGridColumns'
 import {emptyFilters, type FilterOption} from '@/utils/catalog'
@@ -16,7 +16,6 @@ watch(() => route.query.q, q => {
   filters.value.query = typeof q === 'string' ? q : ''
 }, {immediate: true})
 const authors = ref<FilterOption[]>([])
-const tags = ref<FilterOption[]>([])
 const items = ref<ArticlePreview[]>([])
 const root = ref<HTMLElement>()
 const sentinel = ref<HTMLElement>()
@@ -29,19 +28,8 @@ let request: AbortController
 let observer: IntersectionObserver
 let source: ReturnType<typeof catalogSource>
 let timer: number | undefined
-let sampled = false
 
-// Until a tag directory exists, offer tags from a small sample of real articles.
-async function sampleTags(cards: ArticlePreview[]) {
-  const names = new Set<string>()
-  for (const card of cards.slice(0, 3)) {
-    if (lifetime.signal.aborted) return
-    const article = await fetchArticle(String(card.id), lifetime.signal).catch(() => null)
-    for (const tag of article?.tags ?? []) names.add(tag.toLocaleUpperCase('ru'))
-    tags.value = [...names].map(name => ({id: name, name}))
-  }
-}
-
+// Tags are deliberately omitted until the archive exposes a real tag filter.
 async function more() {
   if (busy.value || offset.value === null) return
   const {signal} = request
@@ -57,10 +45,6 @@ async function more() {
       seen.add(item.id)
     }
     offset.value = page.nextOffset
-    if (!sampled && page.items.length) {
-      sampled = true
-      void sampleTags(page.items)
-    }
   } catch {
     if (!signal.aborted) error.value = true
   } finally {
@@ -112,7 +96,7 @@ onUnmounted(() => {
 <template>
   <div ref="root" class="editorial-home editorial-home--front articles">
     <h1 class="editorial-section__heading">Статьи</h1>
-    <CatalogFilters v-model="filters" :authors="authors" :tags="tags"/>
+    <CatalogFilters v-model="filters" :authors="authors"/>
     <div class="editorial-grid" :aria-busy="busy">
       <template v-if="busy && !items.length">
         <EditorialSkeleton v-for="n in size" :key="n" variant="article"/>
