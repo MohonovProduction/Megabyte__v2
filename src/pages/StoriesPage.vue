@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { stories } from '@/api/mocks/home'
+import {stories} from '@/api/mocks/home'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 </script>
 

@@ -1,28 +1,31 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
-import { updateMetadata } from '@/utils/pageMetadata'
-import { computed, ref, watch, toRef, defineAsyncComponent } from 'vue'
-import { useRouteResource } from '@/composables/useRouteResource'
-import { fetchIssue } from '@/api/content'
-import { formatEditorialDate } from '@/utils/editorialContent'
+import {useRoute} from 'vue-router'
+import {updateMetadata} from '@/utils/pageMetadata'
+import {computed, ref, watch, toRef, defineAsyncComponent} from 'vue'
+import {useRouteResource} from '@/composables/useRouteResource'
+import {fetchIssue} from '@/api/content'
+import {formatEditorialDate} from '@/utils/editorialContent'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import PdfDownloadButton from '@/components/molecules/PdfDownloadButton.vue'
+
 const PdfReader = defineAsyncComponent(() => import('@/components/molecules/PdfReader.vue'))
 const readerMounted = ref(false)
 const props = defineProps<{ id: string }>()
-const { data, status, load } = useRouteResource(toRef(props, 'id'), fetchIssue)
+const {data, status, load} = useRouteResource(toRef(props, 'id'), fetchIssue)
 const route = useRoute()
 const pagePath = route.path
 watch(data, value => {
   if (value && route.path === pagePath) updateMetadata(pagePath, value)
-}, { immediate: true })
+}, {immediate: true})
 const coverRatio = ref<number>()
 const previewRatio = computed(() => coverRatio.value
-  ?? (data.value?.type === 'newton' ? 'var(--paper-cover-frame)' : 'var(--paper-ratio)'))
+    ?? (data.value?.type === 'newton' ? 'var(--paper-cover-frame)' : 'var(--paper-ratio)'))
+
 function readCover(event: Event) {
   const img = event.currentTarget as HTMLImageElement
   if (img.naturalWidth && img.naturalHeight) coverRatio.value = img.naturalWidth / img.naturalHeight
 }
+
 watch(() => props.id, () => {
   readerMounted.value = false
   coverRatio.value = undefined

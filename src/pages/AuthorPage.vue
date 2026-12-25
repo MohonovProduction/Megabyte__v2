@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
-import { updateMetadata } from '@/utils/pageMetadata'
+import {useRoute} from 'vue-router'
+import {updateMetadata} from '@/utils/pageMetadata'
 import AvatarImage from '@/components/atoms/AvatarImage.vue'
 import {toRef, watch} from 'vue'
 import {fetchAuthor} from '@/api/articles'
@@ -13,8 +13,12 @@ const {data: author, status, load} = useRouteResource(toRef(props, 'id'), fetchA
 const route = useRoute()
 const pagePath = route.path
 watch(author, value => {
-  if (value && route.path === pagePath) updateMetadata(pagePath, { title: value.name, description: value.description, cover: value.avatar })
-}, { immediate: true })
+  if (value && route.path === pagePath) updateMetadata(pagePath, {
+    title: value.name,
+    description: value.description,
+    cover: value.avatar
+  })
+}, {immediate: true})
 </script>
 
 <template>
@@ -57,11 +61,18 @@ watch(author, value => {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--column-gap);
 }
+
 @media (min-width: 768px) {
   .author-page .author-heading {
     grid-template-columns: repeat(var(--catalog-columns), minmax(0, 1fr));
   }
-  .author-heading__avatar { justify-self: center; }
-  .author-heading > div { grid-column: span 2; }
+
+  .author-heading__avatar {
+    justify-self: center;
+  }
+
+  .author-heading > div {
+    grid-column: span 2;
+  }
 }
 </style>

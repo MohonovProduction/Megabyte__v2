@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import {computed} from 'vue'
+import {useRoute} from 'vue-router'
 import MotionSwap from '@/components/atoms/MotionSwap.vue'
 import PaperSection from '@/components/home/PaperSection.vue'
+
 const route = useRoute()
 const magazine = computed(() => ['newton', 'magazine'].includes(String(route.query.type)))
 </script>
@@ -29,5 +30,8 @@ const magazine = computed(() => ['newton', 'magazine'].includes(String(route.que
   text-align: center;
   text-wrap: balance;
 }
-.switches { justify-content: center; }
+
+.switches {
+  justify-content: center;
+}
 </style>

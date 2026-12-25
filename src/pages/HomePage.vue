@@ -31,7 +31,7 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
 <template>
   <div class="editorial-home editorial-home--front">
     <HeroSection v-if="route.query.hero === 'old'" :papers="papers" @retry-paper="retryPaper"/>
-    <HeroSectionTabs v-else />
+    <HeroSectionTabs v-else/>
     <FeedSection/>
     <section class="editorial-section" aria-labelledby="print-title">
       <AnchorHeading id="print-title" class="editorial-section__heading">На бумаге</AnchorHeading>

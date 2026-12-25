@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageStatus from '@/components/molecules/PageStatus.vue'
+
 defineProps<{ section: string }>()
 </script>
 

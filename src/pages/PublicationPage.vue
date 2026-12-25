@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { updateMetadata } from '@/utils/pageMetadata'
+import {updateMetadata} from '@/utils/pageMetadata'
 import {computed, ref, toRef, watch} from 'vue'
-import { topicLabels } from '@/stores/publications'
+import {topicLabels} from '@/stores/publications'
 import {coverTokens} from '@/utils/articleAccent'
 import {useRoute} from 'vue-router'
 import {fetchArticle, recordArticleView} from '@/api/articles'
@@ -20,13 +20,13 @@ const route = useRoute()
 const pagePath = route.path
 watch(article, value => {
   if (value && route.path === pagePath) updateMetadata(pagePath, value)
-}, { immediate: true })
+}, {immediate: true})
 const editorialLayout = computed(() => route.query.layout === 'editorial')
 const badges = computed(() => article.value?.tags.map(label => {
   const normalized = label.trim().toLowerCase().replaceAll('ё', 'е')
   const topic = Object.entries(topicLabels).find(([, title]) =>
-    title.toLowerCase().replaceAll('ё', 'е') === normalized)?.[0]
-  return { label, topic }
+      title.toLowerCase().replaceAll('ё', 'е') === normalized)?.[0]
+  return {label, topic}
 }))
 const coverFailed = ref(false)
 const retryCover = ref(false)
@@ -42,6 +42,7 @@ function onCoverError() {
   if (!retryCover.value) retryCover.value = true
   else coverFailed.value = true
 }
+
 const plural = new Intl.PluralRules('ru')
 const minuteForms = {one: 'минута', few: 'минуты', many: 'минут', other: 'минут', zero: 'минут', two: 'минуты'}
 const countViews = import.meta.env.PROD && import.meta.env.MODE === 'production' && window.location.origin === import.meta.env.VITE_ARTICLE_VIEWS_ORIGIN
@@ -77,7 +78,7 @@ watch(article, (value) => {
           <figure v-if="article.cover && !coverFailed" class="reader-editorial-cover">
             <div class="reader-editorial-cover__surface">
               <DecodedImage :key="String(retryCover)" :crossorigin="retryCover ? undefined : 'anonymous'"
-                          :src="article.cover" alt="" fetchpriority="high" @load="onCoverLoad" @error="onCoverError"/>
+                            :src="article.cover" alt="" fetchpriority="high" @load="onCoverLoad" @error="onCoverError"/>
             </div>
           </figure>
         </template>
@@ -120,13 +121,13 @@ watch(article, (value) => {
       </template>
       <div v-else class="reader-hero reader-hero--covered reader-hero--skeleton editorial-shimmer">
         <div class="reader-heading">
-          <span class="editorial-skeleton__line" />
-          <span class="editorial-skeleton__line editorial-skeleton__line--short" />
+          <span class="editorial-skeleton__line"/>
+          <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
         </div>
       </div>
       <div class="reader-prose">
         <span v-for="line in 4" :key="line" class="editorial-skeleton__line editorial-shimmer"
-          :class="{ 'editorial-skeleton__line--short': line === 4 }" />
+              :class="{ 'editorial-skeleton__line--short': line === 4 }"/>
       </div>
     </div>
     <div v-else-if="status === 'missing'" class="reader-heading">
