@@ -27,6 +27,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     rows: [
       example('AppIcon', 'atoms', 'Иконки в интерактивных примерах.'),
       example('BaseChip', 'chip-states', 'Обычное, выбранное и недоступное состояния.'),
+      embedded('AvatarImage', 'Адаптивные фотографии авторов и резервное изображение.', 'catalog-filters'),
       embedded('DecodedImage', 'Загрузка изображения внутри EditorialCover.', 'podcast-covers'),
       embedded('EditorialCover', 'Базовая рамка и обработка ошибок внутри PodcastCover и редакционных карточек.', 'podcast-covers'),
       example('PodcastCover', 'podcast-covers', 'Кадр 1:1 при загрузке, с изображением и без него.'),

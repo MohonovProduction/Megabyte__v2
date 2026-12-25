@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AvatarImage from '@/components/atoms/AvatarImage.vue'
 import {computed, onMounted, onUnmounted, ref} from 'vue'
 import type {CatalogFilters, FilterOption} from '@/utils/catalog'
 import SearchInput from './SearchInput.vue'
@@ -47,7 +48,7 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
         <div v-if="people.length" class="switches chosen people">
           <button v-for="person in people" :key="person.id" type="button" :aria-label="'Убрать автора ' + person.name"
                   @click="filters.authors = filters.authors.filter(id => id !== person.id)">
-            <img v-if="person.avatar" :src="person.avatar" alt=""/>{{ person.name }}
+            <AvatarImage v-if="person.avatar" :src="person.avatar" size="chip"/>{{ person.name }}
             <AppIcon name="close" :size="16"/>
           </button>
         </div>

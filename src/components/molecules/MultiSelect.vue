@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AvatarImage from '@/components/atoms/AvatarImage.vue'
 import { computed, ref } from 'vue'
 import type { FilterOption } from '@/utils/catalog'
 import FilterPopover from './FilterPopover.vue'
@@ -19,8 +20,7 @@ function toggle(id: string) {
     <SearchInput v-model="search" :label="people ? 'Поиск по авторам' : 'Поиск по тегам'"/>
     <div class="options" role="group" :aria-label="label">
       <button v-for="item in choices" :key="item.id" type="button" :aria-pressed="selected.includes(item.id)" @click="toggle(item.id)">
-        <img v-if="people && item.avatar" :src="item.avatar" loading="lazy" alt=""/>
-        <AppIcon v-else-if="people" name="person"/>
+        <AvatarImage v-if="people" :src="item.avatar" size="option"/>
         <span>{{ item.name }}</span><AppIcon v-if="selected.includes(item.id)" name="check"/>
       </button>
       <p v-if="!choices.length" class="editorial-meta">Ничего не найдено</p>

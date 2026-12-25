@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import {reactive, ref, onScopeDispose} from 'vue'
+import AvatarImage from '@/components/atoms/AvatarImage.vue'
+import {ref, onScopeDispose} from 'vue'
 import {fetchTeam} from '@/api/articles'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
-import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import {about, mediaRegistration} from '@/content/about'
-
-const failedPortraits = reactive(new Set<string>())
 
 const groups = ref<Awaited<ReturnType<typeof fetchTeam>>>([])
 const loading = ref(false)
@@ -84,9 +82,7 @@ const sections = [
               <li v-for="person in group.people" :key="person.id">
                 <RouterLink class="about-team__lead" :to="{ name: 'author', params: { id: person.id } }">
                   <span class="about-team__portrait" aria-hidden="true">
-                    <DecodedImage v-if="person.avatar && !failedPortraits.has(person.name)" :src="person.avatar"
-                                  alt="" loading="lazy" @error="failedPortraits.add(person.name)"/>
-                    <AppIcon v-else name="person"/>
+                    <AvatarImage :src="person.avatar" size="portrait"/>
                   </span>
                   <span class="about-team__name">{{ person.name }}</span>
                 </RouterLink>
@@ -255,6 +251,8 @@ const sections = [
 
 .about-team__portrait {
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  align-self: center;
   place-items: center;
   aspect-ratio: var(--cover-square);
   border-radius: var(--radius-pill);

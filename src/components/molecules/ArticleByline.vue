@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AvatarImage from '@/components/atoms/AvatarImage.vue'
 import { fetchAuthor } from '@/api/articles'
 import type { Author } from '@/types/article'
 import { computed, onScopeDispose, reactive } from 'vue'
@@ -21,7 +22,7 @@ onScopeDispose(() => controller.abort())
   <footer v-if="authors.length || date" class="reader-byline">
     <ul v-if="authors.length">
       <li v-for="(person, index) in authors" :key="index">
-        <img v-if="profiles[person.id]?.avatar" :src="profiles[person.id]?.avatar" alt="" @error="profiles[person.id]!.avatar = undefined"/>
+        <AvatarImage v-if="profiles[person.id]?.avatar" :src="profiles[person.id]?.avatar" size="portrait"/>
         <div>
         <RouterLink v-if="Number.isSafeInteger(person.id) && person.id > 0" :to="{ name: 'author', params: { id: person.id } }">{{ profiles[person.id]?.name || person.name }}</RouterLink>
         <span v-else>{{ person.name }}</span>

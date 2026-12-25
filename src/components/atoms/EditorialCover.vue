@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { articleCover } from '@/utils/articleCover'
+import { articleCover } from '@/utils/responsiveImage'
 import { computed, ref, watch } from 'vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import { coverTokens } from '@/utils/articleAccent'
