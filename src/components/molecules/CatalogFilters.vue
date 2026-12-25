@@ -16,6 +16,11 @@ const filters = defineModel<CatalogFilters>({required: true})
 const media = window.matchMedia(contentCompactQuery)
 const mobile = ref(media.matches)
 const sheet = ref('')
+const opener = ref<HTMLElement>()
+function showSheet(label: string, event: MouseEvent) {
+  opener.value = event.currentTarget as HTMLElement
+  sheet.value = label
+}
 
 function resize() {
   mobile.value = media.matches
@@ -30,16 +35,16 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
 <template>
   <div class="catalog-controls">
     <div v-if="mobile" class="switches tools">
-      <button type="button" aria-haspopup="dialog" @click="sheet = 'Фильтрация'">
+      <button type="button" aria-haspopup="dialog" @click="showSheet('Фильтрация', $event)">
         <AppIcon name="tune"/>
         Фильтрация
       </button>
-      <button type="button" aria-haspopup="dialog" @click="sheet = 'Сортировка'">
+      <button type="button" aria-haspopup="dialog" @click="showSheet('Сортировка', $event)">
         <AppIcon name="sort"/>
         Сортировка
       </button>
     </div>
-    <component :is="mobile ? BottomSheet : 'div'" v-if="!mobile || sheet" :label="sheet" @close="sheet = ''">
+    <component :is="mobile ? BottomSheet : 'div'" v-if="!mobile || sheet" :label="sheet" :opener="mobile ? opener : undefined" @close="sheet = ''">
       <div v-if="!mobile || sheet === 'Фильтрация'" class="fields">
         <SearchInput v-model="filters.query" label="Поиск по статьям"/>
         <div class="selectors" :class="{ 'selectors--no-tags': !tags?.length }">

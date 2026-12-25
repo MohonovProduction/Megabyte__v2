@@ -11,9 +11,10 @@ const props = withDefaults(defineProps<{
   href?: string
   disabled?: boolean
   busy?: boolean
+  softDisabled?: boolean
 }>(), { variant: 'secondary', size: 'md', type: 'button', disabled: false, busy: false })
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
-const blocked = computed(() => props.disabled || props.busy)
+const blocked = computed(() => props.disabled || props.busy || props.softDisabled)
 const classes = computed(() => ['ds-button', `ds-button--${props.variant}`, `ds-button--${props.size}`])
 
 function activate(event: MouseEvent, navigate?: (event: MouseEvent) => unknown) {

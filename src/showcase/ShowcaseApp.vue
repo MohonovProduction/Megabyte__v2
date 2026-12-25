@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { ref } from 'vue'
+import DialogSheet from '@/components/molecules/DialogSheet.vue'
+import PageStatus from '@/components/molecules/PageStatus.vue'
 import AvatarImage from '@/components/atoms/AvatarImage.vue'
 import ArticleCard from '@/components/molecules/ArticleCard.vue'
 import BaseButton from '@/components/atoms/BaseButton.vue'
@@ -32,6 +34,7 @@ const sampleCard = { id: 1, title: 'Демонстрационная стать�
 const chipSelected = ref(false)
 const demoSegment = ref('first')
 const demoClicks = ref(0)
+const demoSheet = ref<InstanceType<typeof DialogSheet>>()
 const iconSelected = ref(false)
 const page = ref(1)
 const retryMessage = ref('')
@@ -115,6 +118,11 @@ const samplePaper = { title: 'Как студенческая редакция �
               <ArticleCard :item="sampleCard"/>
               <ArticleCard :item="sampleCard" variant="compact"/>
               <ArticleCard :item="sampleCard" variant="text" :show-topic="false"/>
+            </div>
+            <div id="dialog-sheet-demo" class="showcase__sample">
+              <h3>DialogSheet · фокус и закрытие</h3>
+              <BaseButton @click="demoSheet?.open($event.currentTarget as HTMLElement)">Открыть пример диалога</BaseButton>
+              <PageStatus embedded title="Материал не найден" description="Пример пустой страницы"/>
             </div>
             <div id="catalog-filters" class="showcase__sample">
               <h3>Фильтры каталога статей</h3>
@@ -207,6 +215,7 @@ const samplePaper = { title: 'Как студенческая редакция �
         <ComponentRegistry/>
       </main>
     </div>
+    <DialogSheet ref="demoSheet" label="Пример панели"><p>Демонстрационная панель</p></DialogSheet>
   </div>
 </template>
 

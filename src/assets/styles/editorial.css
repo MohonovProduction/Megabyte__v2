@@ -136,6 +136,7 @@
 }
 
 .editorial-grid--articles { grid-template-columns: repeat(var(--article-columns), minmax(0, 1fr)); }
+.editorial-grid--catalog { grid-template-columns: repeat(var(--catalog-columns), minmax(0, 1fr)); }
 .editorial-grid:empty { display: none; }
 
 .editorial-card {

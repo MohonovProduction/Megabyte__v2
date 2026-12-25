@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import {computed, onMounted, onScopeDispose, ref} from 'vue'
 import {storeToRefs} from 'pinia'
@@ -69,17 +70,11 @@ onScopeDispose(() => {
         <SeriesCard v-for="item in items" :key="item.id" :item="item"/>
       </EditorialList>
       <div ref="tail" class="podcast-series-tail">
-        <p class="editorial-meta" role="status">
-          {{
-            loading ? 'Загрузка…' : error ? 'Не удалось загрузить серии.' : nextOffset !== null ? '' : items.length ? '' : 'Серий пока нет.'
-          }}
-        </p>
-        <button v-if="nextOffset !== null || controlFocused" type="button" class="editorial-button"
-                :aria-disabled="loading || nextOffset === null" :aria-controls="initialized ? 'catalog-list' : undefined"
-                @focus="controlFocused = true" @blur="controlFocused = false"
-                @click="!loading && catalog.loadMore()">
-          {{ error ? 'Повторить' : nextOffset === 0 ? 'Показать серии' : 'Загрузить ещё' }}
-        </button>
+        <ContentStatus :loading="loading" :error="error" :empty="!items.length && nextOffset === null"
+                       :more="nextOffset !== null" :keep-action="controlFocused" visible-loading align="center"
+                       error-text="Не удалось загрузить серии." empty-text="Серий пока нет."
+                       :more-label="nextOffset === 0 ? 'Показать серии' : 'Загрузить ещё'"
+                       :list-id="initialized ? 'catalog-list' : undefined" @action-focus="controlFocused = $event" @load="catalog.loadMore()"/>
       </div>
     </section>
   </div>
@@ -91,23 +86,5 @@ onScopeDispose(() => {
   text-align: center;
 }
 
-.podcast-series-tail:has(p:empty) {
-  gap: 0;
-}
-
-.podcast-series-tail p:empty {
-  display: none;
-}
-
-.podcast-series-tail {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: var(--space-2);
-}
-
-.podcast-series-tail p {
-  margin: 0;
-  min-block-size: var(--skeleton-line);
-}
+.podcast-series-tail { min-block-size: var(--space-1); }
 </style>

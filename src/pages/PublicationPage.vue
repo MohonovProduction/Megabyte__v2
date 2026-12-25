@@ -11,6 +11,7 @@ import ArticleContents from '@/components/article/ArticleContents.vue'
 import ArticleBody from '@/components/article/ArticleBody.vue'
 import ArticleRecommendations from '@/components/article/ArticleRecommendations.vue'
 import ArticleByline from '@/components/molecules/ArticleByline.vue'
+import PageStatus from '@/components/molecules/PageStatus.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import {useRouteResource} from '@/composables/useRouteResource'
 
@@ -130,10 +131,7 @@ watch(article, (value) => {
               :class="{ 'editorial-skeleton__line--short': line === 4 }"/>
       </div>
     </div>
-    <div v-else-if="status === 'missing'" class="reader-heading">
-      <h1>Статья не найдена</h1>
-      <RouterLink class="reader-link" :to="{ name: 'home' }">На главную</RouterLink>
-    </div>
+    <PageStatus v-else-if="status === 'missing'" title="Статья не найдена" variant="reader" embedded/>
     <ContentStatus v-else :loading="false" :error="status === 'error'" :empty="false" @load="load"/>
   </div>
 </template>

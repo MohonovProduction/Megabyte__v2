@@ -5,6 +5,7 @@ import {computed, ref, watch, toRef, defineAsyncComponent} from 'vue'
 import {useRouteResource} from '@/composables/useRouteResource'
 import {fetchIssue} from '@/api/content'
 import {formatEditorialDate} from '@/utils/editorialContent'
+import PageStatus from '@/components/molecules/PageStatus.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import PdfDownloadButton from '@/components/molecules/PdfDownloadButton.vue'
 
@@ -57,7 +58,7 @@ watch(() => props.id, () => {
         <div class="pdf-sheet pdf-sheet--preview editorial-shimmer"/>
       </div>
     </template>
-    <h1 v-else-if="status === 'missing'">Выпуск не найден</h1>
+    <PageStatus v-else-if="status === 'missing'" title="Выпуск не найден" variant="reader" embedded back-to="/newspapers" back-label="К архиву"/>
     <ContentStatus v-else :loading="false" error :empty="false" @load="load"/>
   </div>
 </template>

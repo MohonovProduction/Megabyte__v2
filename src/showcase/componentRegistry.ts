@@ -45,6 +45,8 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     id: 'molecules',
     title: 'Молекулы',
     rows: [
+      example('DialogSheet', 'dialog-sheet-demo', 'Общий shell диалогов с сохранением фокуса.'),
+      example('PageStatus', 'dialog-sheet-demo', 'Недоступная или отсутствующая страница.'),
       example('SegmentedControl', 'base-button-demo', 'Взаимоисключающий выбор.'),
       example('CatalogFilters', 'catalog-filters', 'Поиск, выбор условий и сортировка статей.'),
       embedded('MultiSelect', 'Выбор авторов и тегов с поиском.', 'catalog-filters'),

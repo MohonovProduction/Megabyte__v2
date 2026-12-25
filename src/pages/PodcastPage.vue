@@ -13,6 +13,7 @@ import AppIcon from '@/components/atoms/AppIcon.vue'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import EpisodeCard from '@/components/molecules/EpisodeCard.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
+import PageStatus from '@/components/molecules/PageStatus.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 
@@ -74,7 +75,7 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
           <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
         </div>
       </header>
-      <h1 v-else-if="status === 'missing'">Серия не найдена</h1>
+      <PageStatus v-else-if="status === 'missing'" title="Серия не найдена" embedded back-to="/podcasts" back-label="Все подкасты"/>
       <ContentStatus v-else :loading="false" error :empty="false" @load="load"/>
     </div>
 

@@ -87,3 +87,25 @@ test('default home uses the shared featured and text ArticleCard variants', asyn
   await expect(page.locator('.split-hero .editorial-card--text')).toHaveCount(3)
   await expect(page.locator('.split-hero .editorial-card--text img')).toHaveCount(0)
 })
+
+test('native dialog restores focus after Escape and close action', async ({ page }) => {
+  await page.goto('/showcase.html')
+  const opener = page.getByRole('button', { name: 'Открыть пример диалога' })
+  await opener.click()
+  const sheet = page.getByRole('dialog', { name: 'Пример панели' })
+  await expect(sheet).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sheet).not.toBeVisible()
+  await expect(opener).toBeFocused()
+  await opener.click()
+  await sheet.getByRole('button', { name: 'Закрыть' }).click()
+  await expect(sheet).not.toBeVisible()
+  await expect(opener).toBeFocused()
+})
+
+test('article catalog uses shared status and list on empty response', async ({ page }) => {
+  await page.route('https://mbradio.ru/api/**', route => route.fulfill({ json: route.request().url().includes('/authors') ? [] : { count: 0, results: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }))
+  await page.goto('/articles')
+  await expect(page.locator('#article-catalog-list')).toBeAttached()
+  await expect(page.locator('.catalog-tail .editorial-status')).toContainText('Ничего не найдено')
+})

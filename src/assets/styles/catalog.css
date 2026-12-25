@@ -406,10 +406,6 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     background: var(--overlay-backdrop-toc);
 }
 
-html:has(.toc-sheet[open]) {
-    overflow: hidden;
-}
-
 .toc-sheet {
     --toc-sheet-gutter: var(--space-5);
     scroll-padding-block-start: calc(var(--size-tap) + var(--space-5));

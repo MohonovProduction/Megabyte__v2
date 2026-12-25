@@ -4,3 +4,10 @@
 - IconButton is a BaseButton with fixed 44px geometry and required accessible label. AppIcon uses `sm` (16), `nav` (18), `md` (20), `search` (22), `lg` (26), `xl` (32); numeric sizes are a compatibility escape hatch.
 - BaseChip owns its own focus and selected styles; use filter or segment explicitly. Removal is an action, not an aria-pressed toggle. Segment groups use SegmentedControl with a typed model and mutually exclusive options; routed choices stay actual links and `aria-current`.
 - Showcase tests exercise standalone controls, selected/removable state, busy blocking, keyboard focus and desktop/mobile. Existing editorial-button selectors temporarily support nonmigrated legacy callers; do not extend those patterns in new code.
+
+## Диалоги, списки и состояния
+
+- `DialogSheet` owns native dialog lifetime, backdrop, Escape, focus return and scroll lock. `BottomSheet` is the filters adapter; contents navigation intentionally focuses its destination instead of its trigger.
+- `ContentStatus` owns retry/loading/empty/end/more UI. Callers own resource state, pagination and observation; use `keepAction` to preserve focus during automatic loading.
+- `PageStatus` owns terminal page states and the recovery navigation.
+- `EditorialList` owns the grid and accessible list; page-level layout classes define placement only.

@@ -5,6 +5,7 @@ import AvatarImage from '@/components/atoms/AvatarImage.vue'
 import {toRef, watch} from 'vue'
 import {fetchAuthor} from '@/api/articles'
 import AuthorPublications from '@/components/author/AuthorPublications.vue'
+import PageStatus from '@/components/molecules/PageStatus.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import {useRouteResource} from '@/composables/useRouteResource'
 
@@ -39,10 +40,7 @@ watch(author, value => {
       </header>
       <AuthorPublications :key="id" :id="id"/>
     </template>
-    <div v-else-if="status === 'missing'" class="reader-heading">
-      <h1>Профиль не найден</h1>
-      <RouterLink class="reader-link" :to="{ name: 'home' }">На главную</RouterLink>
-    </div>
+    <PageStatus v-else-if="status === 'missing'" title="Профиль не найден" variant="reader" embedded/>
     <header v-else-if="status === 'loading'" class="reader-heading author-heading" aria-hidden="true">
       <span class="author-heading__avatar editorial-shimmer"/>
       <div class="editorial-skeleton__copy">
