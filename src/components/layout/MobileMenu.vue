@@ -16,6 +16,6 @@ defineEmits<{ toggle: []; close: [] }>()
     </nav>
   </Transition>
   <button class="mobile-menu-button" type="button" :aria-expanded="open" :aria-label="open ? 'Закрыть меню' : 'Открыть меню'" @click="$emit('toggle')">
-    <AppIcon :name="open ? 'close' : 'menu'" :size="26" />
+    <AppIcon :name="open ? 'close' : 'menu'" size="lg" />
   </button>
 </template>

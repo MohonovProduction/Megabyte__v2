@@ -7,6 +7,7 @@ import SearchInput from './SearchInput.vue'
 import MultiSelect from './MultiSelect.vue'
 import BottomSheet from './BottomSheet.vue'
 import DatePicker from './DatePicker.vue'
+import SegmentedControl from './SegmentedControl.vue'
 import BaseChip from '../atoms/BaseChip.vue'
 import AppIcon from '../atoms/AppIcon.vue'
 
@@ -50,7 +51,7 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
           <button v-for="person in people" :key="person.id" type="button" :aria-label="'Убрать автора ' + person.name"
                   @click="filters.authors = filters.authors.filter(id => id !== person.id)">
             <AvatarImage v-if="person.avatar" :src="person.avatar" size="chip"/>{{ person.name }}
-            <AppIcon name="close" :size="16"/>
+            <AppIcon name="close" size="sm"/>
           </button>
         </div>
         <div v-if="tags?.length && filters.tags.length" class="switches chosen">
@@ -58,10 +59,8 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
                     @select="filters.tags = filters.tags.filter(id => id !== tag)"/>
         </div>
       </div>
-      <div v-if="!mobile || sheet === 'Сортировка'" class="switches order" role="group" aria-label="Сортировка статей">
-        <button type="button" :aria-pressed="!filters.oldest" @click="filters.oldest = false">Сначала новые</button>
-        <button type="button" :aria-pressed="filters.oldest" @click="filters.oldest = true">Сначала старые</button>
-      </div>
+      <SegmentedControl v-if="!mobile || sheet === 'Сортировка'" v-model="filters.oldest" class="order"
+                        label="Сортировка статей" :options="[{value:false,label:'Сначала новые'},{value:true,label:'Сначала старые'}]"/>
     </component>
   </div>
 </template>
@@ -89,12 +88,12 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
   background: var(--color-cover-placeholder);
 }
 
-.order button {
+.order :deep(button) {
   justify-content: center;
   flex: 1 1 auto
 }
 
-.order button:focus-visible {
+.order :deep(button:focus-visible) {
   outline: var(--focus-width) solid var(--color-accent)
 }
 
@@ -134,7 +133,7 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
     margin: 0 auto
   }
 
-  .order button {
+  .order :deep(button) {
     padding-inline: var(--space-3)
   }
 }

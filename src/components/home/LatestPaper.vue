@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import type { Paper } from '@/types/content'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
@@ -11,5 +12,5 @@ defineEmits<{ retry: [] }>()
   <ArchiveCard v-if="issue" :title="label ?? issue.title" :cover="issue.cover" paper
                :to="{ name: 'newspaper', params: { id: issue.id } }"/>
   <EditorialSkeleton v-else-if="loading" variant="paper"/>
-  <button v-else-if="error" class="editorial-button" @click="$emit('retry')">Повторить загрузку</button>
+  <BaseButton v-else-if="error" @click="$emit('retry')">Повторить загрузку</BaseButton>
 </template>

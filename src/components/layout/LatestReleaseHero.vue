@@ -89,7 +89,7 @@ function tilt(event: PointerEvent) {
           <PodcastCover v-if="format === 'podcast'" :src="card.src" :loading="status === 'loading'"/>
           <DecodedImage v-else-if="card.src && !failed.has(card.key)" :src="card.src" alt="" loading="lazy"
                         @error="failed.add(card.key)"/>
-          <AppIcon v-else-if="status !== 'loading'" name="newspaper" :size="32"/>
+          <AppIcon v-else-if="status !== 'loading'" name="newspaper" size="xl"/>
           <RouterLink v-if="coverTo && current && card.offset === 0" class="cover-link"
                       :to="coverTo(index)" :aria-label="`Читать выпуск — ${current.title}`" draggable="false"/>
         </div>

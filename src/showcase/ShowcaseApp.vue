@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { ref } from 'vue'
+import BaseButton from '@/components/atoms/BaseButton.vue'
+import SegmentedControl from '@/components/molecules/SegmentedControl.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import BaseChip from '@/components/atoms/BaseChip.vue'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
@@ -25,6 +27,8 @@ import CatalogFilters from '@/components/molecules/CatalogFilters.vue'
 import { emptyFilters } from '@/utils/catalog'
 const catalog = ref(emptyFilters())
 const chipSelected = ref(false)
+const demoSegment = ref('first')
+const demoClicks = ref(0)
 const iconSelected = ref(false)
 const page = ref(1)
 const retryMessage = ref('')
@@ -60,11 +64,23 @@ const samplePaper = { title: 'Как студенческая редакция �
           </div>
 
           <template v-if="section.id === 'atoms'">
+            <div id="base-button-demo" class="showcase__sample">
+              <h3>BaseButton · состояния</h3>
+              <div class="showcase__row">
+                <BaseButton variant="primary" @click="demoClicks++">Основная кнопка</BaseButton>
+                <BaseButton variant="secondary">Вторичная кнопка</BaseButton>
+                <BaseButton variant="ghost">Прозрачная кнопка</BaseButton>
+                <BaseButton disabled>Недоступная кнопка</BaseButton>
+                <BaseButton busy @click="demoClicks++">Занятая кнопка</BaseButton>
+                <BaseButton href="#base-button-demo">Ссылка-кнопка</BaseButton>
+              </div>
+              <p role="status">Нажатий: {{ demoClicks }}</p>
+              <BaseChip removable label="Тема"/>
+              <SegmentedControl v-model="demoSegment" label="Пример сегментов" :options="[{value:'first',label:'Первый'},{value:'second',label:'Второй'}]"/>
+            </div>
             <StateMatrix id="chip-states" title="BaseChip · фильтр" :states="chipStates">
               <template #sample="{ state }">
-                <div class="editorial-filters">
-                  <BaseChip label="Учёба" :active="state.active" :disabled="state.disabled"/>
-                </div>
+                <BaseChip label="Учёба" :active="state.active" :disabled="state.disabled"/>
               </template>
             </StateMatrix>
             <div class="showcase__sample">

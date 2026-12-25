@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SegmentedControl from '@/components/molecules/SegmentedControl.vue'
 import MotionSwap from '@/components/atoms/MotionSwap.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import {useGridColumns} from '@/composables/useGridColumns'
@@ -23,10 +24,7 @@ onMounted(() => {
   <section ref="section" class="editorial-section" aria-labelledby="podcasts-title">
     <div class="section-bar">
       <AnchorHeading id="podcasts-title" class="editorial-section__heading">Подкасты</AnchorHeading>
-      <div class="switches" role="group" aria-label="Подкасты">
-        <button :aria-pressed="!showSeries" @click="showSeries = false">Свежие выпуски</button>
-        <button :aria-pressed="showSeries" @click="showSeries = true">Серии</button>
-      </div>
+      <SegmentedControl v-model="showSeries" label="Подкасты" :options="[{value:false,label:'Свежие выпуски'}, {value:true,label:'Серии'}]"/>
     </div>
     <MotionSwap :state="showSeries">
       <PodcastReleases/>

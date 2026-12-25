@@ -77,7 +77,7 @@ function submitSearch() {
     :class="{ 'header--search': searchOpen, 'header--scroll-hidden': hiddenOnScroll && !searchOpen && !menuOpen }">
     <Transition name="header-swap" mode="out-in">
       <form v-if="searchOpen" key="search" class="header-search" role="search" @submit.prevent="submitSearch">
-        <AppIcon name="search" :size="22"/>
+        <AppIcon name="search" size="search"/>
         <input ref="searchInput" v-model="query" type="search" placeholder="Поиск по статьям" aria-label="Поиск по статьям" @keydown.esc="closeSearch"/>
         <button type="submit">Найти</button>
         <button type="button" aria-label="Закрыть поиск" @click="closeSearch">
@@ -96,7 +96,7 @@ function submitSearch() {
         </RouterLink>
         <nav class="nav nav--actions" aria-label="Социальные сети и поиск">
           <button type="button" aria-label="Открыть поиск" @click="openSearch">
-            <AppIcon name="search" :size="18"/>
+            <AppIcon name="search" size="nav"/>
           </button>
           <SocialLinks/>
         </nav>

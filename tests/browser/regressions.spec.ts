@@ -42,3 +42,21 @@ test('semantic accent follows a scoped theme, and filter breakpoint changes at 7
     await expect(group.getByRole('button', { name: 'Фильтрация' })).toHaveCount(width < 768 ? 1 : 0)
   }
 })
+
+test('standalone chips, segment and button variants expose consistent states', async ({ page }) => {
+  await page.goto('/showcase.html')
+  const sample = page.locator('#base-button-demo')
+  await expect(sample.getByRole('button', { name: 'Недоступная кнопка' })).toBeDisabled()
+  const busy = sample.getByRole('button', { name: 'Занятая кнопка' })
+  await expect(busy).toHaveAttribute('aria-busy', 'true')
+  await busy.click({ force: true })
+  await expect(sample.getByText('Нажатий: 0')).toBeVisible()
+  await sample.getByRole('button', { name: 'Основная кнопка' }).click()
+  await expect(sample.getByText('Нажатий: 1')).toBeVisible()
+  await expect(sample.getByRole('link', { name: 'Ссылка-кнопка' })).toBeVisible()
+  const removable = sample.getByRole('button', { name: 'Убрать Тема' })
+  await expect(removable).not.toHaveAttribute('aria-pressed', /./)
+  await sample.getByRole('button', { name: 'Второй' }).click()
+  await expect(sample.getByRole('button', { name: 'Второй' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(sample.getByRole('button', { name: 'Первый' })).toHaveAttribute('aria-pressed', 'false')
+})

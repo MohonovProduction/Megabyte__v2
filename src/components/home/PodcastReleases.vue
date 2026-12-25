@@ -53,7 +53,7 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
       </template>
       <template #action>
         <button type="button" class="editorial-button editorial-button--primary" @click="toggle(selected)">
-          <AppIcon :name="action.icon" :size="20"/>{{ action.label }}
+          <AppIcon :name="action.icon" size="md"/>{{ action.label }}
         </button>
       </template>
     </LatestReleaseHero>

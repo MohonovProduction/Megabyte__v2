@@ -26,6 +26,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     title: 'Атомы',
     rows: [
       example('AppIcon', 'atoms', 'Иконки в интерактивных примерах.'),
+      example('BaseButton', 'base-button-demo', 'Действия, ссылки, disabled и busy.'),
       example('BaseChip', 'chip-states', 'Обычное, выбранное и недоступное состояния.'),
       embedded('AvatarImage', 'Адаптивные фотографии авторов и резервное изображение.', 'catalog-filters'),
       embedded('DecodedImage', 'Загрузка изображения внутри EditorialCover.', 'podcast-covers'),
@@ -44,6 +45,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     id: 'molecules',
     title: 'Молекулы',
     rows: [
+      example('SegmentedControl', 'base-button-demo', 'Взаимоисключающий выбор.'),
       example('CatalogFilters', 'catalog-filters', 'Поиск, выбор условий и сортировка статей.'),
       embedded('MultiSelect', 'Выбор авторов и тегов с поиском.', 'catalog-filters'),
       embedded('SearchInput', 'Строка поиска.', 'catalog-filters'),

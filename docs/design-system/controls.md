@@ -1,0 +1,6 @@
+# Interactive primitives
+
+- BaseButton renders a native button, anchor or RouterLink custom anchor. `to` and `href` select link semantics; prefer `to` for internal routes. Native type defaults to button; use submit explicitly. Variants primary, secondary, ghost, quiet, segment; sizes sm/md/lg. `disabled` disables native buttons or removes link activation, `busy` blocks repeat activation while preserving focus. Supply accessible text or label.
+- IconButton is a BaseButton with fixed 44px geometry and required accessible label. AppIcon uses `sm` (16), `nav` (18), `md` (20), `search` (22), `lg` (26), `xl` (32); numeric sizes are a compatibility escape hatch.
+- BaseChip owns its own focus and selected styles; use filter or segment explicitly. Removal is an action, not an aria-pressed toggle. Segment groups use SegmentedControl with a typed model and mutually exclusive options; routed choices stay actual links and `aria-current`.
+- Showcase tests exercise standalone controls, selected/removable state, busy blocking, keyboard focus and desktop/mobile. Existing editorial-button selectors temporarily support nonmigrated legacy callers; do not extend those patterns in new code.
