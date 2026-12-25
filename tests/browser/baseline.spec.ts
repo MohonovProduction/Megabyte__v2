@@ -11,5 +11,7 @@ test('showcase renders the shared design system and stable fixtures', async ({ p
   await expect(chip).toHaveAttribute('aria-pressed', 'false')
   const tap = await page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--size-tap').trim())
   expect(tap).toBe('44px')
-  await test.info().attach('showcase-baseline', { body: await page.screenshot({ fullPage: false, animations: 'disabled' }), contentType: 'image/png' })
+  const screenshot = test.info().outputPath('showcase-baseline.png')
+  await page.screenshot({ path: screenshot, fullPage: false, animations: 'disabled' })
+  await test.info().attach('showcase-baseline', { path: screenshot, contentType: 'image/png' })
 })

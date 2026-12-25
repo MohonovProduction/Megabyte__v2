@@ -27,7 +27,7 @@
   .mobile-menu {
     inset-block-end: calc(var(--menu-edge) + var(--menu-size) + var(--space-3));
     z-index: var(--layer-mobile-menu);
-    inline-size: min(280px, calc(100vw - var(--space-8)));
+    inline-size: min(var(--mobile-menu-width), calc(100vw - var(--space-8)));
     max-block-size: calc(100dvh - var(--menu-edge) - var(--menu-size) - var(--space-8));
     overflow-y: auto;
     padding: var(--space-2);

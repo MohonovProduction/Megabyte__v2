@@ -5,6 +5,7 @@ import { literalCandidate, compareLiterals, scanDesignSystem } from './design-sy
 test('new presentation literals are flagged, but geometry and token use are valid', () => {
   assert.equal(literalCandidate('background', '#badbad'), true)
   assert.equal(literalCandidate('padding', '17px'), true)
+  assert.equal(literalCandidate('border', '1px solid var(--border-subtle)'), true)
   assert.equal(literalCandidate('color', 'var(--text-primary, red)'), true)
   assert.equal(literalCandidate('transition', 'opacity 210ms ease'), true)
   assert.equal(literalCandidate('padding', 'var(--space-4)'), false)

@@ -44,7 +44,7 @@ onUnmounted(() => window.removeEventListener('resize', readTokens))
             <span class="swatch" :style="{ backgroundColor: 'var(' + name + ')' }"/>
           </dd>
           <dd v-else-if="group.preview === 'type' && name.startsWith('--font-')" aria-hidden="true"
-              :style="{ fontFamily: 'var(' + name + ')', fontWeight: name === '--font-heading' ? 700 : 400 }">Мегабайт / NewTone</dd>
+              :style="{ fontFamily: 'var(' + name + ')', fontWeight: name === '--font-heading' ? 700 : 400 }">{{ name === '--font-icon' ? 'search' : 'Мегабайт / NewTone' }}</dd>
           <dd v-else-if="group.preview === 'type'" aria-hidden="true"
               :style="{ font: 'var(' + name + ')' }">Аа</dd>
           <dd v-else-if="group.preview === 'size'" aria-hidden="true">
@@ -79,7 +79,7 @@ onUnmounted(() => window.removeEventListener('resize', readTokens))
 .swatch {
   display: block;
   block-size: var(--space-6);
-  border: 1px solid var(--color-line);
+  border: var(--border-width) solid var(--border-subtle);
   border-radius: var(--radius-small);
 }
 .ruler {

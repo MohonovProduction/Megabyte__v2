@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { inject, reactive, ref } from 'vue'
+import BaseChip from '@/components/atoms/BaseChip.vue'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
 import PodcastTimeline from '@/components/atoms/PodcastTimeline.vue'
@@ -75,9 +76,8 @@ function toggleCard(initial: EpisodeState) {
     <h3>PodcastChart · список, шкала и управление</h3>
     <p class="editorial-meta">Первый выпуск остаётся в верхнем блоке при переключении строк. Шкала в нём относится только к первому выпуску и не показывает время другого. В строке слева номер и кнопка, справа известная длительность. На шкале слева текущее время, справа полное. Перемотка доступна с клавиатуры только для загруженного первого выпуска.</p>
     <div class="editorial-filters" role="group" aria-label="Сценарии чарта">
-      <button v-for="entry in podcastScenarios" :key="entry.id" type="button"
-              :aria-pressed="scenario === entry.id" :class="{ active: scenario === entry.id }"
-              @click="select(entry.id)">{{ entry.label }}</button>
+      <BaseChip v-for="entry in podcastScenarios" :key="entry.id" :label="entry.label"
+                :active="scenario === entry.id" @select="select(entry.id)"/>
     </div>
     <PodcastChart id="showcase-podcast-chart" :limit="3"/>
   </div>

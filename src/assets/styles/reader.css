@@ -207,11 +207,11 @@
   height: var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--color-ink);
-  opacity: .48;
+  opacity: var(--gallery-dot-opacity);
   transition: width var(--motion-pagination) var(--motion-pagination-easing),
     opacity var(--motion-feedback) var(--motion-easing);
 }
-.reader-gallery__controls button:hover::before { opacity: .72; }
+.reader-gallery__controls button:hover::before { opacity: var(--gallery-dot-hover-opacity); }
 .reader-gallery__controls button[aria-current]::before { width: var(--space-8); opacity: 1; }
 .reader-gallery__controls button:focus-visible { outline: none; }
 .reader-gallery__controls button:focus-visible::before {

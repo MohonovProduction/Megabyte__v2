@@ -240,7 +240,7 @@ const sections = [
 }
 
 .about-team__name {
-  font-weight: 600;
+  font-weight: var(--weight-emphasis);
   transition: color var(--motion-feedback) var(--motion-easing);
 }
 
@@ -256,7 +256,7 @@ const sections = [
   align-items: center;
   justify-self: start;
   min-block-size: var(--size-tap);
-  font-weight: 600;
+  font-weight: var(--weight-emphasis);
 }
 
 .about-contents a:is(:hover, :focus-visible),

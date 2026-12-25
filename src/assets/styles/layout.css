@@ -1,6 +1,6 @@
 .header {
     top: var(--header-top);
-    width: min(1320px, calc(100% - 28px));
+    width: min(var(--header-max-width), calc(100% - 2 * var(--header-inline-gutter)));
     height: var(--header-height);
     margin: 0 auto;
     padding: var(--space-2) var(--space-3);
@@ -31,7 +31,7 @@
     display: grid;
     grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
     align-items: center;
-    gap: 18px
+    gap: var(--header-layout-gap)
 }
 
 .header .brand {
@@ -82,17 +82,17 @@
     background: var(--color-cover-placeholder);
 }
 
-.nav > a.router-link-active, .header-search button[type=submit], .header button:active, .header .nav a:active {
+.header .nav > a.router-link-active, .header-search .ds-button[type=submit], .header button:active, .header .nav a:active {
     background: var(--color-ink);
     color: var(--color-surface);
 }
 
-.header-search button[type=submit] {
+.header-search .ds-button[type=submit] {
     padding: var(--space-2) var(--space-4);
     line-height: var(--space-4);
 }
 
-.header-search button[type=submit]:hover {
+.header-search .ds-button[type=submit]:hover {
     background: var(--color-muted);
 }
 
@@ -120,11 +120,11 @@
 
 .header-search .ds-button { min-block-size: var(--header-nav-target); }
 @media (pointer: coarse) {
-    .nav--actions > :where(a, button), .header-search .ds-button { min-block-size: var(--size-tap); min-inline-size: var(--size-tap); }
+    .header .nav--actions > :where(a, button), .header-search .ds-button { min-height: var(--size-tap); min-width: var(--size-tap); }
 }
 
 .header--search {
-    background: rgb(255 255 255 / 82%)
+    background: var(--header-search-surface)
 }
 
 .footer {

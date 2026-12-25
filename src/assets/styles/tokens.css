@@ -11,12 +11,10 @@
     --color-muted: hsl(240 4% 34%);
     --color-accent: #b52b1d;
     --color-accent-hover: #922219;
-    --color-music: #ffcc00;
     --color-cover-placeholder: hsl(240 16% 91%);
     --radius-card: 22px;
     --radius-small: 14px;
     --radius-pill: 999px;
-    --shadow-card: none;
     --shadow-header: 0 2px 12px hsl(240 5% 9% / 7%);
     --shadow-floating-panel: 0 14px 40px -24px hsl(240 5% 9% / 40%);
 

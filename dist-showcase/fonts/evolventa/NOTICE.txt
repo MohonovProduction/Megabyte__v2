@@ -1,7 +1,0 @@
-Evolventa Bold by Alex I. Kuznetsov, based on URW Gothic L.
-Copyright (c) 2016 Alex I. Kuznetsov; underlying font copyright URW Software, 1996.
-Distributed under LPPL version 1.3c or later; see LPPL.txt.
-This site distributes only the Bold WOFF. The font binary is unmodified.
-Complete unmodified upstream work (including sources and other styles):
-https://github.com/evolventa/evolventa/archive/affe57dccd6773db7a33256f56bfe4903439fcb7.tar.gz
-Official version 1.0 downloads and documentation: https://evolventa.github.io/

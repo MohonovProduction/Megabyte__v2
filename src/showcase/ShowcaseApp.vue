@@ -187,8 +187,8 @@ const samplePaper = { title: 'Как студенческая редакция �
               <h3>LatestReleaseHero · последний выпуск</h3>
               <p class="editorial-meta">Стопка печатного выпуска и квадратная обложка подкаста. Данные демонстрационные.</p>
               <div class="editorial-filters" role="group" aria-label="Состояния последнего выпуска">
-                <button v-for="entry in releaseStates" :key="entry.id" type="button" :aria-pressed="releaseState === entry.id"
-                        :class="{ active: releaseState === entry.id }" @click="releaseState = entry.id">{{ entry.label }}</button>
+                <BaseChip v-for="entry in releaseStates" :key="entry.id" :label="entry.label"
+                          :active="releaseState === entry.id" @select="releaseState = entry.id"/>
               </div>
               <LatestReleaseHero id="release-paper-demo" format="newspaper" label="Газета «Мегабайт»"
                                  :release="releaseState === 'ready' ? samplePaper : undefined" :status="releaseState"
@@ -260,7 +260,7 @@ const samplePaper = { title: 'Как студенческая редакция �
   flex-wrap: wrap;
   gap: var(--space-2);
   padding-block: var(--space-3);
-  border-block: 1px solid var(--color-line);
+  border-block: var(--border-width) solid var(--border-subtle);
 }
 .showcase__nav a {
   display: flex;

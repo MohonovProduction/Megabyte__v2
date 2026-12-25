@@ -21,7 +21,7 @@ function toggle(id: string) {
     <div class="options" role="group" :aria-label="label">
       <button v-for="item in choices" :key="item.id" type="button" :aria-pressed="selected.includes(item.id)" @click="toggle(item.id)">
         <AvatarImage v-if="people" :src="item.avatar" size="option"/>
-        <span>{{ item.name }}</span><AppIcon v-if="selected.includes(item.id)" name="check"/>
+        <span class="option-label">{{ item.name }}</span><AppIcon v-if="selected.includes(item.id)" name="check"/>
       </button>
       <p v-if="!choices.length" class="editorial-meta">Ничего не найдено</p>
     </div>
@@ -29,7 +29,7 @@ function toggle(id: string) {
 </template>
 <style scoped>
 .options { margin-top:var(--space-2); max-height:min(40dvh,calc(var(--space-20) * 4)); overflow:auto; overscroll-behavior:contain }
-button { width:100%; display:flex; align-items:center; min-height:var(--size-tap); gap:var(--space-2); padding:var(--space-2); font:var(--type-meta); text-align:left; color:var(--color-ink); background:transparent; border:none; border-radius:var(--radius-small); cursor:pointer; transition:background var(--motion-feedback) }
-button:hover,button[aria-pressed=true] { background:var(--color-cover-placeholder) }
-button span:nth-last-child(2):not(.app-icon) { flex:1 }
+button { width:100%; display:flex; align-items:center; min-height:var(--size-tap); gap:var(--space-2); padding:var(--space-2); font:var(--type-meta); text-align:left; color:var(--text-primary); background:transparent; border:none; border-radius:var(--radius-small); cursor:pointer; transition:background var(--motion-feedback) }
+button:hover,button[aria-pressed=true] { background:var(--surface-control) }
+.option-label { flex:1 }
 </style>

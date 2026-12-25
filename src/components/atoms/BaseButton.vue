@@ -30,11 +30,11 @@ function activate(event: MouseEvent, navigate?: (event: MouseEvent) => unknown) 
 <template>
   <RouterLink v-if="to" :to="to" custom v-slot="{ href: routeHref, navigate }">
     <a v-bind="$attrs" :class="classes" :href="blocked ? undefined : routeHref"
-       :role="blocked ? 'link' : undefined" :tabindex="disabled ? -1 : busy ? 0 : undefined"
+       :role="blocked ? 'link' : undefined" :tabindex="disabled ? -1 : blocked ? 0 : undefined"
        :aria-disabled="blocked || undefined" :aria-busy="busy || undefined" @click="activate($event, navigate)"><slot/></a>
   </RouterLink>
   <a v-else-if="href" v-bind="$attrs" :class="classes" :href="blocked ? undefined : href"
-     :role="blocked ? 'link' : undefined" :tabindex="disabled ? -1 : busy ? 0 : undefined"
+     :role="blocked ? 'link' : undefined" :tabindex="disabled ? -1 : blocked ? 0 : undefined"
      :aria-disabled="blocked || undefined" :aria-busy="busy || undefined" @click="activate($event)"><slot/></a>
   <button v-else v-bind="$attrs" :class="classes" :type="type" :disabled="disabled"
           :aria-disabled="blocked || undefined" :aria-busy="busy || undefined" @click="activate($event)"><slot/></button>

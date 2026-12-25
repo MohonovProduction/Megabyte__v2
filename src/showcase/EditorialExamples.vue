@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onScopeDispose, ref } from 'vue'
+import { defineAsyncComponent, onScopeDispose, ref } from 'vue'
 import ArticleByline from '@/components/molecules/ArticleByline.vue'
 import ArticleBody from '@/components/article/ArticleBody.vue'
 import ArticleRecommendations from '@/components/article/ArticleRecommendations.vue'
@@ -11,7 +11,6 @@ import HeroSectionTabs from '@/components/home/HeroSectionTabs.vue'
 import ArchiveSection from '@/components/home/ArchiveSection.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 import PodcastRail from '@/components/home/PodcastRail.vue'
-import PdfReader from '@/components/molecules/PdfReader.vue'
 import PdfDownloadButton from '@/components/molecules/PdfDownloadButton.vue'
 import BrandLogo from '@/components/atoms/BrandLogo.vue'
 import BaseButton from '@/components/atoms/BaseButton.vue'
@@ -21,6 +20,7 @@ import { sampleArticle } from './fixtures'
 import { makeDemoPdf } from './pdfFixture'
 import type { ArticleBlock } from '@/types/article'
 
+const PdfReader = defineAsyncComponent(() => import('@/components/molecules/PdfReader.vue'))
 const image = { url: sampleCover, alt: 'Демонстрационная обложка', caption: 'Обложка редакционного выпуска' }
 const blocks: ArticleBlock[] = [...sampleArticle, { kind: 'image', image }, { kind: 'gallery', images: [image, { ...image, caption: 'Второй кадр' }] }]
 const pdfUrl = makeDemoPdf()

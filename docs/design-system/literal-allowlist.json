@@ -18,7 +18,7 @@
     "prop": "grid-template-columns",
     "value": "var(--size-tap) var(--size-tap) minmax(0, 1fr) minmax(12rem, 1.4fr) var(--size-tap)",
     "count": 1,
-    "reason": "Intrinsic grid track sizing or tabular time/metadata width; not a general spacing scale."
+    "reason": "Intrinsic grid tracks for time measures and player metadata; component layout rather than spacing."
   },
   {
     "file": "assets/styles/catalog.css",
@@ -67,28 +67,14 @@
     "prop": "grid-template-columns",
     "value": "var(--size-tap) var(--episode-cover) minmax(0, 1fr) 8ch",
     "count": 1,
-    "reason": "Intrinsic grid track sizing or tabular time/metadata width; not a general spacing scale."
-  },
-  {
-    "file": "assets/styles/catalog.css",
-    "prop": "font-weight",
-    "value": "600",
-    "count": 1,
-    "reason": "Existing emphasis in the editorial content role; preserve until semantic role cleanup."
-  },
-  {
-    "file": "assets/styles/catalog.css",
-    "prop": "min-height",
-    "value": "120px",
-    "count": 1,
-    "reason": "Component-local geometry preserving the existing layout; reviewed against the shared scale."
+    "reason": "Intrinsic grid tracks for time measures and player metadata; component layout rather than spacing."
   },
   {
     "file": "assets/styles/catalog.css",
     "prop": "grid-template-columns",
     "value": "var(--size-tap) var(--episode-cover) minmax(0, 2fr) minmax(0, 1fr) 8ch",
     "count": 1,
-    "reason": "Intrinsic grid track sizing or tabular time/metadata width; not a general spacing scale."
+    "reason": "Intrinsic grid tracks for time measures and player metadata; component layout rather than spacing."
   },
   {
     "file": "assets/styles/editorial.css",
@@ -106,13 +92,6 @@
   },
   {
     "file": "assets/styles/foundation.css",
-    "prop": "min-width",
-    "value": "320px",
-    "count": 1,
-    "reason": "Baseline foundation layout or fallback font metrics; preserve until final cleanup."
-  },
-  {
-    "file": "assets/styles/foundation.css",
     "prop": "min-height",
     "value": "100dvh",
     "count": 1,
@@ -120,59 +99,10 @@
   },
   {
     "file": "assets/styles/foundation.css",
-    "prop": "font-size",
-    "value": "14px",
-    "count": 1,
-    "reason": "Baseline foundation layout or fallback font metrics; preserve until final cleanup."
-  },
-  {
-    "file": "assets/styles/foundation.css",
-    "prop": "line-height",
-    "value": "1.55",
-    "count": 1,
-    "reason": "Baseline foundation layout or fallback font metrics; preserve until final cleanup."
-  },
-  {
-    "file": "assets/styles/foundation.css",
-    "prop": "width",
-    "value": "min(1212px,calc(100% - 52px))",
-    "count": 1,
-    "reason": "Baseline foundation layout or fallback font metrics; preserve until final cleanup."
-  },
-  {
-    "file": "assets/styles/foundation.css",
-    "prop": "font-family",
-    "value": "'Material Symbols Rounded'",
-    "count": 1,
-    "reason": "Material Symbols font face is coupled to the icon glyph asset."
-  },
-  {
-    "file": "assets/styles/foundation.css",
     "prop": "line-height",
     "value": "1",
     "count": 1,
-    "reason": "Material Symbols glyph metrics or legacy foundation typography; retained during migration."
-  },
-  {
-    "file": "assets/styles/foundation.css",
-    "prop": "font-weight",
-    "value": "620",
-    "count": 1,
-    "reason": "Material Symbols glyph metrics or legacy foundation typography; retained during migration."
-  },
-  {
-    "file": "assets/styles/layout.css",
-    "prop": "width",
-    "value": "min(1320px, calc(100% - 28px))",
-    "count": 1,
-    "reason": "Header-specific legacy geometry, local stacking or translucent surface; preserve until cleanup."
-  },
-  {
-    "file": "assets/styles/layout.css",
-    "prop": "gap",
-    "value": "18px",
-    "count": 1,
-    "reason": "Header-specific legacy geometry, local stacking or translucent surface; preserve until cleanup."
+    "reason": "Material Symbols glyph box must use a line-height of one."
   },
   {
     "file": "assets/styles/layout.css",
@@ -189,18 +119,11 @@
     "reason": "Header-specific legacy geometry, local stacking or translucent surface; preserve until cleanup."
   },
   {
-    "file": "assets/styles/layout.css",
-    "prop": "background",
-    "value": "rgb(255 255 255 / 82%)",
-    "count": 1,
-    "reason": "Header-specific legacy geometry, local stacking or translucent surface; preserve until cleanup."
-  },
-  {
     "file": "assets/styles/motion.css",
     "prop": "inline-size",
-    "value": "min(280px, calc(100vw - var(--space-8)))",
+    "value": "min(var(--mobile-menu-width), calc(100vw - var(--space-8)))",
     "count": 1,
-    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+    "reason": "Viewport bound keeps menu inside screen; its maximum width now uses a component token."
   },
   {
     "file": "assets/styles/motion.css",
@@ -222,27 +145,6 @@
     "value": "-1",
     "count": 1,
     "reason": "Local stacking context or overlay order within the owning component; not a global layer."
-  },
-  {
-    "file": "assets/styles/reader.css",
-    "prop": "opacity",
-    "value": ".48",
-    "count": 1,
-    "reason": "Article reader cover/scrim effect; local visual geometry retained during migration."
-  },
-  {
-    "file": "assets/styles/reader.css",
-    "prop": "opacity",
-    "value": ".72",
-    "count": 1,
-    "reason": "Article reader cover/scrim effect; local visual geometry retained during migration."
-  },
-  {
-    "file": "assets/styles/responsive.css",
-    "prop": "width",
-    "value": "110px",
-    "count": 1,
-    "reason": "Component-local geometry preserving the existing layout; reviewed against the shared scale."
   },
   {
     "file": "components/atoms/AppIcon.vue",
@@ -333,7 +235,7 @@
     "prop": "border-radius",
     "value": "50%",
     "count": 1,
-    "reason": "Circular day cells or format-specific cover curvature, not generic card radius."
+    "reason": "Calendar date cells must be circular within the seven-column calendar grid."
   },
   {
     "file": "components/molecules/FilterPopover.vue",
@@ -355,13 +257,6 @@
     "value": "1",
     "count": 1,
     "reason": "Local stacking context or overlay order within the owning component; not a global layer."
-  },
-  {
-    "file": "pages/AboutPage.vue",
-    "prop": "font-weight",
-    "value": "600",
-    "count": 2,
-    "reason": "Existing emphasis in the editorial content role; preserve until semantic role cleanup."
   },
   {
     "file": "pages/ArticlesPage.vue",

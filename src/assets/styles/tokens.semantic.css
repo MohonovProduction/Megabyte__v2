@@ -1,5 +1,10 @@
 /* Public visual roles. Keep legacy primitives in tokens.css during migration. */
 :root {
+  --type-foundation: 400 14px / 1.55 var(--font-primary);
+  --weight-emphasis: 600;
+  --weight-heading-fallback: 620;
+  --viewport-min-width: 320px;
+  --font-icon: 'Material Symbols Rounded';
   --text-primary: var(--color-ink);
   --text-muted: var(--color-muted);
   --text-on-accent: var(--color-surface);

@@ -83,7 +83,7 @@ function submitSearch() {
 </script>
 
 <template>
-  <header ref="header" class="header container"
+  <header ref="header" class="header"
     :class="{ 'header--search': searchOpen, 'header--scroll-hidden': hiddenOnScroll && !searchOpen && !menuOpen }">
     <Transition name="header-swap" mode="out-in" @after-enter="afterSwap">
       <form v-if="searchOpen" key="search" class="header-search" role="search" @submit.prevent="submitSearch">

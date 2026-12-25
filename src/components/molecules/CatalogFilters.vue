@@ -9,6 +9,7 @@ import BottomSheet from './BottomSheet.vue'
 import DatePicker from './DatePicker.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import BaseChip from '../atoms/BaseChip.vue'
+import BaseButton from '../atoms/BaseButton.vue'
 import AppIcon from '../atoms/AppIcon.vue'
 
 const props = defineProps<{ authors: FilterOption[]; tags?: FilterOption[] }>()
@@ -35,14 +36,14 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
 <template>
   <div class="catalog-controls">
     <div v-if="mobile" class="switches tools">
-      <button type="button" aria-haspopup="dialog" @click="showSheet('Фильтрация', $event)">
+      <BaseButton aria-haspopup="dialog" @click="showSheet('Фильтрация', $event)">
         <AppIcon name="tune"/>
         Фильтрация
-      </button>
-      <button type="button" aria-haspopup="dialog" @click="showSheet('Сортировка', $event)">
+      </BaseButton>
+      <BaseButton aria-haspopup="dialog" @click="showSheet('Сортировка', $event)">
         <AppIcon name="sort"/>
         Сортировка
-      </button>
+      </BaseButton>
     </div>
     <component :is="mobile ? BottomSheet : 'div'" v-if="!mobile || sheet" :label="sheet" :opener="mobile ? opener : undefined" @close="sheet = ''">
       <div v-if="!mobile || sheet === 'Фильтрация'" class="fields">
@@ -53,11 +54,10 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
           <MultiSelect v-if="tags?.length" v-model="filters.tags" :options="tags" label="Теги" icon="tag"/>
         </div>
         <div v-if="people.length" class="switches chosen people">
-          <button v-for="person in people" :key="person.id" type="button" :aria-label="'Убрать автора ' + person.name"
-                  @click="filters.authors = filters.authors.filter(id => id !== person.id)">
-            <AvatarImage :src="person.avatar" size="chip"/>{{ person.name }}
-            <AppIcon name="close" size="sm"/>
-          </button>
+          <BaseChip v-for="person in people" :key="person.id" removable :label="person.name" :remove-label="'Убрать автора ' + person.name"
+                    @select="filters.authors = filters.authors.filter(id => id !== person.id)">
+            <template #leading><AvatarImage :src="person.avatar" size="chip"/></template>
+          </BaseChip>
         </div>
         <div v-if="tags?.length && filters.tags.length" class="switches chosen">
           <BaseChip v-for="tag in filters.tags" :key="tag" removable :label="tag" :aria-label="'Убрать тег ' + tag"
@@ -90,16 +90,12 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
   margin: var(--space-6) 0 0 auto;
   padding: var(--space-1);
   border-radius: var(--radius-pill);
-  background: var(--color-cover-placeholder);
+  background: var(--surface-control);
 }
 
 .order :deep(button) {
   justify-content: center;
   flex: 1 1 auto
-}
-
-.order :deep(button:focus-visible) {
-  outline: var(--focus-width) solid var(--color-accent)
 }
 
 .chosen, .tools {

@@ -27,7 +27,16 @@
   --overlay-backdrop-toc: rgb(0 0 0 / 40%);
   --sheet-filter-max-height: 85dvh;
   --opacity-player-disabled: .4;
+  --header-max-width: 1320px;
+  --header-inline-gutter: 14px;
+  --header-layout-gap: 18px;
+  --header-search-surface: color-mix(in srgb, var(--color-surface) 82%, transparent);
   --header-logo-width: 126px;
+  --header-logo-compact-width: 110px;
+  --mobile-menu-width: 280px;
+  --gallery-dot-opacity: .48;
+  --gallery-dot-hover-opacity: .72;
+  --podcast-series-tail-height: 120px;
   --header-logo-height: 28px;
   --header-nav-target: var(--space-8);
 }

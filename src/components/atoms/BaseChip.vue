@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
-const props = withDefaults(defineProps<{ removable?: boolean; active?: boolean; disabled?: boolean; label: string; variant?: 'filter' | 'segment' }>(), { variant: 'filter' })
+const props = withDefaults(defineProps<{ removable?: boolean; active?: boolean; disabled?: boolean; label: string; removeLabel?: string; variant?: 'filter' | 'segment' }>(), { variant: 'filter' })
 defineEmits<{ select: [] }>()
 const isRemove = computed(() => props.removable)
 </script>
@@ -9,8 +9,8 @@ const isRemove = computed(() => props.removable)
 <template>
   <button class="base-chip" type="button" :class="[`base-chip--${variant}`, { 'base-chip--removable': isRemove, active }]"
           :disabled="disabled" :aria-pressed="isRemove ? undefined : Boolean(active)"
-          :aria-label="isRemove ? `Убрать ${label}` : undefined" @click="$emit('select')">
-    {{ label }}<AppIcon v-if="isRemove" name="close" size="sm"/>
+          :aria-label="isRemove ? removeLabel ?? `Убрать ${label}` : undefined" @click="$emit('select')">
+    <slot name="leading"/>{{ label }}<AppIcon v-if="isRemove" name="close" size="sm"/>
   </button>
 </template>
 <style scoped>

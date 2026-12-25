@@ -25,7 +25,7 @@ export function literalCandidate(prop, value) {
       (prop === 'font-family' && !/^(?:inherit|initial|unset|VAR|system-ui)$/.test(v.trim()))
   }
   if (/color|background|shadow|^fill$|^stroke$|^border(?!.*radius)|^outline$/.test(prop)) {
-    return color.test(v) || (/shadow|border|outline/.test(prop) && length.test(v) && !/^1px\b/.test(v))
+    return color.test(v) || (/shadow|border|outline/.test(prop) && length.test(v))
   }
   if (/radius$/.test(prop)) return length.test(v) || /\b\d+%/.test(v)
   if (/^(?:padding|margin|gap|column-gap|row-gap|scroll-padding|scroll-margin)(?:-[\w-]+)?$/.test(prop)) return length.test(v)

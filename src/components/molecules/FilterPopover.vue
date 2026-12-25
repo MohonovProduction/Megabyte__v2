@@ -1,15 +1,23 @@
 <script setup lang="ts">
-import {onMounted, onUnmounted, ref} from 'vue'
+import {onMounted, onUnmounted, ref, useId} from 'vue'
+import BaseButton from '../atoms/BaseButton.vue'
 import AppIcon from '../atoms/AppIcon.vue'
 
 defineProps<{ label: string; icon: string }>()
 const root = ref<HTMLElement>()
-const trigger = ref<HTMLButtonElement>()
+const panelId = useId()
 const open = ref(false)
 
 function close() {
   open.value = false
-  trigger.value?.focus({preventScroll: true})
+  root.value?.querySelector<HTMLButtonElement>('[data-filter-trigger]')?.focus({preventScroll: true})
+}
+
+function onEscape(event: KeyboardEvent) {
+  if (!open.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  close()
 }
 
 function outside(event: Event) {
@@ -26,16 +34,16 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div ref="root" class="filter-pop" @keydown.esc.stop.prevent="close">
+  <div ref="root" class="filter-pop" @keydown.esc="onEscape">
     <div class="switches">
-      <button ref="trigger" type="button" :aria-expanded="open" @click="open = !open">
+      <BaseButton data-filter-trigger class="filter-trigger" :aria-expanded="open" :aria-controls="open ? panelId : undefined" @click="open = !open">
         <AppIcon :name="icon"/>
         {{ label }}
         <AppIcon name="expand_more"/>
-      </button>
+      </BaseButton>
     </div>
     <Transition name="filter">
-      <div v-if="open" class="filter-panel" data-lenis-prevent>
+      <div v-if="open" :id="panelId" class="filter-panel" data-lenis-prevent>
         <slot :close="close"/>
       </div>
     </Transition>
@@ -57,9 +65,9 @@ onUnmounted(() => {
   gap: var(--space-2)
 }
 
-button[aria-expanded=true] {
-  background: var(--color-ink);
-  color: var(--color-surface)
+button.filter-trigger[aria-expanded=true] {
+  background: var(--surface-selected);
+  color: var(--text-on-selected)
 }
 
 .filter-panel {
