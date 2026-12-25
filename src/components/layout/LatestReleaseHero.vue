@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type {RouteLocationRaw} from 'vue-router'
 import MotionSwap from '@/components/atoms/MotionSwap.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import IconButton from '@/components/atoms/IconButton.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
@@ -58,11 +59,20 @@ watch(index, (next, previous) => {
 })
 
 function tilt(event: PointerEvent) {
-  if (event.pointerType === 'touch') return
+  if (event.pointerType === 'touch' || !window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return
   const stack = event.currentTarget as HTMLElement
   const rect = stack.getBoundingClientRect()
-  stack.style.setProperty('--yaw', ((event.clientX - rect.left) / rect.width - .5) * 24 + 'deg')
-  stack.style.setProperty('--pitch', (.5 - (event.clientY - rect.top) / rect.height) * 20 + 'deg')
+  if (!rect.width || !rect.height) return
+  const style = getComputedStyle(stack)
+  const yaw = Number(style.getPropertyValue('--release-tilt-y'))
+  const pitch = Number(style.getPropertyValue('--release-tilt-x'))
+  stack.style.setProperty('--yaw', ((event.clientX - rect.left) / rect.width - .5) * yaw + 'deg')
+  stack.style.setProperty('--pitch', (.5 - (event.clientY - rect.top) / rect.height) * pitch + 'deg')
+}
+function resetTilt(event: PointerEvent) {
+  const stack = event.currentTarget as HTMLElement
+  stack.style.removeProperty('--yaw')
+  stack.style.removeProperty('--pitch')
 }
 </script>
 
@@ -81,7 +91,7 @@ function tilt(event: PointerEvent) {
     </header>
 
     <div class="release-hero__art" @keydown.left.prevent="turn(-1)" @keydown.right.prevent="turn(1)">
-      <div class="stack" @pointermove="tilt">
+      <div class="stack" @pointermove="tilt" @pointerleave="resetTilt" @pointercancel="resetTilt">
         <div v-for="card in cards" :key="card.key" class="card" :aria-hidden="card.offset !== 0 || !coverTo"
              :class="{ leaving: outgoing === card.key, 'editorial-shimmer': status === 'loading' }"
              :style="{ '--side': card.offset, '--depth': Math.abs(card.offset), '--direction': direction }"
@@ -107,7 +117,7 @@ function tilt(event: PointerEvent) {
     <slot v-if="current" name="timeline"/>
     <div class="actions">
       <slot v-if="current" name="action" :index="index"/>
-      <RouterLink v-if="catalogTo && catalogLabel" class="editorial-button" :to="catalogTo">{{ catalogLabel }}</RouterLink>
+      <BaseButton v-if="catalogTo && catalogLabel" :to="catalogTo">{{ catalogLabel }}</BaseButton>
     </div>
   </section>
 </template>
@@ -115,6 +125,15 @@ function tilt(event: PointerEvent) {
 <style scoped>
 .release-hero {
   --ratio: var(--paper-cover-frame);
+  --release-tilt-x: 20;
+  --release-tilt-y: 24;
+  --release-perspective: 950px;
+  --release-stack-offset: 9%;
+  --release-stack-angle: 2.5deg;
+  --release-stack-scale-step: .1;
+  --release-hover-scale: 1.09;
+  --release-flip-angle: 68deg;
+  --release-flip-distance: -90%;
   display: grid;
   justify-items: center;
   text-align: center;
@@ -150,7 +169,7 @@ header p + p, .meta { color: var(--color-muted); }
   margin: auto;
   position: relative;
   aspect-ratio: var(--ratio);
-  perspective: 950px;
+  perspective: var(--release-perspective);
 }
 .card {
   position: absolute;
@@ -161,8 +180,8 @@ header p + p, .meta { color: var(--color-muted); }
   background: var(--color-cover-placeholder);
   box-shadow: var(--shadow-paper);
   z-index: calc(3 - var(--depth));
-  transform: translateX(calc(var(--side) * 9%)) rotate(calc(var(--side) * 2.5deg))
-    scale(calc(1 - var(--depth) * .1));
+  transform: translateX(calc(var(--side) * var(--release-stack-offset))) rotate(calc(var(--side) * var(--release-stack-angle)))
+    scale(calc(1 - var(--depth) * var(--release-stack-scale-step)));
 }
 .cover-link { position: absolute; inset: 0; }
 .card:has(.cover-link:focus-visible) {
@@ -186,14 +205,16 @@ header p + p, .meta { color: var(--color-muted); }
 .release-hero__art button:last-of-type { right: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .card { transition: transform var(--motion-panel) var(--motion-easing); }
+  @media (hover: hover) and (pointer: fine) {
   .stack:hover .card:first-child {
-    transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg)) scale(1.09);
+    transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg)) scale(var(--release-hover-scale));
     transition-duration: var(--motion-feedback);
+  }
   }
   .card.leaving { animation: flip var(--motion-flip) var(--motion-symmetric); }
   @keyframes flip {
     0% { transform: none; z-index: 4; }
-    48% { transform: translateX(calc(-90% * var(--direction))) rotateY(calc(68deg * var(--direction))); z-index: 4; }
+    48% { transform: translateX(calc(var(--release-flip-distance) * var(--direction))) rotateY(calc(var(--release-flip-angle) * var(--direction))); z-index: 4; }
     50% { z-index: 1; }
   }
 }

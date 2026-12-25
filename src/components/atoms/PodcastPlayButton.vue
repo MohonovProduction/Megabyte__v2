@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import IconButton from './IconButton.vue'
+import BaseButton from './BaseButton.vue'
+import AppIcon from './AppIcon.vue'
+import { playbackAction } from '@/utils/playbackAction'
 import type { PlaybackStatus } from '@/types/content'
 
-const props = defineProps<{ status: PlaybackStatus; episodeTitle: string; disabled?: boolean; variant?: 'plain' }>()
+const props = defineProps<{ status: PlaybackStatus; episodeTitle: string; disabled?: boolean; variant?: 'plain'; presentation?: 'text' | 'icon'; idleText?: string }>()
 defineEmits<{ toggle: [] }>()
 
-const actions = {
-  idle: { icon: 'play_arrow', label: 'Воспроизвести' },
-  loading: { icon: 'close', label: 'Отменить загрузку' },
-  playing: { icon: 'pause', label: 'Пауза' },
-  error: { icon: 'play_arrow', label: 'Повторить воспроизведение' },
-} satisfies Record<PlaybackStatus, { icon: string; label: string }>
-const action = computed(() => actions[props.status])
+const action = computed(() => playbackAction(props.status, props.idleText))
 </script>
 
 <template>
-  <IconButton
+  <BaseButton v-if="presentation === 'text'" variant="primary" :disabled="disabled"
+    :aria-label="`${action.text}: ${episodeTitle}`" @click="$emit('toggle')">
+    <AppIcon :name="action.icon"/>{{ action.text }}
+  </BaseButton>
+  <IconButton v-else
     class="podcast-play-button"
     :class="{ 'podcast-play-button--plain': variant === 'plain' }"
     :icon="action.icon"
@@ -36,11 +37,11 @@ const action = computed(() => actions[props.status])
   padding: 0;
   border: 0;
   border-radius: var(--radius-pill);
-  color: var(--color-surface);
-  background: var(--color-accent);
+  color: var(--text-on-accent);
+  background: var(--surface-accent);
   cursor: pointer;
 }
-.podcast-play-button:hover:not(:disabled) { background: var(--color-accent-hover); }
+.podcast-play-button.ds-button:hover:not(:disabled) { background: var(--surface-accent-hover); }
 .podcast-play-button.podcast-play-button--plain { color: var(--color-ink); background: transparent; }
 .podcast-play-button.podcast-play-button--plain:is(:hover, :focus-visible):not(:disabled) {
   color: var(--color-surface);

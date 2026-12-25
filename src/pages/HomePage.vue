@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import {fetchStories} from '@/api/mocks/home'
 import ArchiveSection from '@/components/home/ArchiveSection.vue'
 import FeedSection from '@/components/home/FeedSection.vue'
@@ -42,10 +43,10 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
                              :releases="papers[format.type].releases" :status="paperStatus(format.type)"
                              :catalog-label="format.catalog" :catalog-to="{ name: 'newspapers', query: { type: format.type } }">
             <template #action="{ index }">
-              <RouterLink class="editorial-button editorial-button--primary"
-                          :to="issueRoute(format.type, index)">Читать
+              <BaseButton
+                          :to="issueRoute(format.type, index)" variant="primary">Читать
                 выпуск
-              </RouterLink>
+              </BaseButton>
             </template>
           </LatestReleaseHero>
         </div>

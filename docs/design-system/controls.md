@@ -11,3 +11,9 @@
 - `ContentStatus` owns retry/loading/empty/end/more UI. Callers own resource state, pagination and observation; use `keepAction` to preserve focus during automatic loading.
 - `PageStatus` owns terminal page states and the recovery navigation.
 - `EditorialList` owns the grid and accessible list; page-level layout classes define placement only.
+
+## Навигация и подкасты
+
+- `SearchInput variant="header"` and catalog share the same search input contract; the header owns submission and focus return. Native navigation links retain normal link semantics. The fixed mobile-menu trigger is a specialized disclosure, including Escape and focus return.
+- `PodcastPlayButton` supports icon and text presentations using one exhaustive `PlaybackStatus` mapping. Release rows use their own layout variant; parent sections no longer reach into row internals.
+- The release stack's perspective, angle, movement and scale are intentionally component-local tokens. Motion obeys OS reduced-motion and hover/fine-pointer capabilities; touch users get the same navigation without tilt.

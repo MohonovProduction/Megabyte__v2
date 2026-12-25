@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import { onMounted, onScopeDispose, ref } from 'vue'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 
@@ -77,7 +78,7 @@ onScopeDispose(() => {
       :aria-label="'Страница ' + page"/>
     <div v-if="failed" class="pdf-sheet__error">
       <p role="alert">Не удалось показать страницу {{ page }}.</p>
-      <button class="editorial-button" type="button" @click="draw(true)">Повторить загрузку страницы {{ page }}</button>
+      <BaseButton type="button" @click="draw(true)">Повторить загрузку страницы {{ page }}</BaseButton>
     </div>
   </div>
 </template>

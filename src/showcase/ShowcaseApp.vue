@@ -189,12 +189,12 @@ const samplePaper = { title: 'Как студенческая редакция �
               <LatestReleaseHero id="release-paper-demo" format="newspaper" label="Газета «Мегабайт»"
                                  :release="releaseState === 'ready' ? samplePaper : undefined" :status="releaseState"
                                  catalog-label="К выпускам газеты" :catalog-to="{ name: 'newspapers', query: { type: 'newspaper' } }">
-                <template #action><button type="button" class="editorial-button editorial-button--primary">Читать выпуск</button></template>
+                <template #action><BaseButton type="button" variant="primary">Читать выпуск</BaseButton></template>
               </LatestReleaseHero>
               <LatestReleaseHero id="release-podcast-demo" format="podcast" label="Подкасты"
-                                 :release="releaseState === 'ready' ? demoEpisodes[0] : undefined" :status="releaseState"
+                                 :releases="releaseState === 'ready' ? demoEpisodes : []" :status="releaseState"
                                  catalog-label="К подкастам" :catalog-to="{ name: 'podcasts' }">
-                <template #action><button type="button" class="editorial-button editorial-button--primary">Слушать</button></template>
+                <template #action><BaseButton type="button" variant="primary">Слушать</BaseButton></template>
               </LatestReleaseHero>
             </div>
             <div class="showcase__sample showcase__header-demo">

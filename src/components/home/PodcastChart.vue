@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import {computed, nextTick, onMounted, ref, watch} from 'vue'
 import {usePodcastChartStore} from '@/stores/podcastChart'
 import {usePlayerStore} from '@/stores/player'
@@ -75,9 +76,9 @@ onMounted(() => {
                          :status="statusFor(episode)" :current="isCurrent(episode)" @toggle="player.toggle(episode)"/>
       </ol>
       <div v-if="items.length < total" class="podcast-chart__more">
-        <button type="button" class="editorial-button" :aria-controls="`${id}-episodes`" @click="showMore">Загрузить
+        <BaseButton type="button" :aria-controls="`${id}-episodes`" @click="showMore">Загрузить
           ещё
-        </button>
+        </BaseButton>
       </div>
       <span class="sr-only" role="status">{{ announcement }}</span>
       <p v-if="items.some(isCurrent) && player.status === 'error'" class="editorial-meta" role="status">
@@ -107,9 +108,9 @@ onMounted(() => {
     <p v-else-if="!chart.error" class="editorial-meta" role="status">Выпусков пока нет.</p>
     <div v-if="chart.error || chart.chart?.incomplete" class="editorial-status">
       <p role="status">{{ chart.error ? 'Не удалось загрузить выпуски.' : 'Часть серий сейчас недоступна.' }}</p>
-      <button class="editorial-button" type="button" :disabled="chart.loading" @click="chart.load(true)">Повторить
+      <BaseButton type="button" :disabled="chart.loading" @click="chart.load(true)">Повторить
         запрос
-      </button>
+      </BaseButton>
     </div>
   </section>
 </template>

@@ -47,6 +47,8 @@ function toggleCard(initial: EpisodeState) {
       <template #sample="{ state }">
         <PodcastPlayButton :status="cardStates[state.id] ?? state.id" :episode-title="demoEpisodes[0].title"
                            @toggle="toggleCard(state.id)"/>
+        <PodcastPlayButton presentation="text" :status="cardStates[state.id] ?? state.id" :episode-title="demoEpisodes[0].title"
+                           @toggle="toggleCard(state.id)"/>
       </template>
     </StateMatrix>
     <h3 id="podcast-timeline-demo" tabindex="-1">PodcastTimeline · шкала перемотки</h3>

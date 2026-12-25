@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import AppIcon from '@/components/atoms/AppIcon.vue'
+import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import PodcastTimeline from '@/components/atoms/PodcastTimeline.vue'
 import LatestReleaseHero, { type ReleaseHeroStage } from '@/components/layout/LatestReleaseHero.vue'
 import PodcastChartRow from '@/components/molecules/PodcastChartRow.vue'
@@ -17,10 +18,6 @@ const episode = computed(() => episodes.value[selected.value])
 const active = computed(() => episode.value && isCurrent(episode.value))
 const stage = computed<ReleaseHeroStage>(() => episode.value ? 'ready' : chart.error ? 'error'
   : chart.loading || !chart.chart ? 'loading' : 'empty')
-const action = computed(() => active.value && player.status === 'playing'
-  ? { label: 'Пауза', icon: 'pause' }
-  : active.value && player.status === 'loading' ? { label: 'Отменить загрузку', icon: 'close' }
-    : { label: 'Слушать', icon: 'play_arrow' })
 
 function isCurrent(item: Episode) {
   return player.track?.id === item.id && player.track.source === item.source
@@ -52,21 +49,20 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
           :position="active ? player.position : 0" :available="active && player.canSeek" @seek="player.seek"/>
       </template>
       <template #action>
-        <button type="button" class="editorial-button editorial-button--primary" @click="toggle(selected)">
-          <AppIcon :name="action.icon" size="md"/>{{ action.label }}
-        </button>
+        <PodcastPlayButton v-if="episode" presentation="text" :episode-title="episode.title"
+          :status="active ? player.status : 'idle'" :disabled="!episode.source" @toggle="toggle(selected)"/>
       </template>
     </LatestReleaseHero>
     <div>
       <ol class="podcast-chart__list" role="list">
-        <PodcastChartRow v-for="(item, index) in episodes" :key="item.id" :episode="item" :position="index + 1" :series-id="catalog ? item.seriesId : undefined"
+        <PodcastChartRow layout="release" v-for="(item, index) in episodes" :key="item.id" :episode="item" :position="index + 1" :series-id="catalog ? item.seriesId : undefined"
           :duration="duration(item)" :current="selected === index" :status="isCurrent(item) ? player.status : 'idle'"
           @toggle="toggle(index)"/>
       </ol>
       <p v-if="player.status === 'error' && episodes.some(isCurrent)" role="status">Аудио недоступно. Попробуй ещё раз.</p>
       <div v-if="chart.error || chart.chart?.incomplete" class="editorial-status">
         <p v-if="chart.chart?.incomplete">Часть серий сейчас недоступна.</p>
-        <button class="editorial-button" type="button" :disabled="chart.loading" @click="chart.load(true)">Повторить запрос</button>
+        <BaseButton :busy="chart.loading" @click="chart.load(true)">Повторить запрос</BaseButton>
       </div>
     </div>
   </div>
@@ -79,30 +75,9 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
   gap: var(--column-gap);
   align-items: center;
 }
-.series-link, .episodes :deep(a.podcast-chart__series) {
-  position: relative;
-  justify-self: start;
-  transition: color var(--motion-feedback) var(--motion-easing);
-}
-.series-link:hover, .episodes :deep(a.podcast-chart__series:hover) {
-  color: var(--color-accent);
-  text-decoration: underline;
-}
+.series-link { justify-self: start; transition: color var(--motion-feedback) var(--motion-easing); }
+.series-link:hover { color: var(--surface-accent); text-decoration: underline; }
 .timeline { width: min(100%, 24rem); }
-.episodes :deep(.podcast-chart__row) {
-  position: relative;
-  grid-template-columns: var(--size-tap) var(--episode-cover) minmax(0, 1fr) auto;
-  gap: var(--space-1) var(--space-2);
-  padding-block: var(--space-4);
-}
-.episodes :deep(.podcast-chart__row-control),
-.episodes :deep(.podcast-chart__row .podcast-cover),
-.episodes :deep(.podcast-chart__duration) { grid-row: 1 / span 2; align-self: center; }
-.episodes :deep(.podcast-chart__duration) { grid-column: 4; }
-.episodes :deep(.podcast-chart__title) { grid-column: 3; align-self: end; }
-.episodes :deep(.podcast-chart__series) { grid-area: 2 / 3; align-self: start; min-height: 0; }
-.episodes :deep(.podcast-chart__row[aria-current]) { background: var(--color-cover-placeholder); }
-.episodes :deep(.podcast-play-button)::after { content: ''; position: absolute; inset: 0; }
 @media (min-width: 768px) {
   .episodes { grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr)); }
   .episodes > * { grid-column: span 4; }

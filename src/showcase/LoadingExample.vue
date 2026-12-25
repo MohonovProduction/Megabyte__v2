@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import { ref } from 'vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
@@ -21,8 +22,8 @@ const choices: { state: State; label: string }[] = [
     <h3>Смена состояния выдачи</h3>
     <p class="editorial-meta">Выберите «Загрузка», затем «Показать контент». Пример работает без запросов к API.</p>
     <div class="editorial-filters" role="group" aria-label="Состояние выдачи">
-      <button v-for="choice in choices" :key="choice.state" type="button" class="editorial-button"
-        :aria-pressed="state === choice.state" @click="state = choice.state">{{ choice.label }}</button>
+      <BaseButton v-for="choice in choices" :key="choice.state" type="button"
+        :aria-pressed="state === choice.state" @click="state = choice.state">{{ choice.label }}</BaseButton>
     </div>
     <EditorialList id="showcase-loading-list" grid-class="editorial-grid--paper" variant="paper"
       :loading="state === 'loading'" :placeholders="state === 'loading' ? 2 : 0">

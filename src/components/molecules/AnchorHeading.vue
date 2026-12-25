@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import { nextTick, onScopeDispose, ref } from 'vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 
@@ -57,7 +58,7 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
         Не удалось скопировать автоматически. Скопируй ссылку вручную:
         <input ref="input" type="text" readonly :value="manual" />
       </label>
-      <button type="button" class="editorial-button" @click="dismiss">Закрыть</button>
+      <BaseButton type="button" @click="dismiss">Закрыть</BaseButton>
     </span>
   </component>
 </template>

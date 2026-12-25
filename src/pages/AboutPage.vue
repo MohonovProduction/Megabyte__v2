@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import AvatarImage from '@/components/atoms/AvatarImage.vue'
 import {ref, onScopeDispose} from 'vue'
 import {fetchTeam} from '@/api/articles'
@@ -44,9 +45,9 @@ const sections = [
         <h1 class="about-intro__title">О нас</h1>
         <p class="about-intro__lead">{{ about.lead }}</p>
         <p class="about-prose">{{ about.work }}</p>
-        <RouterLink class="editorial-button about-intro__contact" :to="{ name: 'about', hash: '#contacts' }">
+        <BaseButton class="about-intro__contact" :to="{ name: 'about', hash: '#contacts' }">
           Связаться с редакцией
-        </RouterLink>
+        </BaseButton>
       </header>
 
       <nav class="about-contents" aria-label="На этой странице">

@@ -10,6 +10,9 @@ import type {coverTokens} from '@/utils/articleAccent'
 import {episodeCount} from '@/utils/editorialContent'
 import type {Episode} from '@/types/content'
 import AppIcon from '@/components/atoms/AppIcon.vue'
+import BaseButton from '@/components/atoms/BaseButton.vue'
+import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
+import SegmentedControl from '@/components/molecules/SegmentedControl.vue'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import EpisodeCard from '@/components/molecules/EpisodeCard.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
@@ -34,13 +37,7 @@ const oldestFirst = ref(false)
 const episodes = computed(() => data.value?.episodes ?? [])
 const ordered = computed(() => oldestFirst.value ? [...episodes.value].reverse() : episodes.value)
 const latest = computed(() => episodes.value[0])
-const action = computed(() => {
-  const state = latest.value && isCurrent(latest.value) ? player.status : 'idle'
-  if (state === 'playing') return {icon: 'pause', label: 'Пауза'}
-  if (state === 'loading') return {icon: 'close', label: 'Отменить загрузку'}
-  if (state === 'error') return {icon: 'play_arrow', label: 'Попробовать ещё раз'}
-  return {icon: 'play_arrow', label: 'Слушать последний выпуск'}
-})
+const order = computed({ get: () => oldestFirst.value ? 'oldest' : 'newest', set: (value: string) => { oldestFirst.value = value === 'oldest' } })
 
 function isCurrent(item: Episode) {
   return player.track?.id === item.id && player.track.source === item.source
@@ -52,10 +49,10 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
 <template>
   <div class="editorial-home editorial-home--front series-page" :style="accent" :aria-busy="status === 'loading'">
     <div class="series-intro">
-      <RouterLink class="editorial-button series-back" :to="{ name: 'podcasts' }">
+      <BaseButton class="series-back" :to="{ name: 'podcasts' }">
         <AppIcon name="chevron_left"/>
         Все подкасты
-      </RouterLink>
+      </BaseButton>
       <header v-if="data || status === 'loading'" class="series-heading">
         <PodcastCover class="series-cover" :src="data?.cover" :loading="!data" eager @accent="accent = $event"/>
         <div v-if="data" class="series-copy motion-reveal">
@@ -64,11 +61,8 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
             <span class="editorial-meta">{{ episodeCount(episodes.length) }}</span>
           </div>
           <p v-if="data.description">{{ data.description }}</p>
-          <button v-if="latest?.source" type="button" class="editorial-button editorial-button--primary"
-                  @click="player.toggle(latest, episodes)">
-            <AppIcon :name="action.icon"/>
-            {{ action.label }}
-          </button>
+          <PodcastPlayButton v-if="latest?.source" presentation="text" idle-text="Слушать последний выпуск"
+            :episode-title="latest.title" :status="isCurrent(latest) ? player.status : 'idle'" @toggle="player.toggle(latest, episodes)"/>
         </div>
         <div v-else class="editorial-skeleton__copy" aria-hidden="true">
           <span class="editorial-skeleton__line"/>
@@ -82,10 +76,8 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
     <section v-if="data || status === 'loading'" class="editorial-section" aria-labelledby="episodes">
       <div class="section-bar">
         <AnchorHeading id="episodes" class="editorial-section__heading">Выпуски</AnchorHeading>
-        <div v-if="episodes.length > 1" class="switches" role="group" aria-label="Сортировка выпусков">
-          <button type="button" :aria-pressed="!oldestFirst" @click="oldestFirst = false">Сначала новые</button>
-          <button type="button" :aria-pressed="oldestFirst" @click="oldestFirst = true">Сначала старые</button>
-        </div>
+        <SegmentedControl v-if="episodes.length > 1" v-model="order" label="Сортировка выпусков"
+          :options="[{value:'newest', label:'Сначала новые'}, {value:'oldest',label:'Сначала старые'}]"/>
       </div>
       <div v-if="!data" class="episode-list" aria-hidden="true">
         <EditorialSkeleton v-for="i in 3" :key="i" variant="episode"/>

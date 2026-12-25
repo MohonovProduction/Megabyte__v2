@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import { onMounted, onScopeDispose, ref, shallowRef } from 'vue'
 import { getDocument, GlobalWorkerOptions, type PDFDocumentLoadingTask, type PDFDocumentProxy } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
@@ -61,7 +62,7 @@ onScopeDispose(disposeTask)
     <p v-if="status === 'loading'" class="sr-only" role="status">Загружаем страницы выпуска</p>
     <div v-else class="pdf-reader__error">
       <p role="alert">Не удалось показать выпуск.</p>
-      <button class="editorial-button" type="button" @click="load">Попробовать ещё раз</button>
+      <BaseButton type="button" @click="load">Попробовать ещё раз</BaseButton>
       <a class="reader-link" :href="url">Открыть PDF</a>
     </div>
   </template>
