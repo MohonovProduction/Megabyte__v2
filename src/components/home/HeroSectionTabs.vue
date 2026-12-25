@@ -32,7 +32,7 @@ void loadMore()
   <section class="split-hero" aria-label="Последние материалы">
     <RouterLink v-if="lead" class="editorial-card editorial-card--featured"
                 :to="{ name: 'publication', params: { id: lead.id } }">
-      <EditorialCover :src="lead.cover" eager/>
+      <EditorialCover article="featured" :src="lead.cover" eager/>
       <h1 id="featured-title" class="editorial-card__title">{{ lead.title }}</h1>
       <p v-if="lead.excerpt">{{ lead.excerpt }}</p>
     </RouterLink>

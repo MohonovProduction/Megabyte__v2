@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { articleCover } from '@/utils/articleCover'
+import { computed, ref, watch } from 'vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import { coverTokens } from '@/utils/articleAccent'
 import { vCoverTilt } from '@/directives/coverTilt'
 
-const props = defineProps<{ src?: string; eager?: boolean; onAccent?: (tokens: ReturnType<typeof coverTokens>) => void }>()
+const props = defineProps<{ src?: string; article?: 'card' | 'featured'; eager?: boolean; onAccent?: (tokens: ReturnType<typeof coverTokens>) => void }>()
 const failed = ref(false)
 const retry = ref(false)
+const preview = computed(() => props.article && props.src && !retry.value
+  ? articleCover(props.src, props.article)
+  : undefined)
 watch(() => props.src, () => {
   failed.value = false
   retry.value = false
@@ -20,7 +24,7 @@ function onLoad(event: Event) {
 
 function onError() {
   // A cover may allow display but deny canvas access.
-  if (props.onAccent && !retry.value) retry.value = true
+  if (preview.value || (props.onAccent && !retry.value)) retry.value = true
   else failed.value = true
 }
 </script>
@@ -29,7 +33,7 @@ function onError() {
   <div v-cover-tilt class="editorial-cover" :class="{ 'editorial-cover--empty': !src || failed }">
     <div class="editorial-cover__surface cover-tilt__surface">
       <DecodedImage v-if="src && !failed" :key="String(retry)" :crossorigin="onAccent && !retry ? 'anonymous' : undefined"
-                    :src="src" alt="" :loading="eager ? 'eager' : 'lazy'" @load="onLoad" @error="onError" />
+                    :sizes="preview?.sizes" :srcset="preview?.srcset" :src="preview?.src ?? src" alt="" :loading="eager ? 'eager' : 'lazy'" @load="onLoad" @error="onError" />
       <slot />
     </div>
   </div>

@@ -8,7 +8,7 @@ defineProps<{ item: Preview & Partial<Publication>; variant?: 'featured' | 'comp
 
 <template>
   <RouterLink class="editorial-card" :class="variant && `editorial-card--${variant}`" :to="{ name: 'publication', params: { id: item.id } }">
-    <EditorialCover :src="item.cover || item.image" :eager="Boolean(variant)">
+    <EditorialCover :article="variant === 'featured' ? 'featured' : 'card'" :src="item.cover || item.image" :eager="Boolean(variant)">
       <span v-if="item.topic" class="editorial-badge">{{ topicLabels[item.topic] }}</span>
     </EditorialCover>
     <div class="editorial-card__copy">

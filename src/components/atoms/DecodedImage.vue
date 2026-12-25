@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 
-const props = defineProps<{ src: string }>()
+const props = defineProps<{ src: string; sizes?: string; srcset?: string }>()
 const emit = defineEmits<{ error: [] }>()
 const element = ref<HTMLImageElement>()
 const state = ref<'loading' | 'ready' | 'error'>('loading')
@@ -26,6 +26,6 @@ async function show(event: Event) {
 </script>
 
 <template>
-  <img :key="src" ref="element" :src="src" decoding="async"
+  <img :key="src" ref="element" :sizes="sizes" :srcset="srcset" :src="src" decoding="async"
     :class="{ 'decoded-image--loading': state === 'loading', 'decoded-image--ready': state === 'ready' }" @load="show" @error="fail" />
 </template>
