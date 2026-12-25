@@ -12,8 +12,6 @@ const embedded = (name: string, detail: string, anchor?: string): RegistryRow =>
   ({ name, state: 'embedded', detail, anchor })
 const queued = (name: string, detail: string): RegistryRow =>
   ({ name, state: 'queued', detail })
-const unused = (name: string, detail: string): RegistryRow =>
-  ({ name, state: 'unused', detail })
 
 export const registryStates: Record<ComponentState, string> = {
   example: 'Есть пример',

@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "showcase:build": "vue-tsc -b && vite build --mode showcase",
     "showcase:preview": "vite preview --mode showcase --open /showcase.html",
-    "typecheck": "vue-tsc -b"
+    "typecheck": "vue-tsc -b",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "dependencies": {
     "axios": "^1.13.2",
@@ -23,10 +25,16 @@
     "vue-router": "^4.6.3"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^24.10.1",
     "@vitejs/plugin-vue": "^6.0.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
     "vite": "^7.2.4",
+    "vue-eslint-parser": "^10.5.1",
     "vue-tsc": "^3.1.4"
   }
 }

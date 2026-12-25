@@ -55,5 +55,5 @@ export function episodeCount(value: number | string) {
   const count = Number(value)
   if (!Number.isFinite(count)) return String(value)
   const form = plurals.select(count)
-  return `${count} ${form === 'one' ? 'выпуск' : form === 'few' ? 'выпуска' : 'выпусков'}`
+  return `${count}\u00a0${form === 'one' ? 'выпуск' : form === 'few' ? 'выпуска' : 'выпусков'}`
 }
