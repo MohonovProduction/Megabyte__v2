@@ -27,7 +27,7 @@ for (const path of files) {
   for (const style of styles) postcss.parse(style, { from: path }).walkDecls(decl => {
     if (decl.prop.startsWith('--')) {
       tokens.add(decl.prop); cssDefinitions.add(decl.prop)
-      if (name === 'assets/styles/tokens.css') centralDefinitions.add(decl.prop)
+      if ((/^assets\/styles\/tokens(?:\.[\w-]+)?\.css$/).test(name)) centralDefinitions.add(decl.prop)
     }
     for (const match of decl.value.matchAll(/var\(\s*(--[\w-]+)/g)) refs.add(match[1])
   })

@@ -2,6 +2,7 @@
 import AvatarImage from '@/components/atoms/AvatarImage.vue'
 import {computed, onMounted, onUnmounted, ref} from 'vue'
 import type {CatalogFilters, FilterOption} from '@/utils/catalog'
+import { contentCompactQuery } from '@/utils/breakpoints'
 import SearchInput from './SearchInput.vue'
 import MultiSelect from './MultiSelect.vue'
 import BottomSheet from './BottomSheet.vue'
@@ -11,7 +12,7 @@ import AppIcon from '../atoms/AppIcon.vue'
 
 const props = defineProps<{ authors: FilterOption[]; tags?: FilterOption[] }>()
 const filters = defineModel<CatalogFilters>({required: true})
-const media = window.matchMedia('(max-width: 767px)')
+const media = window.matchMedia(contentCompactQuery)
 const mobile = ref(media.matches)
 const sheet = ref('')
 
@@ -123,7 +124,7 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
   object-fit: cover
 }
 
-@media (max-width: 767px) {
+@media (width < 768px) {
   .selectors, .selectors--no-tags {
     grid-template-columns:1fr;
     gap: var(--space-2)

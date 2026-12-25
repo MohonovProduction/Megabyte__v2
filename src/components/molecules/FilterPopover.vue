@@ -96,7 +96,7 @@ button[aria-expanded=true] {
   transform: translateY(calc(-1 * var(--space-2)))
 }
 
-@media (max-width: 767px) {
+@media (width < 768px) {
   .filter-panel {
     position: relative;
     inset: auto;

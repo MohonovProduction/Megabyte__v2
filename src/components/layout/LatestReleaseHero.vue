@@ -134,10 +134,8 @@ function tilt(event: PointerEvent) {
 header {
   max-width: min(94%, 38rem);
   overflow-wrap: anywhere;
-  font: var(--type-reader-heading);
-  font-size: clamp(1.5rem, 5vw, 2.25rem);
-  line-height: 1.05;
-  letter-spacing: -.035em;
+  font: var(--type-release-title);
+  letter-spacing: var(--tracking-release-title);
 }
 p, h2 { margin: 0; }
 header p + p, .meta { color: var(--color-muted); }

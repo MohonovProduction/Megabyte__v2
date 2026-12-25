@@ -46,5 +46,5 @@ const action = computed(() => actions[props.status])
   color: var(--color-surface);
   background: var(--color-ink);
 }
-.podcast-play-button:disabled { opacity: .5; cursor: default; }
+.podcast-play-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 </style>

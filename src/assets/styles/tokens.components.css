@@ -1,0 +1,33 @@
+/* Shared component geometry; local and measured values stay with owners. */
+:root {
+    --sheet-height: 80svh;
+    --toc-line-height: var(--space-1);
+    --toc-line-gap: calc(var(--space-1) / 2);
+    --toc-collapsed-item: var(--space-4);
+    --toc-width: 20rem;
+    --paper-ratio: 1 / 1.414;
+    --player-width: 46rem;
+    --player-edge: max(var(--space-4), env(safe-area-inset-bottom));
+    --player-copy-height: var(--space-16);
+    --player-padding: var(--space-3);
+    --player-viewport-space: calc(var(--player-edge) + var(--player-copy-height) + 2 * var(--player-padding) + var(--space-2));
+    /* Room alongside the fixed mobile-menu toggle, including its tap target and gutter. */
+    --player-menu-clearance: calc(var(--space-16) + var(--space-6));
+}
+
+@media (max-width: 800px) {
+    :root {
+        --player-padding: var(--space-2);
+        --player-viewport-space: calc(var(--player-edge) + var(--player-copy-height) + var(--size-tap) + var(--space-1) + 2 * var(--player-padding) + var(--space-2));
+    }
+}
+
+:root {
+  --overlay-backdrop: color-mix(in srgb, var(--color-ink) 35%, transparent);
+  --overlay-backdrop-toc: rgb(0 0 0 / 40%);
+  --sheet-filter-max-height: 85dvh;
+  --opacity-player-disabled: .4;
+  --header-logo-width: 126px;
+  --header-logo-height: 28px;
+  --header-nav-target: var(--space-8);
+}

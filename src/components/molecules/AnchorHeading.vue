@@ -88,7 +88,7 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
   font: var(--type-body);
   cursor: pointer;
 }
-@media (max-width: 767.98px) {
+@media (width < 768px) {
   .anchor-heading__button .app-icon { scale: .8; }
 }
 .anchor-heading__button:hover { color: var(--color-ink); }

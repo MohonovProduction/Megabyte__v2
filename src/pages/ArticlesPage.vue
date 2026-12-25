@@ -137,7 +137,7 @@ onUnmounted(() => {
   }
 }
 
-@media (max-width: 767px) {
+@media (width < 768px) {
   .articles {
     padding-top: var(--space-3)
   }
@@ -146,7 +146,7 @@ onUnmounted(() => {
     grid-row: 1;
     position: sticky;
     top: calc(var(--header-top) + var(--header-height) + var(--space-2));
-    z-index: 10;
+    z-index: var(--layer-sticky);
     transition: top var(--motion-panel) var(--motion-easing)
   }
 

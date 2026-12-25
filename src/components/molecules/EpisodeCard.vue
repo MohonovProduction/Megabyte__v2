@@ -52,7 +52,7 @@ defineEmits<{ toggle: [] }>()
   white-space: pre-line;
   font: var(--type-body);
 }
-@media (max-width: 767.98px) {
+@media (width < 768px) {
   .episode-detail { padding-inline: var(--space-2); column-gap: var(--space-2); }
   .episode-card .episode-description { grid-column: 1 / -1; }
 }

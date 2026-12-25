@@ -3,13 +3,13 @@
     width: min(1320px, calc(100% - 28px));
     height: var(--header-height);
     margin: 0 auto;
-    padding: 8px 12px;
+    padding: var(--space-2) var(--space-3);
     overflow: hidden;
     display: block;
     position: sticky;
-    z-index: 20;
+    z-index: var(--layer-header);
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-background);
     box-shadow: var(--shadow-header);
     transition: width var(--motion-panel) var(--motion-easing), background-color var(--motion-list) var(--motion-easing),
@@ -43,28 +43,28 @@
 }
 
 .header .brand img {
-    width: 126px;
-    height: 28px
+    width: var(--header-logo-width);
+    height: var(--header-logo-height)
 }
 
 .nav {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     z-index: 3;
 }
 
 .nav > :where(a, button), .header-search button {
-    font: 650 9px/1.55 var(--font-primary);
-    letter-spacing: .1em;
+    font: var(--type-nav);
+    letter-spacing: var(--tracking-nav);
     text-transform: uppercase;
     color: var(--color-ink);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
-    min-height: var(--space-8);
-    min-width: var(--space-8);
+    min-height: var(--header-nav-target);
+    min-width: var(--header-nav-target);
     padding: 0 var(--space-2);
     border: 0;
     border-radius: var(--radius-pill);
@@ -123,7 +123,7 @@
     border: 0;
     outline: 0;
     background: transparent;
-    font: 600 14px var(--font-primary)
+    font: var(--type-nav-search)
 }
 
 .header--search {

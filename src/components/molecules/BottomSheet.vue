@@ -16,8 +16,8 @@ onMounted(() => dialog.value?.showModal())
 </template>
 <style scoped>
 :global(html:has(dialog[open])) { overflow:hidden }
-dialog { width:100%; max-width:none; max-height:85dvh; margin:auto 0 0; border:0; border-radius:var(--radius-card) var(--radius-card) 0 0; background:var(--color-surface); color:var(--color-ink); padding:0; overscroll-behavior:contain }
-dialog::backdrop { background:color-mix(in srgb,var(--color-ink) 35%, transparent) }
+dialog { width:100%; max-width:none; max-height:var(--sheet-filter-max-height); margin:auto 0 0; border:0; border-radius:var(--radius-card) var(--radius-card) 0 0; background:var(--color-surface); color:var(--color-ink); padding:0; overscroll-behavior:contain }
+dialog::backdrop { background:var(--overlay-backdrop) }
 .sheet-body { padding:var(--space-4); padding-bottom:calc(var(--space-6) + env(safe-area-inset-bottom)) }
 .sheet-head { margin:0 0 var(--space-4); justify-content:space-between; align-items:center }
 .sheet-head h2 { background:none; padding:0; margin:0; font:var(--type-compact); cursor:default; color:var(--color-ink) }

@@ -86,7 +86,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-@media (max-width: 767.98px) {
+@media (width < 768px) {
   .editorial-section--hero .story-pair {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -327,7 +327,7 @@
 
 .content-pagination button:disabled {
   color: var(--color-muted);
-  opacity: .5;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

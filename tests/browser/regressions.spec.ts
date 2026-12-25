@@ -25,3 +25,20 @@ test('article listing keeps visible keyboard focus and does not offer unimplemen
   }
   await expect(page.getByRole('button', { name: 'Теги' })).toHaveCount(0)
 })
+
+test('semantic accent follows a scoped theme, and filter breakpoint changes at 768px', async ({ page }) => {
+  await page.goto('/showcase.html')
+  const result = await page.evaluate(() => {
+    const host = document.createElement('div'); host.className = 'reader-page'
+    host.style.setProperty('--color-accent', 'rgb(12, 34, 56)')
+    const swatch = document.createElement('span'); swatch.style.backgroundColor = 'var(--surface-accent)'
+    host.appendChild(swatch); document.body.appendChild(host)
+    const color = getComputedStyle(swatch).backgroundColor; host.remove(); return color
+  })
+  expect(result).toBe('rgb(12, 34, 56)')
+  for (const width of [767, 768]) {
+    await page.setViewportSize({ width, height: 900 })
+    const group = page.locator('#catalog-filters .catalog-controls')
+    await expect(group.getByRole('button', { name: 'Фильтрация' })).toHaveCount(width < 768 ? 1 : 0)
+  }
+})

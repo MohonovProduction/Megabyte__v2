@@ -12,7 +12,7 @@
 
   .mobile-menu-button {
     inset-block-end: var(--menu-edge);
-    z-index: 50;
+    z-index: var(--layer-mobile-toggle);
     inline-size: var(--menu-size);
     block-size: var(--menu-size);
     display: grid;
@@ -26,7 +26,7 @@
 
   .mobile-menu {
     inset-block-end: calc(var(--menu-edge) + var(--menu-size) + var(--space-3));
-    z-index: 49;
+    z-index: var(--layer-mobile-menu);
     inline-size: min(280px, calc(100vw - var(--space-8)));
     max-block-size: calc(100dvh - var(--menu-edge) - var(--menu-size) - var(--space-8));
     overflow-y: auto;
