@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { reactive, ref, onScopeDispose } from 'vue'
-import { fetchTeam } from '@/api/articles'
+import {reactive, ref, onScopeDispose} from 'vue'
+import {fetchTeam} from '@/api/articles'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
-import { about, mediaRegistration } from '@/content/about'
+import {about, mediaRegistration} from '@/content/about'
 
 const failedPortraits = reactive(new Set<string>())
 
@@ -14,6 +14,7 @@ const groups = ref<Awaited<ReturnType<typeof fetchTeam>>>([])
 const loading = ref(false)
 const error = ref(false)
 const controller = new AbortController()
+
 async function loadTeam() {
   loading.value = true
   error.value = false
@@ -25,15 +26,16 @@ async function loadTeam() {
     loading.value = false
   }
 }
+
 void loadTeam()
 onScopeDispose(() => controller.abort())
 
 const sections = [
-  { id: 'formats', title: 'Что мы делаем' },
-  { id: 'team', title: 'Кто делает «Мегабайт»' },
-  { id: 'projects', title: 'Проекты' },
-  { id: 'contacts', title: 'Контакты редакции' },
-  { id: 'official', title: 'Официальная информация' },
+  {id: 'formats', title: 'Что мы делаем'},
+  {id: 'team', title: 'Кто делает «Мегабайт»'},
+  {id: 'projects', title: 'Проекты'},
+  {id: 'contacts', title: 'Контакты редакции'},
+  {id: 'official', title: 'Официальная информация'},
 ] as const
 </script>
 
@@ -61,7 +63,11 @@ const sections = [
         <AnchorHeading id="formats" class="about-heading" in-gutter>Что мы делаем</AnchorHeading>
         <ul class="about-grid">
           <li v-for="format in about.formats" :key="format.to" class="about-panel">
-            <h3><RouterLink class="about-link" :to="format.to">{{ format.title }}<AppIcon name="arrow_forward"/></RouterLink></h3>
+            <h3>
+              <RouterLink class="about-link" :to="format.to">{{ format.title }}
+                <AppIcon name="arrow_forward"/>
+              </RouterLink>
+            </h3>
             <p v-if="format.description">{{ format.description }}</p>
           </li>
         </ul>
@@ -97,7 +103,8 @@ const sections = [
             <h3>{{ project.title }}</h3>
             <p>{{ project.description }}</p>
             <a v-if="project.href" class="about-link" :href="project.href" :aria-label="'Подробнее: ' + project.title">
-              Подробнее<AppIcon name="arrow_outward"/>
+              Подробнее
+              <AppIcon name="arrow_outward"/>
             </a>
           </li>
         </ul>
@@ -125,12 +132,26 @@ const sections = [
         <dl class="about-panel about-official">
           <div>
             <dt>Регистрация СМИ</dt>
-            <dd>{{ mediaRegistration.number }}, <time :datetime="mediaRegistration.dateISO">{{ mediaRegistration.date }}</time></dd>
+            <dd>{{ mediaRegistration.number }},
+              <time :datetime="mediaRegistration.dateISO">{{ mediaRegistration.date }}</time>
+            </dd>
           </div>
-          <div><dt>Главный редактор</dt><dd>{{ about.official.editor }}</dd></div>
-          <div><dt>Учредитель</dt><dd>{{ about.official.founder }}</dd></div>
-          <div><dt>Адрес учредителя и редакции</dt><dd>{{ about.official.address }}</dd></div>
-          <div><dt>Возрастное ограничение</dt><dd>{{ about.official.ageRating }}</dd></div>
+          <div>
+            <dt>Главный редактор</dt>
+            <dd>{{ about.official.editor }}</dd>
+          </div>
+          <div>
+            <dt>Учредитель</dt>
+            <dd>{{ about.official.founder }}</dd>
+          </div>
+          <div>
+            <dt>Адрес учредителя и редакции</dt>
+            <dd>{{ about.official.address }}</dd>
+          </div>
+          <div>
+            <dt>Возрастное ограничение</dt>
+            <dd>{{ about.official.ageRating }}</dd>
+          </div>
         </dl>
       </section>
     </div>
@@ -149,11 +170,22 @@ const sections = [
   overflow-wrap: anywhere;
 }
 
-.about-column :is(h1, h2, h3, p, dl, dd) { margin: 0; }
-.about-intro__title { font: var(--type-display); }
+.about-column :is(h1, h2, h3, p, dl, dd) {
+  margin: 0;
+}
+
+.about-intro__title {
+  font: var(--type-display);
+}
+
 .about-intro__lead,
-.about-heading { font: var(--type-reader-heading); }
-.about-intro__contact { justify-self: start; }
+.about-heading {
+  font: var(--type-reader-heading);
+}
+
+.about-intro__contact {
+  justify-self: start;
+}
 
 .about-contents ul {
   display: flex;
@@ -164,6 +196,7 @@ const sections = [
   padding: 0;
   font: var(--type-compact);
 }
+
 .about-contents a {
   display: inline-flex;
   min-block-size: var(--size-tap);
@@ -187,25 +220,39 @@ const sections = [
   min-width: 0;
 }
 
-.about-panel h3 { font: var(--type-card); }
+.about-panel h3 {
+  font: var(--type-card);
+}
+
 .about-panel p,
 .about-contact dt,
 .about-official dt,
-.about-team__role { color: var(--color-muted); }
+.about-team__role {
+  color: var(--color-muted);
+}
 
 .about-team {
   list-style: none;
   padding: 0;
   margin: 0;
 }
+
 .about-team__lead {
   display: grid;
   grid-template-columns: var(--space-12) minmax(0, 1fr);
   gap: var(--space-3);
   align-items: center;
 }
-.about-team__name { font-weight: 600; transition: color var(--motion-feedback) var(--motion-easing); }
-.about-team__lead:hover { color: var(--color-accent); }
+
+.about-team__name {
+  font-weight: 600;
+  transition: color var(--motion-feedback) var(--motion-easing);
+}
+
+.about-team__lead:hover {
+  color: var(--color-accent);
+}
+
 .about-team__portrait {
   display: grid;
   place-items: center;
@@ -215,6 +262,7 @@ const sections = [
   color: var(--color-muted);
   background: var(--color-cover-placeholder);
 }
+
 .about-team__portrait img {
   display: block;
   width: 100%;
@@ -237,16 +285,31 @@ const sections = [
   color: var(--color-accent);
 }
 
-.about-contact { font-style: normal; }
+.about-contact {
+  font-style: normal;
+}
+
 .about-contact dl {
   display: grid;
   grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   gap: var(--space-2) var(--column-gap);
 }
-.about-social { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--column-gap); }
-.about-social a { display: inline-flex; min-block-size: var(--size-tap); align-items: center; }
+
+.about-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--column-gap);
+}
+
+.about-social a {
+  display: inline-flex;
+  min-block-size: var(--size-tap);
+  align-items: center;
+}
 
 @media (min-width: 768px) {
-  .about-grid { --about-columns: 2; }
+  .about-grid {
+    --about-columns: 2;
+  }
 }
 </style>

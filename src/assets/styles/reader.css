@@ -257,6 +257,7 @@
 }
 
 .reader-tags {
+  text-transform: uppercase;
   width: min(100%, var(--reader-measure));
   margin: 0 auto;
   font: var(--type-reader);

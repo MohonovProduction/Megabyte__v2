@@ -87,13 +87,8 @@ function submitSearch() {
       <div v-else key="navigation" class="header-content">
         <nav class="nav nav--primary" aria-label="Основная навигация">
           <template v-for="link in links" :key="link.label">
-            <a v-if="link.href" :href="link.href">
-              <AppIcon :name="link.icon" :size="16"/>
-              {{ link.label }}</a>
-            <RouterLink v-else :to="link.to!">
-              <AppIcon :name="link.icon" :size="16"/>
-              {{ link.label }}
-            </RouterLink>
+            <a v-if="link.href" :href="link.href">{{ link.label }}</a>
+            <RouterLink v-else :to="link.to!">{{ link.label }}</RouterLink>
           </template>
         </nav>
         <RouterLink class="brand" to="/" aria-label="Мегабайт Медиа">
