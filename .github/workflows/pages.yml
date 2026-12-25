@@ -27,6 +27,7 @@ jobs:
       - name: Build SPA and deep-link fallback
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          VITE_SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
           VITE_API_BASE_URL: https://mbradio.ru
         run: |
           npm run build -- --base "${PAGES_BASE_PATH%/}/"

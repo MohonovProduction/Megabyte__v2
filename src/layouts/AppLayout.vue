@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { typographText } from '@/utils/textTypography'
+import { updateMetadata } from '@/utils/pageMetadata'
 import PodcastPlayer from '@/components/layout/PodcastPlayer.vue'
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -8,10 +8,8 @@ import SiteHeader from '@/components/layout/SiteHeader.vue'
 const route = useRoute()
 const reader = new Set(['publication', 'newspaper'])
 const theme = computed(() => reader.has(String(route.name)) ? 'reader' : 'editorial')
-const titles: Record<string, string> = { podcasts: 'Подкасты', podcast: 'Серия', newspapers: 'На бумаге', newspaper: 'Выпуск', publication: 'Статья', author: 'Автор', about: 'О нас', topic: 'Рубрика', stories: 'Большие истории', articles: 'Статьи', 'not-found': 'Страница не найдена' }
-watch(() => route.fullPath, () => {
-  const title = titles[String(route.name)]
-  document.title = typographText(title ? title + ' — Мегабайт' : 'Мегабайт Медиа')
+watch(() => route.path, path => {
+  updateMetadata(path, route.name === 'not-found' ? { title: 'Страница не найдена' } : undefined)
 }, { immediate: true })
 </script>
 

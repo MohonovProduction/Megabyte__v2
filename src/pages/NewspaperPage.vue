@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
+import { updateMetadata } from '@/utils/pageMetadata'
 import { computed, ref, watch, toRef, defineAsyncComponent } from 'vue'
 import { useRouteResource } from '@/composables/useRouteResource'
 import { fetchIssue } from '@/api/content'
@@ -9,6 +11,11 @@ const PdfReader = defineAsyncComponent(() => import('@/components/molecules/PdfR
 const readerMounted = ref(false)
 const props = defineProps<{ id: string }>()
 const { data, status, load } = useRouteResource(toRef(props, 'id'), fetchIssue)
+const route = useRoute()
+const pagePath = route.path
+watch(data, value => {
+  if (value && route.path === pagePath) updateMetadata(pagePath, value)
+}, { immediate: true })
 const coverRatio = ref<number>()
 const previewRatio = computed(() => coverRatio.value
   ?? (data.value?.type === 'newton' ? 'var(--paper-cover-frame)' : 'var(--paper-ratio)'))

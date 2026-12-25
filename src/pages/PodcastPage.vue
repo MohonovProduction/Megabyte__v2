@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
+import { updateMetadata } from '@/utils/pageMetadata'
 import { computed, ref, toRef, watch } from 'vue'
 import { useRouteResource } from '@/composables/useRouteResource'
 import { fetchSeries } from '@/api/content'
@@ -16,6 +18,11 @@ import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 
 const props = defineProps<{ id: string }>()
 const { data, status, load } = useRouteResource(toRef(props, 'id'), fetchSeries)
+const route = useRoute()
+const pagePath = route.path
+watch(data, value => {
+  if (value && route.path === pagePath) updateMetadata(pagePath, value)
+}, { immediate: true })
 const player = usePlayerStore()
 const chart = usePodcastChartStore()
 const accent = ref<ReturnType<typeof coverTokens>>()

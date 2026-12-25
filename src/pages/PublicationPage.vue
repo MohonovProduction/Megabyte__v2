@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { updateMetadata } from '@/utils/pageMetadata'
 import {computed, ref, toRef, watch} from 'vue'
 import { topicLabels } from '@/stores/publications'
 import {coverTokens} from '@/utils/articleAccent'
@@ -16,6 +17,10 @@ import {useRouteResource} from '@/composables/useRouteResource'
 const props = defineProps<{ id: string }>()
 const {data: article, status, load} = useRouteResource(toRef(props, 'id'), fetchArticle)
 const route = useRoute()
+const pagePath = route.path
+watch(article, value => {
+  if (value && route.path === pagePath) updateMetadata(pagePath, value)
+}, { immediate: true })
 const editorialLayout = computed(() => route.query.layout === 'editorial')
 const badges = computed(() => article.value?.tags.map(label => {
   const normalized = label.trim().toLowerCase().replaceAll('ё', 'е')

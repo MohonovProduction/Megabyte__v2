@@ -1,0 +1,33 @@
+export const sections: Record<string, [string, string]> = {
+  '': ['Мегабайт — молодёжное медиа Университета ИТМО', 'Рассказываем о науке, учёбе и жизни Петербурга. Читайте статьи и большие истории, слушайте подкасты и листайте печатные выпуски «Мегабайта».'],
+  articles: ['Статьи', 'Читайте статьи «Мегабайта» о науке, учёбе и жизни Петербурга. Ищите материалы по ключевым словам, авторам и дате.'],
+  podcasts: ['Подкасты', 'Слушайте подкасты «Мегабайта». Выбирайте серию и находите новые выпуски.'],
+  newspapers: ['На бумаге', 'Читайте газету «Мегабайт» и журнал NewTone. Свежие номера и архив печатных изданий ИТМО.'],
+  stories: ['Большие истории', 'Большие истории и мультимедийные спецпроекты редакции «Мегабайта».'],
+  about: ['О нас', 'Знакомьтесь с редакцией молодёжного медиа Университета ИТМО, нашими проектами и контактами.'],
+  'topics/study': ['Учёба', 'Статьи «Мегабайта» об образовании и учёбе в ИТМО.'],
+  'topics/science': ['Наука', 'Статьи «Мегабайта» о науке, исследованиях и технологиях.'],
+  'topics/daily': ['Будни', 'Истории «Мегабайта» о повседневной жизни студентов и Петербурга.'],
+  'topics/entertainment': ['Досуг', 'Материалы «Мегабайта» о культуре и досуге в Петербурге.'],
+}
+
+export type PageInfo = { title?: string; description?: string; cover?: string }
+export function metadata(path: string, base: string, og: string, twitter: string, info?: PageInfo) {
+  const section = Object.hasOwn(sections, path) ? sections[path] : undefined
+  const name = info?.title || section?.[0]
+  const title = name ? name + (path ? ' — Мегабайт' : '') : 'Мегабайт Медиа'
+  const description = info?.description?.trim() || section?.[1] || sections[''][1]
+  const url = new URL(path ? path + (section ? '/' : '') : '', base).href
+  const image = info?.cover || og
+  const alt = info?.cover ? title : 'Мегабайт — молодёжное медиа Университета ИТМО'
+  return {
+    title, description,
+    'og:title': title, 'og:description': description, 'og:url': url,
+    'og:site_name': 'Мегабайт', 'og:locale': 'ru_RU',
+    'og:type': path.startsWith('publication/') ? 'article' : 'website',
+    'og:image': image, 'og:image:alt': alt,
+    'twitter:card': info?.cover || !twitter.endsWith('512x512.png') ? 'summary_large_image' : 'summary',
+    'twitter:title': title, 'twitter:description': description,
+    'twitter:image': info?.cover || twitter, 'twitter:image:alt': alt,
+  }
+}

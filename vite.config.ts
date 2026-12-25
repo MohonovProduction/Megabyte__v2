@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module'
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig, type Plugin } from 'vite'
+import { seoPlugin } from './seoPlugin'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 const require = createRequire(import.meta.url)
@@ -49,7 +50,8 @@ function editorialTypography(): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [vue(), editorialTypography()],
+  plugins: [vue(), editorialTypography(), mode !== 'showcase' &&
+    seoPlugin(loadEnv(mode, process.cwd()).VITE_SITE_ORIGIN || 'https://mbradio.ru')],
   build: mode === 'showcase'
     ? {
         outDir: 'dist-showcase',
