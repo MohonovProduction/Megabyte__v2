@@ -1,40 +1,22 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, shallowRef } from 'vue'
 
-const groups = [
-  { title: 'Палитра', preview: 'color', names: [
-    '--color-background', '--color-surface', '--color-ink', '--color-muted', '--color-line',
-    '--color-accent', '--color-accent-hover', '--color-cover-placeholder', '--color-music',
-    '--color-footer-surface', '--color-footer-text', '--color-footer-muted',
-  ] },
-  { title: 'Типографика', preview: 'type', names: [
-    '--font-primary', '--font-heading', '--type-display', '--type-section', '--type-card', '--type-compact',
-    '--type-body', '--type-meta', '--type-badge', '--type-reader', '--type-reader-heading',
-  ] },
-  { title: 'Сетка и отступы', preview: 'none', names: [
-    '--page-columns', '--catalog-columns', '--catalog-page-size', '--archive-columns', '--article-columns', '--podcast-columns',
-    '--container-max', '--page-gutter', '--home-container-max', '--home-gutter', '--column-gap', '--section-gap', '--heading-gap',
-    '--home-section-gap', '--featured-block-gap', '--home-heading-gap', '--section-content-gap', '--pagination-spacing', '--pagination-gap-width',
-  ] },
-  { title: 'Интервалы', preview: 'size', names: [
-    '--space-1', '--space-2', '--space-3', '--space-4', '--space-5',
-    '--space-6', '--space-8', '--space-10', '--space-12', '--space-16', '--space-20', '--space-24',
-  ] },
-  { title: 'Обложки и размеры', preview: 'none', names: [
-    '--cover-square', '--cover-landscape', '--paper-cover-frame', '--paired-cover-frame', '--size-tap', '--episode-cover', '--series-cover-max',
-    '--compact-cover', '--reader-measure', '--reader-cover-width', '--reader-cover-min-height',
-    '--header-height', '--header-top', '--reader-photo-max-height', '--reader-cover-scrim', '--reader-gallery-height', '--reader-min-height',
-    '--author-avatar-size', '--author-content-min', '--skeleton-line', '--skeleton-secondary-line',
-  ] },
-  { title: 'Скругления и тени', preview: 'none', names: [
-    '--radius-card', '--radius-small', '--radius-pill', '--shadow-card', '--shadow-paper', '--shadow-header',
-  ] },
-  { title: 'Движение и фокус', preview: 'none', names: [
-    '--motion-feedback', '--motion-list', '--motion-pagination', '--motion-pagination-easing', '--motion-panel', '--motion-flip',
-    '--motion-list-offset', '--motion-easing', '--motion-symmetric', '--motion-player-enter', '--motion-player-leave',
-    '--skeleton-duration', '--focus-width', '--cover-tilt-angle', '--cover-tilt-depth',
-  ] },
-] as const
+// The files are the source of truth; a new central token appears automatically.
+const styles = import.meta.glob('/src/assets/styles/tokens*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+const names = [...new Set(Object.values(styles).flatMap(style => [...style.matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1])))].sort()
+const definitions = [
+  { title: 'Палитра и семантические поверхности', preview: 'color', matches: /^(--color-|--text-|--surface-|--overlay-|--focus-color$|--border-subtle$)/ },
+  { title: 'Типографика', preview: 'type', matches: /^(--font-|--type-)/ },
+  { title: 'Интервалы', preview: 'size', matches: /^--space-/ },
+  { title: 'Сетка и раскладка', preview: 'none', matches: /(?:columns|container|max|gutter|gap|pagination|spacing)/ },
+  { title: 'Движение и фокус', preview: 'none', matches: /^(--motion-|--focus-|--cover-tilt-|--skeleton-duration)/ },
+  { title: 'Скругления и тени', preview: 'none', matches: /^(--radius-|--shadow-)/ },
+  { title: 'Компонентные роли и размеры', preview: 'none', matches: /.*/ },
+]
+const groups = definitions.map((group, index) => ({
+  ...group,
+  names: names.filter(name => group.matches.test(name) && !definitions.slice(0,index).some(previous => previous.matches.test(name))),
+})).filter(group => group.names.length)
 
 const computedTokens = shallowRef<Record<string, string>>({})
 function readTokens() {

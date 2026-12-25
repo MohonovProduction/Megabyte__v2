@@ -1,0 +1,45 @@
+name: Design system checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, refactor]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: design-system-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # same as Pages workflow
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check:ds
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run showcase:build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui -- --workers=2
+      - name: Save browser screenshots and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-system-browser-results
+          path: test-results/
+          if-no-files-found: ignore
+      - name: Save showcase build
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-system-showcase
+          path: dist-showcase/

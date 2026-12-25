@@ -2,6 +2,7 @@
 import {computed, onMounted, ref} from 'vue'
 import {fetchTopicArticles} from '@/api/articles'
 import {stories} from '@/api/mocks/home'
+import type { Story } from '@/types/content'
 import {usePagedContent} from '@/composables/usePagedContent'
 import {usePodcastChartStore} from '@/stores/podcastChart'
 import {usePlayerStore} from '@/stores/player'
@@ -14,6 +15,8 @@ import PodcastTimeline from '@/components/atoms/PodcastTimeline.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 
+const props = defineProps<{ storyItems?: readonly Story[] }>()
+const storyItems = computed(() => props.storyItems ?? stories)
 const tabs = {articles: 'Статьи', stories: 'Большие истории', podcasts: 'Подкасты'}
 const selected = ref<keyof typeof tabs>('articles')
 const {items, loading, error, loadMore} = usePagedContent(
@@ -48,7 +51,7 @@ void loadMore()
                          variant="text" heading-level="h2" :show-topic="false"/>
           </template>
           <template v-else-if="selected === 'stories'">
-            <ArchiveCard v-for="story in stories.slice(0, 2)" :key="story.href" class="story"
+            <ArchiveCard v-for="story in storyItems.slice(0, 2)" :key="story.href" class="story"
                          :title="story.title" :cover="story.image" :href="story.href"/>
           </template>
           <template v-else>

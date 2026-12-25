@@ -1,0 +1,373 @@
+[
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "width",
+    "value": "1px",
+    "count": 1,
+    "reason": "Visually hidden or intersection-observer sentinel; intrinsic accessibility geometry."
+  },
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "height",
+    "value": "1px",
+    "count": 1,
+    "reason": "Visually hidden or intersection-observer sentinel; intrinsic accessibility geometry."
+  },
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "grid-template-columns",
+    "value": "var(--size-tap) var(--size-tap) minmax(0, 1fr) minmax(12rem, 1.4fr) var(--size-tap)",
+    "count": 1,
+    "reason": "Intrinsic grid track sizing or tabular time/metadata width; not a general spacing scale."
+  },
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "max-block-size",
+    "value": "calc(100dvh - var(--player-viewport-space) - env(safe-area-inset-top) - var(--space-4))",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "z-index",
+    "value": "1",
+    "count": 2,
+    "reason": "Local stacking context or overlay order within the owning component; not a global layer."
+  },
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "max-height",
+    "value": "60svh",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "max-width",
+    "value": "min(calc(var(--toc-width) + var(--space-12)), 36vw)",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "max-block-size",
+    "value": "min(var(--sheet-height), calc(100dvh - var(--toc-sheet-edge) - max(var(--space-4), env(safe-area-inset-top))))",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "max-block-size",
+    "value": "40svh",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "grid-template-columns",
+    "value": "var(--size-tap) var(--episode-cover) minmax(0, 1fr) 8ch",
+    "count": 1,
+    "reason": "Intrinsic grid track sizing or tabular time/metadata width; not a general spacing scale."
+  },
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "font-weight",
+    "value": "600",
+    "count": 1,
+    "reason": "Existing emphasis in the editorial content role; preserve until semantic role cleanup."
+  },
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "min-height",
+    "value": "120px",
+    "count": 1,
+    "reason": "Component-local geometry preserving the existing layout; reviewed against the shared scale."
+  },
+  {
+    "file": "assets/styles/catalog.css",
+    "prop": "grid-template-columns",
+    "value": "var(--size-tap) var(--episode-cover) minmax(0, 2fr) minmax(0, 1fr) 8ch",
+    "count": 1,
+    "reason": "Intrinsic grid track sizing or tabular time/metadata width; not a general spacing scale."
+  },
+  {
+    "file": "assets/styles/editorial.css",
+    "prop": "width",
+    "value": "1px",
+    "count": 1,
+    "reason": "Visually hidden or intersection-observer sentinel; intrinsic accessibility geometry."
+  },
+  {
+    "file": "assets/styles/editorial.css",
+    "prop": "height",
+    "value": "1px",
+    "count": 1,
+    "reason": "Visually hidden or intersection-observer sentinel; intrinsic accessibility geometry."
+  },
+  {
+    "file": "assets/styles/foundation.css",
+    "prop": "min-width",
+    "value": "320px",
+    "count": 1,
+    "reason": "Baseline foundation layout or fallback font metrics; preserve until final cleanup."
+  },
+  {
+    "file": "assets/styles/foundation.css",
+    "prop": "min-height",
+    "value": "100dvh",
+    "count": 1,
+    "reason": "Baseline foundation layout or fallback font metrics; preserve until final cleanup."
+  },
+  {
+    "file": "assets/styles/foundation.css",
+    "prop": "font-size",
+    "value": "14px",
+    "count": 1,
+    "reason": "Baseline foundation layout or fallback font metrics; preserve until final cleanup."
+  },
+  {
+    "file": "assets/styles/foundation.css",
+    "prop": "line-height",
+    "value": "1.55",
+    "count": 1,
+    "reason": "Baseline foundation layout or fallback font metrics; preserve until final cleanup."
+  },
+  {
+    "file": "assets/styles/foundation.css",
+    "prop": "width",
+    "value": "min(1212px,calc(100% - 52px))",
+    "count": 1,
+    "reason": "Baseline foundation layout or fallback font metrics; preserve until final cleanup."
+  },
+  {
+    "file": "assets/styles/foundation.css",
+    "prop": "font-family",
+    "value": "'Material Symbols Rounded'",
+    "count": 1,
+    "reason": "Material Symbols font face is coupled to the icon glyph asset."
+  },
+  {
+    "file": "assets/styles/foundation.css",
+    "prop": "line-height",
+    "value": "1",
+    "count": 1,
+    "reason": "Material Symbols glyph metrics or legacy foundation typography; retained during migration."
+  },
+  {
+    "file": "assets/styles/foundation.css",
+    "prop": "font-weight",
+    "value": "620",
+    "count": 1,
+    "reason": "Material Symbols glyph metrics or legacy foundation typography; retained during migration."
+  },
+  {
+    "file": "assets/styles/layout.css",
+    "prop": "width",
+    "value": "min(1320px, calc(100% - 28px))",
+    "count": 1,
+    "reason": "Header-specific legacy geometry, local stacking or translucent surface; preserve until cleanup."
+  },
+  {
+    "file": "assets/styles/layout.css",
+    "prop": "gap",
+    "value": "18px",
+    "count": 1,
+    "reason": "Header-specific legacy geometry, local stacking or translucent surface; preserve until cleanup."
+  },
+  {
+    "file": "assets/styles/layout.css",
+    "prop": "z-index",
+    "value": "2",
+    "count": 1,
+    "reason": "Header-specific legacy geometry, local stacking or translucent surface; preserve until cleanup."
+  },
+  {
+    "file": "assets/styles/layout.css",
+    "prop": "z-index",
+    "value": "3",
+    "count": 1,
+    "reason": "Header-specific legacy geometry, local stacking or translucent surface; preserve until cleanup."
+  },
+  {
+    "file": "assets/styles/layout.css",
+    "prop": "background",
+    "value": "rgb(255 255 255 / 82%)",
+    "count": 1,
+    "reason": "Header-specific legacy geometry, local stacking or translucent surface; preserve until cleanup."
+  },
+  {
+    "file": "assets/styles/motion.css",
+    "prop": "inline-size",
+    "value": "min(280px, calc(100vw - var(--space-8)))",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/motion.css",
+    "prop": "max-block-size",
+    "value": "calc(100dvh - var(--menu-edge) - var(--menu-size) - var(--space-8))",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/reader.css",
+    "prop": "padding",
+    "value": "clamp(var(--space-4), 5vw, var(--space-10))",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/reader.css",
+    "prop": "z-index",
+    "value": "-1",
+    "count": 1,
+    "reason": "Local stacking context or overlay order within the owning component; not a global layer."
+  },
+  {
+    "file": "assets/styles/reader.css",
+    "prop": "opacity",
+    "value": ".48",
+    "count": 1,
+    "reason": "Article reader cover/scrim effect; local visual geometry retained during migration."
+  },
+  {
+    "file": "assets/styles/reader.css",
+    "prop": "opacity",
+    "value": ".72",
+    "count": 1,
+    "reason": "Article reader cover/scrim effect; local visual geometry retained during migration."
+  },
+  {
+    "file": "assets/styles/responsive.css",
+    "prop": "width",
+    "value": "110px",
+    "count": 1,
+    "reason": "Component-local geometry preserving the existing layout; reviewed against the shared scale."
+  },
+  {
+    "file": "components/atoms/AppIcon.vue",
+    "prop": "inline-size",
+    "value": "1em",
+    "count": 1,
+    "reason": "Icon uses em units to follow its declared icon-size token."
+  },
+  {
+    "file": "components/atoms/AppIcon.vue",
+    "prop": "block-size",
+    "value": "1em",
+    "count": 1,
+    "reason": "Icon uses em units to follow its declared icon-size token."
+  },
+  {
+    "file": "components/atoms/PodcastTimeline.vue",
+    "prop": "grid-template-columns",
+    "value": "minmax(7ch, auto) minmax(var(--size-tap), 1fr) minmax(7ch, auto)",
+    "count": 1,
+    "reason": "Intrinsic grid track sizing or tabular time/metadata width; not a general spacing scale."
+  },
+  {
+    "file": "components/home/PodcastReleases.vue",
+    "prop": "width",
+    "value": "min(100%, 24rem)",
+    "count": 1,
+    "reason": "Component-local geometry preserving the existing layout; reviewed against the shared scale."
+  },
+  {
+    "file": "components/layout/LatestReleaseHero.vue",
+    "prop": "width",
+    "value": "min(64.7%, (100% - 8rem) * 1.06)",
+    "count": 1,
+    "reason": "Component-local geometry preserving the existing layout; reviewed against the shared scale."
+  },
+  {
+    "file": "components/layout/LatestReleaseHero.vue",
+    "prop": "max-width",
+    "value": "min(94%, 38rem)",
+    "count": 1,
+    "reason": "Component-local geometry preserving the existing layout; reviewed against the shared scale."
+  },
+  {
+    "file": "components/layout/LatestReleaseHero.vue",
+    "prop": "width",
+    "value": "min(var(--release-art-width, 25rem), 100%)",
+    "count": 1,
+    "reason": "Component-local geometry preserving the existing layout; reviewed against the shared scale."
+  },
+  {
+    "file": "components/layout/LatestReleaseHero.vue",
+    "prop": "width",
+    "value": "min(61%, calc(100% - 8rem))",
+    "count": 1,
+    "reason": "Component-local geometry preserving the existing layout; reviewed against the shared scale."
+  },
+  {
+    "file": "components/layout/LatestReleaseHero.vue",
+    "prop": "border-radius",
+    "value": "6% / 4.5%",
+    "count": 1,
+    "reason": "Circular day cells or format-specific cover curvature, not generic card radius."
+  },
+  {
+    "file": "components/layout/LatestReleaseHero.vue",
+    "prop": "z-index",
+    "value": "4",
+    "count": 2,
+    "reason": "Local stacking context or overlay order within the owning component; not a global layer."
+  },
+  {
+    "file": "components/layout/LatestReleaseHero.vue",
+    "prop": "z-index",
+    "value": "1",
+    "count": 1,
+    "reason": "Local stacking context or overlay order within the owning component; not a global layer."
+  },
+  {
+    "file": "components/molecules/AnchorHeading.vue",
+    "prop": "z-index",
+    "value": "3",
+    "count": 1,
+    "reason": "Local stacking context or overlay order within the owning component; not a global layer."
+  },
+  {
+    "file": "components/molecules/DatePicker.vue",
+    "prop": "border-radius",
+    "value": "50%",
+    "count": 1,
+    "reason": "Circular day cells or format-specific cover curvature, not generic card radius."
+  },
+  {
+    "file": "components/molecules/FilterPopover.vue",
+    "prop": "z-index",
+    "value": "5",
+    "count": 1,
+    "reason": "Local stacking context or overlay order within the owning component; not a global layer."
+  },
+  {
+    "file": "components/molecules/MultiSelect.vue",
+    "prop": "max-height",
+    "value": "min(40dvh,calc(var(--space-20) * 4))",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "components/molecules/PodcastChartRow.vue",
+    "prop": "z-index",
+    "value": "1",
+    "count": 1,
+    "reason": "Local stacking context or overlay order within the owning component; not a global layer."
+  },
+  {
+    "file": "pages/AboutPage.vue",
+    "prop": "font-weight",
+    "value": "600",
+    "count": 2,
+    "reason": "Existing emphasis in the editorial content role; preserve until semantic role cleanup."
+  },
+  {
+    "file": "pages/ArticlesPage.vue",
+    "prop": "min-block-size",
+    "value": "1px",
+    "count": 1,
+    "reason": "Visually hidden or intersection-observer sentinel; intrinsic accessibility geometry."
+  }
+]

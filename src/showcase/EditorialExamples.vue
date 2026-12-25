@@ -1,0 +1,88 @@
+<script setup lang="ts">
+import { onScopeDispose, ref } from 'vue'
+import ArticleByline from '@/components/molecules/ArticleByline.vue'
+import ArticleBody from '@/components/article/ArticleBody.vue'
+import ArticleRecommendations from '@/components/article/ArticleRecommendations.vue'
+import AuthorPublications from '@/components/author/AuthorPublications.vue'
+import FeedSection from '@/components/home/FeedSection.vue'
+import PaperSection from '@/components/home/PaperSection.vue'
+import LatestPaper from '@/components/home/LatestPaper.vue'
+import HeroSectionTabs from '@/components/home/HeroSectionTabs.vue'
+import ArchiveSection from '@/components/home/ArchiveSection.vue'
+import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
+import PodcastRail from '@/components/home/PodcastRail.vue'
+import PdfReader from '@/components/molecules/PdfReader.vue'
+import PdfDownloadButton from '@/components/molecules/PdfDownloadButton.vue'
+import BrandLogo from '@/components/atoms/BrandLogo.vue'
+import BaseButton from '@/components/atoms/BaseButton.vue'
+import sampleCover from './paper-cover.svg'
+import { demoPapers, demoStories } from './apiDemo'
+import { sampleArticle } from './fixtures'
+import { makeDemoPdf } from './pdfFixture'
+import type { ArticleBlock } from '@/types/article'
+
+const image = { url: sampleCover, alt: 'Демонстрационная обложка', caption: 'Обложка редакционного выпуска' }
+const blocks: ArticleBlock[] = [...sampleArticle, { kind: 'image', image }, { kind: 'gallery', images: [image, { ...image, caption: 'Второй кадр' }] }]
+const pdfUrl = makeDemoPdf()
+const invalidPdfUrl = URL.createObjectURL(new Blob(['Not a PDF'], { type: 'application/pdf' }))
+onScopeDispose(() => { URL.revokeObjectURL(pdfUrl); URL.revokeObjectURL(invalidPdfUrl) })
+const pdfMode = ref<'ready' | 'error'>('ready')
+const showPdf = ref(false)
+const latestError = ref(true)
+function fetchArchive(offset: number, limit: number) {
+  return Promise.resolve({ items: demoStories.slice(offset, offset + limit), total: demoStories.length, nextOffset: null })
+}
+</script>
+
+<template>
+  <div id="brand-logo-demo" class="editorial-example">
+    <h3>BrandLogo · знак издательства</h3>
+    <BrandLogo alt="Мегабайт Медиа"/>
+  </div>
+  <div id="article-body-demo" class="editorial-example">
+    <h3>ArticleBody · текст, цитата, изображение, галерея</h3>
+    <ArticleByline :authors="[{id:1,name:'Анна Редактор',role:'Автор'},{id:0,name:'Михаил Автор',role:'Фотограф'}]" published-at="2026-12-01"/>
+    <ArticleBody :blocks="blocks"/>
+    <ArticleRecommendations id="1"/>
+  </div>
+  <div id="hero-tabs-demo" class="editorial-example">
+    <h3>HeroSectionTabs · три типа материалов</h3>
+    <HeroSectionTabs :story-items="demoStories"/>
+  </div>
+  <div id="archive-section-demo" class="editorial-example">
+    <h3>ArchiveSection · общий механизм выдачи</h3>
+    <ArchiveSection id="demo-archive" title="Истории" :fetch-page="fetchArchive" :item-key="item => item.title">
+      <template #default="{ item }"><ArchiveCard :title="item.title" :cover="item.image" :href="item.href"/></template>
+    </ArchiveSection>
+  </div>
+  <div id="feed-demo" class="editorial-example"><h3>FeedSection · фильтр и пагинация</h3><FeedSection/></div>
+  <div id="author-publications-demo" class="editorial-example"><h3>AuthorPublications</h3><AuthorPublications id="1"/></div>
+  <div id="paper-section-demo" class="editorial-example">
+    <h3>PaperSection · печатные выпуски</h3>
+    <div class="editorial-grid editorial-grid--paper">
+      <LatestPaper :issue="demoPapers[0]" :loading="false" :error="false"/>
+      <LatestPaper loading :error="false"/>
+      <LatestPaper :issue="latestError ? undefined : demoPapers[1]" :loading="false" :error="latestError" @retry="latestError = false"/>
+    </div>
+    <PaperSection id="demo-papers" title="Архив выпусков" type="newspaper"/>
+  </div>
+  <div id="podcast-rail-demo" class="editorial-example"><h3>PodcastRail · выпуски и серии</h3><PodcastRail/></div>
+  <div id="pdf-reader-demo" class="editorial-example">
+    <h3>PdfReader · локальный одноcтраничный выпуск</h3>
+    <p class="editorial-meta">Нажмите, чтобы открыть пример. Можно проверить загрузку, страницу, ошибку и скачивание.</p>
+    <div class="editorial-filters">
+      <BaseButton @click="showPdf = true; pdfMode = 'ready'">Открыть PDF</BaseButton>
+      <BaseButton @click="showPdf = true; pdfMode = 'error'">Ошибка чтения PDF</BaseButton>
+    </div>
+    <PdfDownloadButton :url="pdfMode === 'ready' ? pdfUrl : invalidPdfUrl" issue-id="showcase"/>
+    <div v-if="showPdf" class="pdf-example">
+      <PdfReader :key="pdfMode" :url="pdfMode === 'ready' ? pdfUrl : invalidPdfUrl"/>
+    </div>
+  </div>
+</template>
+<style scoped>
+.editorial-example { display: grid; min-inline-size: 0; gap: var(--section-content-gap); padding: var(--section-content-gap); border-radius: var(--radius-card); background: var(--color-surface); }
+.editorial-example h3 { margin: 0; }
+.editorial-example > img { max-inline-size: min(100%, 20rem); }
+.pdf-example { inline-size: min(100%, 32rem); margin-inline: auto; }
+</style>

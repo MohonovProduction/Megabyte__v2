@@ -5,6 +5,7 @@ import ShowcaseApp from './ShowcaseApp.vue'
 import { installEditorialTypography } from '@/utils/domTypography'
 import { installShimmerVisibility } from '@/utils/shimmerVisibility'
 import { createPodcastDemo, podcastDemoKey } from './podcastDemo'
+import { installShowcaseApi } from './apiDemo'
 import '@/assets/styles/index.css'
 import 'virtual:editorial-typography.css'
 
@@ -13,7 +14,11 @@ const Placeholder = { render: () => null }
 const router = createRouter({
   history: createMemoryHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: '/', component: Placeholder },
+    { path: '/', name: 'home', component: Placeholder },
+    { path: '/articles', name: 'articles', component: Placeholder },
+    { path: '/authors/:id', name: 'author', component: Placeholder },
+    { path: '/newspapers/:id', name: 'newspaper', component: Placeholder },
+    { path: '/topics/:topic', name: 'topic', component: Placeholder },
     { path: '/about', component: Placeholder },
     { path: '/publication/:id', name: 'publication', component: Placeholder },
     { path: '/newspapers', name: 'newspapers', component: Placeholder },
@@ -23,6 +28,7 @@ const router = createRouter({
     { path: '/podcasts/:id', name: 'podcast', component: Placeholder },
   ],
 })
+installShowcaseApi()
 const pinia = createPinia()
 const app = createApp(ShowcaseApp).use(pinia).use(router)
 app.provide(podcastDemoKey, createPodcastDemo(pinia))

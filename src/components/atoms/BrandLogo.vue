@@ -1,9 +1,10 @@
 <script setup lang="ts">
 defineProps<{ alt: string }>()
+const logo = import.meta.env.BASE_URL + 'mb-logo.svg'
 </script>
 
 <template>
-  <img src="https://megabyte-media.storage.yandexcloud.net/images/general/mb-logo.svg" :alt="alt"/>
+  <img :src="logo" :alt="alt"/>
 </template>
 
 <style scoped>

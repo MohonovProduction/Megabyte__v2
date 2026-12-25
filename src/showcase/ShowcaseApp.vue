@@ -14,24 +14,31 @@ import IconButton from '@/components/atoms/IconButton.vue'
 import ContentPagination from '@/components/molecules/ContentPagination.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import EditorialList from '@/components/molecules/EditorialList.vue'
-import ArticleBody from '@/components/article/ArticleBody.vue'
+import EditorialExamples from './EditorialExamples.vue'
 import LatestReleaseHero, { type ReleaseHeroStage } from '@/components/layout/LatestReleaseHero.vue'
 import samplePaperCover from './paper-cover.svg'
 import { demoEpisodes } from './podcastFixtures'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
+import MobileMenu from '@/components/layout/MobileMenu.vue'
 import StateMatrix from './StateMatrix.vue'
 import TokenGallery from './TokenGallery.vue'
 import ComponentRegistry from './ComponentRegistry.vue'
 import PodcastExamples from './PodcastExamples.vue'
 import LoadingExample from './LoadingExample.vue'
-import { chipStates, listStates, sampleArticle, sections } from './fixtures'
+import { chipStates, listStates, sections } from './fixtures'
 
 import CatalogFilters from '@/components/molecules/CatalogFilters.vue'
 import { emptyFilters } from '@/utils/catalog'
 const catalog = ref(emptyFilters())
 const sampleCard = { id: 1, title: 'Демонстрационная статья', excerpt: 'Текст редакционной карточки', cover: samplePaperCover, date: '25 декабря', topic: 'science' as const }
 const chipSelected = ref(false)
+const demoMenuOpen = ref(false)
+const demoNavLinks = [{ label: 'Статьи', icon: 'article', to: '/articles' }, { label: 'Подкасты', icon: 'podcasts', to: '/podcasts' }]
+function preventExternalNavigation(event: MouseEvent) {
+  const link = (event.target as HTMLElement)?.closest<HTMLAnchorElement>('a[href]')
+  if (link && /^https?:/.test(link.href) && new URL(link.href).origin !== window.location.origin) event.preventDefault()
+}
 const demoSegment = ref('first')
 const demoClicks = ref(0)
 const demoSheet = ref<InstanceType<typeof DialogSheet>>()
@@ -47,7 +54,7 @@ const samplePaper = { title: 'Как студенческая редакция �
 </script>
 
 <template>
-  <div class="site-shell--editorial showcase">
+  <div class="site-shell--editorial showcase" @click.capture="preventExternalNavigation">
     <a class="showcase__skip" href="#showcase-main">К примерам</a>
     <header class="showcase__header">
       <p class="editorial-meta">Мегабайт / дизайн-система</p>
@@ -156,10 +163,7 @@ const samplePaper = { title: 'Как студенческая редакция �
           </template>
 
           <template v-else-if="section.id === 'organisms'">
-            <div class="showcase__sample">
-              <h3>ArticleBody · текст и цитата</h3>
-              <ArticleBody :blocks="sampleArticle"/>
-            </div>
+            <EditorialExamples/>
             <div class="showcase__sample">
               <h3>Редакционная выдача · каркас загрузки</h3>
               <EditorialList id="showcase-editorial-list" grid-class="editorial-grid--articles"
@@ -197,10 +201,14 @@ const samplePaper = { title: 'Как студенческая редакция �
                 <template #action><BaseButton type="button" variant="primary">Слушать</BaseButton></template>
               </LatestReleaseHero>
             </div>
-            <div class="showcase__sample showcase__header-demo">
+            <div id="site-header-demo" class="showcase__sample showcase__header-demo">
               <h3>SiteHeader · шапка</h3>
-              <p class="editorial-meta">Мягкая тень общей шапки. Навигация в примере неактивна.</p>
-              <div inert><SiteHeader/></div>
+              <p class="editorial-meta">Шапка и живой поиск. Внутренние ссылки используют память маршрутизатора; внешние переходы отключены.</p>
+              <SiteHeader/>
+            </div>
+            <div id="mobile-menu-demo" class="showcase__sample showcase__menu-demo">
+              <h3>MobileMenu · меню, Escape и возврат фокуса</h3>
+              <MobileMenu :open="demoMenuOpen" :links="demoNavLinks" @toggle="demoMenuOpen = !demoMenuOpen" @close="demoMenuOpen = false"/>
             </div>
             <div class="showcase__sample">
               <h3>SiteFooter · тёмный подвал</h3>
@@ -283,6 +291,15 @@ const samplePaper = { title: 'Как студенческая редакция �
 }
 .showcase__header-demo :deep(.header) { position: relative; top: auto; width: 100%; }
 .showcase__header-demo :deep(.mobile-menu-button) { display: none; }
+.showcase__menu-demo :deep(.mobile-menu-button) {
+  display: grid; place-items: center; position: static; inline-size: var(--size-tap); block-size: var(--size-tap);
+  padding: 0; border: 0; border-radius: var(--radius-pill); color: var(--text-on-selected); background: var(--surface-selected);
+}
+.showcase__menu-demo :deep(.mobile-menu) {
+  display: grid; position: static; inline-size: min(100%, 16rem); gap: var(--space-1); padding: var(--space-2);
+  background: var(--surface-control); border-radius: var(--radius-card); box-shadow: none;
+}
+.showcase__menu-demo :deep(.mobile-menu a) { display: flex; align-items: center; min-block-size: var(--size-tap); gap: var(--space-2); padding-inline: var(--space-2); }
 .showcase__sample :deep(.footer) { padding: 0; }
 .showcase__sample :deep(.footer__inner) { width: 100%; }
 .showcase__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }

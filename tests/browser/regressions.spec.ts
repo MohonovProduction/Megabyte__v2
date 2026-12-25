@@ -142,7 +142,7 @@ test('text playback and icon playback share cancel, pause and retry states', asy
 test('reduced motion turns release cards without animation or pointer tilt', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/showcase.html')
-  const section = page.locator('.release-hero--podcast')
+  const section = page.locator('#section-intro-demo .release-hero--podcast')
   await section.getByRole('button', { name: 'Следующий выпуск' }).click()
   await expect(section.locator('.card.leaving')).toHaveCount(0)
   await expect(section.locator('.card').first()).toHaveCSS('animation-name', 'none')
