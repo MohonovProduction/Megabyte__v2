@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { ref } from 'vue'
+import AvatarImage from '@/components/atoms/AvatarImage.vue'
+import ArticleCard from '@/components/molecules/ArticleCard.vue'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import SegmentedControl from '@/components/molecules/SegmentedControl.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
@@ -26,6 +28,7 @@ import { chipStates, listStates, sampleArticle, sections } from './fixtures'
 import CatalogFilters from '@/components/molecules/CatalogFilters.vue'
 import { emptyFilters } from '@/utils/catalog'
 const catalog = ref(emptyFilters())
+const sampleCard = { id: 1, title: 'Демонстрационная статья', excerpt: 'Текст редакционной карточки', cover: samplePaperCover, date: '25 декабря', topic: 'science' as const }
 const chipSelected = ref(false)
 const demoSegment = ref('first')
 const demoClicks = ref(0)
@@ -97,10 +100,22 @@ const samplePaper = { title: 'Как студенческая редакция �
               </div>
               <p class="editorial-meta">Перейди клавишей Tab к кнопкам, чтобы проверить реальный фокус.</p>
             </div>
+            <div id="avatar-demo" class="showcase__sample">
+              <h3>AvatarImage · размеры и резервное изображение</h3>
+              <div class="showcase__row"><AvatarImage size="chip"/><AvatarImage size="option"/><AvatarImage size="portrait"/><AvatarImage size="profile"/></div>
+              <div class="showcase__row"><AvatarImage :src="samplePaperCover" size="portrait"/><AvatarImage src="/not-an-avatar.png" size="portrait"/></div>
+            </div>
             <PodcastExamples level="atoms"/>
           </template>
 
           <template v-else-if="section.id === 'molecules'">
+            <div id="article-card-demo" class="showcase__sample">
+              <h3>ArticleCard · варианты</h3>
+              <ArticleCard :item="sampleCard" variant="featured" heading-level="h2" :show-topic="false" :show-date="false"/>
+              <ArticleCard :item="sampleCard"/>
+              <ArticleCard :item="sampleCard" variant="compact"/>
+              <ArticleCard :item="sampleCard" variant="text" :show-topic="false"/>
+            </div>
             <div id="catalog-filters" class="showcase__sample">
               <h3>Фильтры каталога статей</h3>
               <CatalogFilters v-model="catalog" :authors="[{id:'1',name:'Анна Иванова'},{id:'2',name:'Иван Петров'}]"

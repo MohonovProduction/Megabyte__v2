@@ -245,7 +245,6 @@
 .author-heading__avatar {
   width: var(--author-avatar-size);
   aspect-ratio: var(--cover-square);
-  object-fit: cover;
   border-radius: var(--radius-card);
 }
 .author-heading__bio { max-width: var(--reader-measure); white-space: pre-line; font: var(--type-reader); }

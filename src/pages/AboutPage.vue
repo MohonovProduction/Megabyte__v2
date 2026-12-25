@@ -81,9 +81,7 @@ const sections = [
             <ul class="about-team">
               <li v-for="person in group.people" :key="person.id">
                 <RouterLink class="about-team__lead" :to="{ name: 'author', params: { id: person.id } }">
-                  <span class="about-team__portrait" aria-hidden="true">
-                    <AvatarImage :src="person.avatar" size="portrait"/>
-                  </span>
+                  <AvatarImage :src="person.avatar" size="portrait" class="about-team__portrait"/>
                   <span class="about-team__name">{{ person.name }}</span>
                 </RouterLink>
               </li>
@@ -249,24 +247,7 @@ const sections = [
   color: var(--color-accent);
 }
 
-.about-team__portrait {
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  align-self: center;
-  place-items: center;
-  aspect-ratio: var(--cover-square);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-  color: var(--color-muted);
-  background: var(--color-cover-placeholder);
-}
-
-.about-team__portrait img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+.about-team__portrait { align-self: center; }
 
 .about-link {
   display: inline-flex;

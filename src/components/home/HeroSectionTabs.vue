@@ -6,7 +6,7 @@ import {usePagedContent} from '@/composables/usePagedContent'
 import {usePodcastChartStore} from '@/stores/podcastChart'
 import {usePlayerStore} from '@/stores/player'
 import BaseChip from '@/components/atoms/BaseChip.vue'
-import EditorialCover from '@/components/atoms/EditorialCover.vue'
+import ArticleCard from '@/components/molecules/ArticleCard.vue'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 import MotionSwap from '@/components/atoms/MotionSwap.vue'
 import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
@@ -30,12 +30,8 @@ void loadMore()
 
 <template>
   <section class="split-hero" aria-label="Последние материалы">
-    <RouterLink v-if="lead" class="editorial-card editorial-card--featured"
-                :to="{ name: 'publication', params: { id: lead.id } }">
-      <EditorialCover article="featured" :src="lead.cover" eager/>
-      <h1 id="featured-title" class="editorial-card__title">{{ lead.title }}</h1>
-      <p v-if="lead.excerpt">{{ lead.excerpt }}</p>
-    </RouterLink>
+    <ArticleCard v-if="lead" :item="lead" variant="featured" heading-level="h1" heading-id="featured-title"
+                 :show-topic="false" :show-date="false"/>
     <EditorialSkeleton v-else-if="loading" variant="featured"/>
     <ContentStatus v-else :loading="false" :error="error" empty @load="loadMore"/>
 
@@ -48,12 +44,8 @@ void loadMore()
         <div :key="selected" class="selection">
           <template v-if="selected === 'articles'">
             <EditorialSkeleton v-if="loading" variant="article"/>
-            <RouterLink v-for="article in items.slice(1, 4)" :key="article.id" class="editorial-card"
-                        :to="{ name: 'publication', params: { id: article.id } }">
-              <h2 class="editorial-card__title">{{ article.title }}</h2>
-              <p v-if="article.excerpt">{{ article.excerpt }}</p>
-              <span class="editorial-meta">{{ article.date }}</span>
-            </RouterLink>
+            <ArticleCard v-for="article in items.slice(1, 4)" :key="article.id" :item="article"
+                         variant="text" heading-level="h2" :show-topic="false"/>
           </template>
           <template v-else-if="selected === 'stories'">
             <ArchiveCard v-for="story in stories.slice(0, 2)" :key="story.href" class="story"
@@ -102,14 +94,6 @@ void loadMore()
   font: var(--type-body)
 }
 
-.editorial-card--featured {
-  gap: var(--space-4)
-}
-
-.editorial-card--featured p {
-  font: var(--type-reader)
-}
-
 .side, .selection, .episode {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -118,10 +102,6 @@ void loadMore()
 
 .selection {
   gap: var(--space-8)
-}
-
-.selection .editorial-card {
-  gap: var(--space-2)
 }
 
 .controls {

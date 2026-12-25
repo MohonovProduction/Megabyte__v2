@@ -50,7 +50,7 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
         <div v-if="people.length" class="switches chosen people">
           <button v-for="person in people" :key="person.id" type="button" :aria-label="'Убрать автора ' + person.name"
                   @click="filters.authors = filters.authors.filter(id => id !== person.id)">
-            <AvatarImage v-if="person.avatar" :src="person.avatar" size="chip"/>{{ person.name }}
+            <AvatarImage :src="person.avatar" size="chip"/>{{ person.name }}
             <AppIcon name="close" size="sm"/>
           </button>
         </div>
@@ -114,13 +114,6 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
 .people {
   flex-direction: column;
   align-items: flex-start
-}
-
-.people img {
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: 50%;
-  object-fit: cover
 }
 
 @media (width < 768px) {

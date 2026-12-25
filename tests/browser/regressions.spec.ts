@@ -60,3 +60,30 @@ test('standalone chips, segment and button variants expose consistent states', a
   await expect(sample.getByRole('button', { name: 'Второй' })).toHaveAttribute('aria-pressed', 'true')
   await expect(sample.getByRole('button', { name: 'Первый' })).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('card variants and avatar fallback own their geometry', async ({ page }) => {
+  await page.goto('/showcase.html')
+  const cards = page.locator('#article-card-demo')
+  await expect(cards.locator('.editorial-card')).toHaveCount(4)
+  await expect(cards.locator('.editorial-card--featured h2')).toBeVisible()
+  await expect(cards.locator('.editorial-card--text img')).toHaveCount(0)
+  await expect(cards.locator('.editorial-card--text .editorial-cover')).toHaveCount(0)
+  const avatars = page.locator('#avatar-demo')
+  await expect(avatars.locator('.avatar-image--chip').first()).toHaveCSS('inline-size', '24px')
+  await expect(avatars.locator('.avatar-image--option').first()).toHaveCSS('inline-size', '32px')
+  await expect(avatars.locator('.avatar-image--portrait').first()).toHaveCSS('inline-size', '48px')
+  await expect(avatars.locator('.avatar-image--portrait').last().locator('.app-icon')).toBeVisible()
+})
+
+test('default home uses the shared featured and text ArticleCard variants', async ({ page }) => {
+  await page.route('https://mbradio.ru/api/**', route => {
+    const path = new URL(route.request().url()).pathname
+    const results = Array.from({ length: 4 }, (_, i) => ({ id: i + 1, title: `Материал ${i + 1}`, description: 'Описание', published_date: '2026-12-01', topic: 'science' }))
+    const payload = path === '/api/catalog/' ? { count: 4, results } : { count: 0, results: [], next: null }
+    return route.fulfill({ json: payload, headers: { 'Access-Control-Allow-Origin': '*' } })
+  })
+  await page.goto('/')
+  await expect(page.locator('.split-hero .editorial-card--featured h1#featured-title')).toHaveText('Материал 1')
+  await expect(page.locator('.split-hero .editorial-card--text')).toHaveCount(3)
+  await expect(page.locator('.split-hero .editorial-card--text img')).toHaveCount(0)
+})

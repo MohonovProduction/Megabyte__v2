@@ -25,7 +25,7 @@ watch(author, value => {
   <div class="editorial-home editorial-home--front author-page" :aria-busy="status === 'loading'">
     <template v-if="author">
       <header class="reader-heading author-heading">
-        <AvatarImage v-if="author.avatar" :src="author.avatar" size="profile" class="author-heading__avatar"/>
+        <AvatarImage :src="author.avatar" size="profile" class="author-heading__avatar"/>
         <div>
           <h1>{{ author.name }}</h1>
           <p v-if="author.role" class="editorial-meta">{{ author.role }}</p>

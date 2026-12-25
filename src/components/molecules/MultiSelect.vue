@@ -32,5 +32,4 @@ function toggle(id: string) {
 button { width:100%; display:flex; align-items:center; min-height:var(--size-tap); gap:var(--space-2); padding:var(--space-2); font:var(--type-meta); text-align:left; color:var(--color-ink); background:transparent; border:none; border-radius:var(--radius-small); cursor:pointer; transition:background var(--motion-feedback) }
 button:hover,button[aria-pressed=true] { background:var(--color-cover-placeholder) }
 button span:nth-last-child(2):not(.app-icon) { flex:1 }
-img { width:var(--space-8); height:var(--space-8); border-radius:50%; object-fit:cover }
 </style>

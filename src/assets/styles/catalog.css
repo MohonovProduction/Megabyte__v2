@@ -273,13 +273,6 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     align-items: center;
 }
 
-.reader-byline li img {
-    width: var(--space-12);
-    height: var(--space-12);
-    object-fit: cover;
-    border-radius: 50%;
-}
-
 .reader-byline li p {
     margin: 0;
 }

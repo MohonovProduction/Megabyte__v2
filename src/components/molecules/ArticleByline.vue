@@ -22,7 +22,7 @@ onScopeDispose(() => controller.abort())
   <footer v-if="authors.length || date" class="reader-byline">
     <ul v-if="authors.length">
       <li v-for="(person, index) in authors" :key="index">
-        <AvatarImage v-if="profiles[person.id]?.avatar" :src="profiles[person.id]?.avatar" size="portrait"/>
+        <AvatarImage :src="profiles[person.id]?.avatar" size="portrait"/>
         <div>
         <RouterLink v-if="Number.isSafeInteger(person.id) && person.id > 0" :to="{ name: 'author', params: { id: person.id } }">{{ profiles[person.id]?.name || person.name }}</RouterLink>
         <span v-else>{{ person.name }}</span>
