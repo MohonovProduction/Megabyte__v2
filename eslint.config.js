@@ -6,7 +6,7 @@ import ts from 'typescript-eslint'
 import vueParser from 'vue-eslint-parser'
 
 export default defineConfig(
-  globalIgnores(['dist/', 'dist-showcase/', 'coverage/', 'public/']),
+  globalIgnores(['dist/', 'dist-showcase/', 'coverage/', 'public/', 'playwright-report/', 'test-results/']),
   js.configs.recommended,
   {
     files: ['**/*.{ts,vue}'],
