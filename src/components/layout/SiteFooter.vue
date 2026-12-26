@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLogo from '@/components/atoms/BrandLogo.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import { about, mediaRegistration } from '@/content/about'
 
@@ -14,6 +15,9 @@ const sections = [
 <template>
   <footer class="footer">
     <div class="footer__inner">
+      <RouterLink class="footer__brand" to="/">
+        <BrandLogo class="footer__logo" tone="light" alt="Мегабайт Медиа"/>
+      </RouterLink>
       <div class="footer__groups">
         <nav class="footer__group" aria-labelledby="footer-sections">
           <h2 id="footer-sections">Разделы</h2>
@@ -39,3 +43,19 @@ const sections = [
     </div>
   </footer>
 </template>
+
+<style scoped>
+.footer__brand {
+  display: flex;
+  align-items: center;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: var(--size-tap);
+  margin-block-end: var(--space-6);
+}
+
+.footer__logo {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+</style>

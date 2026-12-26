@@ -27,7 +27,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     id: 'atoms',
     title: 'Атомы',
     rows: [
-      example('BrandLogo', 'brand-logo-demo', 'Локальный знак бренда.'),
+      example('BrandLogo', 'brand-logo-demo', 'Один локальный знак бренда для светлых и тёмных поверхностей.'),
       embedded('MotionSwap', 'Переключение панелей и уважение reduced motion.', 'podcast-rail-demo'),
       example('AppIcon', 'atoms', 'Иконки в интерактивных примерах.'),
       example('BaseButton', 'base-button-demo', 'Действия, ссылки, disabled и busy.'),

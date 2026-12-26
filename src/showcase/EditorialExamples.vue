@@ -38,6 +38,9 @@ function fetchArchive(offset: number, limit: number) {
   <div id="brand-logo-demo" class="editorial-example">
     <h3>BrandLogo · знак издательства</h3>
     <BrandLogo alt="Мегабайт Медиа"/>
+    <div class="brand-dark-example">
+      <BrandLogo tone="light" alt="Мегабайт Медиа (для тёмной поверхности)"/>
+    </div>
   </div>
   <div id="article-body-demo" class="editorial-example">
     <h3>ArticleBody · текст, цитата, изображение, галерея</h3>
@@ -84,5 +87,12 @@ function fetchArchive(offset: number, limit: number) {
 .editorial-example { display: grid; min-inline-size: 0; gap: var(--section-content-gap); padding: var(--section-content-gap); border-radius: var(--radius-card); background: var(--color-surface); }
 .editorial-example h3 { margin: 0; }
 .editorial-example > img { max-inline-size: min(100%, 20rem); }
+.brand-dark-example {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: var(--space-4);
+  border-radius: var(--radius-small);
+  background: var(--color-footer-surface);
+}
 .pdf-example { inline-size: min(100%, 32rem); margin-inline: auto; }
 </style>
