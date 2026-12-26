@@ -30,11 +30,11 @@ const {items, page, total, pageCount, loading, error, requestedSize, selectPage,
 
 useGridPagination(section, selectSize)
 onScopeDispose(() => controller?.abort())
-defineExpose({ retry })
+defineExpose({retry})
 </script>
 
 <template>
-  <section ref="section" class="editorial-section paged-section" :aria-labelledby="`${id}-title`">
+  <section ref="section" class="editorial-section paged-section tw:grid tw:gap-content tw:min-w-0" :aria-labelledby="`${id}-title`">
     <h1 v-if="pageHeading" :id="`${id}-title`" class="editorial-section__heading">{{ title }}</h1>
     <AnchorHeading v-else :id="`${id}-title`" class="editorial-section__heading">{{ title }}</AnchorHeading>
     <EditorialList

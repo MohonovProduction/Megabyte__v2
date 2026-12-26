@@ -1,0 +1,141 @@
+/* Bridge only: canonical design values live in tokens*.css.
+   Inline aliases keep nested article/series accent overrides live. */
+@theme inline {
+  --color-*: initial;
+  --color-primary: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-accent-text: var(--text-accent);
+  --color-on-accent: var(--text-on-accent);
+  --color-on-selected: var(--text-on-selected);
+  --color-control: var(--surface-control);
+  --color-control-hover: var(--surface-control-hover);
+  --color-selected: var(--surface-selected);
+  --color-skeleton: var(--surface-skeleton);
+  --color-accent: var(--surface-accent);
+  --color-accent-hover: var(--surface-accent-hover);
+  --color-subtle: var(--border-subtle);
+  --color-focus: var(--focus-color);
+  --color-page: var(--color-background);
+  --color-paper: var(--color-surface);
+  --color-footer: var(--color-footer-surface);
+  --color-on-footer: var(--color-footer-text);
+  --color-footer-caption: var(--color-footer-muted);
+
+  --spacing-*: initial;
+  --spacing: initial;
+  --spacing-0: 0px;
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-5: var(--space-5);
+  --spacing-6: var(--space-6);
+  --spacing-8: var(--space-8);
+  --spacing-10: var(--space-10);
+  --spacing-12: var(--space-12);
+  --spacing-16: var(--space-16);
+  --spacing-20: var(--space-20);
+  --spacing-24: var(--space-24);
+  --spacing-28: var(--space-28);
+  --spacing-tap: var(--size-tap);
+  --spacing-nav-target: var(--header-nav-target);
+  --spacing-column: var(--column-gap);
+  --spacing-section: var(--section-gap);
+  --spacing-content: var(--section-content-gap);
+  --spacing-heading: var(--heading-gap);
+  --spacing-page: var(--page-gutter);
+  --spacing-home: var(--home-gutter);
+  --spacing-home-section: var(--home-section-gap);
+  --spacing-episode-cover: var(--episode-cover);
+  --spacing-compact-cover: var(--compact-cover);
+  --spacing-series-cover: var(--series-cover-max);
+  --spacing-author-avatar: var(--author-avatar-size);
+  --spacing-icon-sm: var(--icon-size-sm);
+  --spacing-icon-nav: var(--icon-size-nav);
+  --spacing-icon-md: var(--icon-size-md);
+  --spacing-icon-search: var(--icon-size-search);
+  --spacing-icon-lg: var(--icon-size-lg);
+  --spacing-icon-xl: var(--icon-size-xl);
+  --spacing-header-layout: var(--header-layout-gap);
+  --spacing-player-clearance: var(--player-menu-clearance);
+  --spacing-reader-min-height: var(--reader-min-height);
+  --spacing-player-padding: var(--player-padding);
+  --spacing-pagination-gap: var(--pagination-gap-width);
+
+  --radius-*: initial;
+  --radius-card: var(--radius-card);
+  --radius-small: var(--radius-small);
+  --radius-pill: var(--radius-pill);
+  --shadow-*: initial;
+  --shadow-header: var(--shadow-header);
+  --shadow-floating-panel: var(--shadow-floating-panel);
+  --shadow-paper: var(--shadow-paper);
+  --font-*: initial;
+  --font-primary: var(--font-primary);
+  --font-heading: var(--font-heading);
+  --font-weight-*: initial;
+  --font-weight-emphasis: var(--weight-emphasis);
+  --text-*: initial;
+  --tracking-*: initial;
+  --tracking-heading: var(--tracking-heading);
+  --tracking-nav: var(--tracking-nav);
+  --tracking-release-title: var(--tracking-release-title);
+  --ease-*: initial;
+  --ease-editorial: var(--motion-easing);
+  --ease-symmetric: var(--motion-symmetric);
+  --animate-*: initial;
+  --container-*: initial;
+  --container-reader: var(--reader-measure);
+  --container-page-max: var(--container-max);
+  --container-home-max: var(--home-container-max);
+  --breakpoint-*: initial;
+  --breakpoint-content: 768px;
+  --breakpoint-editorial: 960px;
+  --breakpoint-wide: 1200px;
+}
+
+/* Shell has an inclusive maximum, unlike content's exclusive max variant. */
+@custom-variant shell-compact (@media (max-width: 800px));
+@custom-variant social-compact (@media (max-width: 1180px));
+@custom-variant precise-hover (@media (hover: hover) and (pointer: fine));
+
+/* Full font shorthands preserve the existing responsive typography roles. */
+@utility type-foundation { font: var(--type-foundation); }
+@utility type-display { font: var(--type-display); }
+@utility type-section { font: var(--type-section); }
+@utility type-card { font: var(--type-card); }
+@utility type-compact { font: var(--type-compact); }
+@utility type-body { font: var(--type-body); }
+@utility type-meta { font: var(--type-meta); }
+@utility type-badge { font: var(--type-badge); }
+@utility type-reader { font: var(--type-reader); }
+@utility type-reader-heading { font: var(--type-reader-heading); }
+@utility type-nav { font: var(--type-nav); }
+@utility type-nav-search { font: var(--type-nav-search); }
+@utility type-deck { font: var(--type-deck); }
+@utility type-release-title { font: var(--type-release-title); }
+
+/* Reusable semantic declarations, not arbitrary utility values. */
+@utility no-border { border: 0; }
+@utility focus-ring { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--space-1); }
+@utility focus-outline { outline: var(--focus-width) solid var(--focus-color); }
+@utility focus-inset { outline-offset: calc(-1 * var(--focus-width)); }
+@utility disabled-opacity { opacity: var(--opacity-disabled); }
+@utility motion-feedback { transition-duration: var(--motion-feedback); transition-timing-function: var(--motion-easing); }
+@utility grid-cols-archive { grid-template-columns: repeat(var(--archive-columns), minmax(0, 1fr)); }
+@utility grid-cols-articles { grid-template-columns: repeat(var(--article-columns), minmax(0, 1fr)); }
+@utility grid-cols-catalog { grid-template-columns: repeat(var(--catalog-columns), minmax(0, 1fr)); }
+@utility grid-cols-page { grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr)); }
+
+@utility aspect-cover-square { aspect-ratio: var(--cover-square); }
+@utility aspect-cover-landscape { aspect-ratio: var(--cover-landscape); }
+@utility aspect-paper-frame { aspect-ratio: var(--paper-cover-frame); }
+
+@utility page-container { width: min(var(--container-max), calc(100% - var(--page-gutter) * 2)); }
+@utility rounded-inherit { border-radius: inherit; }
+@utility layer-header { z-index: var(--layer-header); }
+@utility layer-sticky { z-index: var(--layer-sticky); }
+@utility break-anywhere { overflow-wrap: anywhere; }
+@utility grid-cols-card-compact { grid-template-columns: var(--compact-cover) minmax(0, 1fr); }
+
+@utility layer-player { z-index: var(--layer-player); }

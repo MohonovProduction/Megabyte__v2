@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/atoms/BrandLogo.vue'
-import { onMounted, onUnmounted, ref, watch} from 'vue'
+import {onMounted, onUnmounted, ref, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
+import SearchInput from '@/components/molecules/SearchInput.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import MobileMenu, {type MobileNavLink} from './MobileMenu.vue'
 
@@ -13,7 +15,16 @@ const hiddenOnScroll = ref(false)
 const searchOpen = ref(false)
 const menuOpen = ref(false)
 const query = ref('')
-const searchInput = ref<HTMLInputElement | null>(null)
+const searchInput = ref<InstanceType<typeof SearchInput> | null>(null)
+let restoreSearchFocus = false
+
+function afterSwap() {
+  if (!searchOpen.value && restoreSearchFocus) {
+    header.value?.querySelector<HTMLButtonElement>('[aria-label="Открыть поиск"]')?.focus({preventScroll: true})
+    restoreSearchFocus = false
+  }
+}
+
 const scrollThreshold = 12
 let scrollAnchor = 0
 
@@ -57,9 +68,10 @@ function openSearch() {
   searchOpen.value = true
 }
 
-watch(searchInput, input => input?.focus({ preventScroll: true }), { flush: 'post' })
+watch(searchInput, input => input?.focus(), {flush: 'post'})
 
-function closeSearch() {
+function closeSearch(restoreFocus = true) {
+  restoreSearchFocus = restoreFocus
   searchOpen.value = false
   query.value = ''
 }
@@ -68,36 +80,35 @@ function submitSearch() {
   const q = query.value.trim()
   if (!q) return
   router.push({name: 'articles', query: {q}})
-  closeSearch()
+  closeSearch(false)
 }
 </script>
 
 <template>
-  <header ref="header" class="header container"
-    :class="{ 'header--search': searchOpen, 'header--scroll-hidden': hiddenOnScroll && !searchOpen && !menuOpen }">
-    <Transition name="header-swap" mode="out-in">
-      <form v-if="searchOpen" key="search" class="header-search" role="search" @submit.prevent="submitSearch">
-        <AppIcon name="search" :size="22"/>
-        <input ref="searchInput" v-model="query" type="search" placeholder="Поиск по статьям" aria-label="Поиск по статьям" @keydown.esc="closeSearch"/>
-        <button type="submit">Найти</button>
-        <button type="button" aria-label="Закрыть поиск" @click="closeSearch">
+  <header ref="header" class="header tw:sticky tw:block tw:mx-auto tw:px-3 tw:py-2 tw:overflow-hidden tw:layer-header tw:no-border tw:rounded-pill tw:bg-page tw:shadow-header"
+          :class="{ 'header--search': searchOpen, 'header--scroll-hidden': hiddenOnScroll && !searchOpen && !menuOpen }">
+    <Transition name="header-swap" mode="out-in" @after-enter="afterSwap">
+      <form v-if="searchOpen" key="search" class="header-search tw:w-full tw:h-full tw:grid tw:items-center tw:gap-2" role="search" @submit.prevent="submitSearch">
+        <SearchInput ref="searchInput" v-model="query" variant="header" label="Поиск по статьям" @keydown.esc="closeSearch()"/>
+        <BaseButton variant="primary" size="sm" type="submit">Найти</BaseButton>
+        <BaseButton variant="quiet" size="sm" aria-label="Закрыть поиск" @click="closeSearch()">
           <AppIcon name="close"/>
-        </button>
+        </BaseButton>
       </form>
-      <div v-else key="navigation" class="header-content">
-        <nav class="nav nav--primary" aria-label="Основная навигация">
+      <div v-else key="navigation" class="header-content tw:h-full tw:grid tw:items-center tw:gap-header-layout">
+        <nav class="nav nav--primary tw:flex tw:items-center tw:gap-1" aria-label="Основная навигация">
           <template v-for="link in links" :key="link.label">
             <a v-if="link.href" :href="link.href">{{ link.label }}</a>
             <RouterLink v-else :to="link.to!">{{ link.label }}</RouterLink>
           </template>
         </nav>
-        <RouterLink class="brand" to="/" aria-label="Мегабайт Медиа">
+        <RouterLink class="brand tw:col-start-2 tw:flex tw:items-center tw:justify-center" to="/" aria-label="Мегабайт Медиа">
           <BrandLogo alt="Мегабайт Медиа"/>
         </RouterLink>
-        <nav class="nav nav--actions" aria-label="Социальные сети и поиск">
-          <button type="button" aria-label="Открыть поиск" @click="openSearch">
-            <AppIcon name="search" :size="18"/>
-          </button>
+        <nav class="nav nav--actions tw:flex tw:items-center tw:gap-1" aria-label="Социальные сети и поиск">
+          <BaseButton variant="quiet" size="sm" aria-label="Открыть поиск" @click="openSearch">
+            <AppIcon name="search" size="nav"/>
+          </BaseButton>
           <SocialLinks/>
         </nav>
       </div>

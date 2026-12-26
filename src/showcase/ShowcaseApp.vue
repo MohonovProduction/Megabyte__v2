@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { ref } from 'vue'
+import DialogSheet from '@/components/molecules/DialogSheet.vue'
+import PageStatus from '@/components/molecules/PageStatus.vue'
+import AvatarImage from '@/components/atoms/AvatarImage.vue'
+import ArticleCard from '@/components/molecules/ArticleCard.vue'
+import BaseButton from '@/components/atoms/BaseButton.vue'
+import SegmentedControl from '@/components/molecules/SegmentedControl.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import BaseChip from '@/components/atoms/BaseChip.vue'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
@@ -8,23 +14,34 @@ import IconButton from '@/components/atoms/IconButton.vue'
 import ContentPagination from '@/components/molecules/ContentPagination.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import EditorialList from '@/components/molecules/EditorialList.vue'
-import ArticleBody from '@/components/article/ArticleBody.vue'
+import EditorialExamples from './EditorialExamples.vue'
 import LatestReleaseHero, { type ReleaseHeroStage } from '@/components/layout/LatestReleaseHero.vue'
 import samplePaperCover from './paper-cover.svg'
 import { demoEpisodes } from './podcastFixtures'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
+import MobileMenu from '@/components/layout/MobileMenu.vue'
 import StateMatrix from './StateMatrix.vue'
 import TokenGallery from './TokenGallery.vue'
 import ComponentRegistry from './ComponentRegistry.vue'
 import PodcastExamples from './PodcastExamples.vue'
 import LoadingExample from './LoadingExample.vue'
-import { chipStates, listStates, sampleArticle, sections } from './fixtures'
+import { chipStates, listStates, sections } from './fixtures'
 
 import CatalogFilters from '@/components/molecules/CatalogFilters.vue'
 import { emptyFilters } from '@/utils/catalog'
 const catalog = ref(emptyFilters())
+const sampleCard = { id: 1, title: 'Демонстрационная статья', excerpt: 'Текст редакционной карточки', cover: samplePaperCover, date: '25 декабря', topic: 'science' as const }
 const chipSelected = ref(false)
+const demoMenuOpen = ref(false)
+const demoNavLinks = [{ label: 'Статьи', icon: 'article', to: '/articles' }, { label: 'Подкасты', icon: 'podcasts', to: '/podcasts' }]
+function preventExternalNavigation(event: MouseEvent) {
+  const link = (event.target as HTMLElement)?.closest<HTMLAnchorElement>('a[href]')
+  if (link && /^https?:/.test(link.href) && new URL(link.href).origin !== window.location.origin) event.preventDefault()
+}
+const demoSegment = ref('first')
+const demoClicks = ref(0)
+const demoSheet = ref<InstanceType<typeof DialogSheet>>()
 const iconSelected = ref(false)
 const page = ref(1)
 const retryMessage = ref('')
@@ -37,7 +54,7 @@ const samplePaper = { title: 'Как студенческая редакция �
 </script>
 
 <template>
-  <div class="site-shell--editorial showcase">
+  <div class="site-shell--editorial showcase" @click.capture="preventExternalNavigation">
     <a class="showcase__skip" href="#showcase-main">К примерам</a>
     <header class="showcase__header">
       <p class="editorial-meta">Мегабайт / дизайн-система</p>
@@ -60,11 +77,23 @@ const samplePaper = { title: 'Как студенческая редакция �
           </div>
 
           <template v-if="section.id === 'atoms'">
+            <div id="base-button-demo" class="showcase__sample">
+              <h3>BaseButton · состояния</h3>
+              <div class="showcase__row">
+                <BaseButton variant="primary" @click="demoClicks++">Основная кнопка</BaseButton>
+                <BaseButton variant="secondary">Вторичная кнопка</BaseButton>
+                <BaseButton variant="ghost">Прозрачная кнопка</BaseButton>
+                <BaseButton disabled>Недоступная кнопка</BaseButton>
+                <BaseButton busy @click="demoClicks++">Занятая кнопка</BaseButton>
+                <BaseButton href="#base-button-demo">Ссылка-кнопка</BaseButton>
+              </div>
+              <p role="status">Нажатий: {{ demoClicks }}</p>
+              <BaseChip removable label="Тема"/>
+              <SegmentedControl v-model="demoSegment" label="Пример сегментов" :options="[{value:'first',label:'Первый'},{value:'second',label:'Второй'}]"/>
+            </div>
             <StateMatrix id="chip-states" title="BaseChip · фильтр" :states="chipStates">
               <template #sample="{ state }">
-                <div class="editorial-filters">
-                  <BaseChip label="Учёба" :active="state.active" :disabled="state.disabled"/>
-                </div>
+                <BaseChip label="Учёба" :active="state.active" :disabled="state.disabled"/>
               </template>
             </StateMatrix>
             <div class="showcase__sample">
@@ -81,10 +110,27 @@ const samplePaper = { title: 'Как студенческая редакция �
               </div>
               <p class="editorial-meta">Перейди клавишей Tab к кнопкам, чтобы проверить реальный фокус.</p>
             </div>
+            <div id="avatar-demo" class="showcase__sample">
+              <h3>AvatarImage · размеры и резервное изображение</h3>
+              <div class="showcase__row"><AvatarImage size="chip"/><AvatarImage size="option"/><AvatarImage size="portrait"/><AvatarImage size="profile"/></div>
+              <div class="showcase__row"><AvatarImage :src="samplePaperCover" size="portrait"/><AvatarImage src="/not-an-avatar.png" size="portrait"/></div>
+            </div>
             <PodcastExamples level="atoms"/>
           </template>
 
           <template v-else-if="section.id === 'molecules'">
+            <div id="article-card-demo" class="showcase__sample">
+              <h3>ArticleCard · варианты</h3>
+              <ArticleCard :item="sampleCard" variant="featured" heading-level="h2" :show-topic="false" :show-date="false"/>
+              <ArticleCard :item="sampleCard"/>
+              <ArticleCard :item="sampleCard" variant="compact"/>
+              <ArticleCard :item="sampleCard" variant="text" :show-topic="false"/>
+            </div>
+            <div id="dialog-sheet-demo" class="showcase__sample">
+              <h3>DialogSheet · фокус и закрытие</h3>
+              <BaseButton @click="demoSheet?.open($event.currentTarget as HTMLElement)">Открыть пример диалога</BaseButton>
+              <PageStatus embedded title="Материал не найден" description="Пример пустой страницы"/>
+            </div>
             <div id="catalog-filters" class="showcase__sample">
               <h3>Фильтры каталога статей</h3>
               <CatalogFilters v-model="catalog" :authors="[{id:'1',name:'Анна Иванова'},{id:'2',name:'Иван Петров'}]"
@@ -117,10 +163,7 @@ const samplePaper = { title: 'Как студенческая редакция �
           </template>
 
           <template v-else-if="section.id === 'organisms'">
-            <div class="showcase__sample">
-              <h3>ArticleBody · текст и цитата</h3>
-              <ArticleBody :blocks="sampleArticle"/>
-            </div>
+            <EditorialExamples/>
             <div class="showcase__sample">
               <h3>Редакционная выдача · каркас загрузки</h3>
               <EditorialList id="showcase-editorial-list" grid-class="editorial-grid--articles"
@@ -144,24 +187,28 @@ const samplePaper = { title: 'Как студенческая редакция �
               <h3>LatestReleaseHero · последний выпуск</h3>
               <p class="editorial-meta">Стопка печатного выпуска и квадратная обложка подкаста. Данные демонстрационные.</p>
               <div class="editorial-filters" role="group" aria-label="Состояния последнего выпуска">
-                <button v-for="entry in releaseStates" :key="entry.id" type="button" :aria-pressed="releaseState === entry.id"
-                        :class="{ active: releaseState === entry.id }" @click="releaseState = entry.id">{{ entry.label }}</button>
+                <BaseChip v-for="entry in releaseStates" :key="entry.id" :label="entry.label"
+                          :active="releaseState === entry.id" @select="releaseState = entry.id"/>
               </div>
               <LatestReleaseHero id="release-paper-demo" format="newspaper" label="Газета «Мегабайт»"
                                  :release="releaseState === 'ready' ? samplePaper : undefined" :status="releaseState"
                                  catalog-label="К выпускам газеты" :catalog-to="{ name: 'newspapers', query: { type: 'newspaper' } }">
-                <template #action><button type="button" class="editorial-button editorial-button--primary">Читать выпуск</button></template>
+                <template #action><BaseButton type="button" variant="primary">Читать выпуск</BaseButton></template>
               </LatestReleaseHero>
               <LatestReleaseHero id="release-podcast-demo" format="podcast" label="Подкасты"
-                                 :release="releaseState === 'ready' ? demoEpisodes[0] : undefined" :status="releaseState"
+                                 :releases="releaseState === 'ready' ? demoEpisodes : []" :status="releaseState"
                                  catalog-label="К подкастам" :catalog-to="{ name: 'podcasts' }">
-                <template #action><button type="button" class="editorial-button editorial-button--primary">Слушать</button></template>
+                <template #action><BaseButton type="button" variant="primary">Слушать</BaseButton></template>
               </LatestReleaseHero>
             </div>
-            <div class="showcase__sample showcase__header-demo">
+            <div id="site-header-demo" class="showcase__sample showcase__header-demo">
               <h3>SiteHeader · шапка</h3>
-              <p class="editorial-meta">Мягкая тень общей шапки. Навигация в примере неактивна.</p>
-              <div inert><SiteHeader/></div>
+              <p class="editorial-meta">Шапка и живой поиск. Внутренние ссылки используют память маршрутизатора; внешние переходы отключены.</p>
+              <SiteHeader/>
+            </div>
+            <div id="mobile-menu-demo" class="showcase__sample showcase__menu-demo">
+              <h3>MobileMenu · меню, Escape и возврат фокуса</h3>
+              <MobileMenu :open="demoMenuOpen" :links="demoNavLinks" @toggle="demoMenuOpen = !demoMenuOpen" @close="demoMenuOpen = false"/>
             </div>
             <div class="showcase__sample">
               <h3>SiteFooter · тёмный подвал</h3>
@@ -176,6 +223,7 @@ const samplePaper = { title: 'Как студенческая редакция �
         <ComponentRegistry/>
       </main>
     </div>
+    <DialogSheet ref="demoSheet" label="Пример панели"><p>Демонстрационная панель</p></DialogSheet>
   </div>
 </template>
 
@@ -212,7 +260,7 @@ const samplePaper = { title: 'Как студенческая редакция �
   flex-wrap: wrap;
   gap: var(--space-2);
   padding-block: var(--space-3);
-  border-block: 1px solid var(--color-line);
+  border-block: var(--border-width) solid var(--border-subtle);
 }
 .showcase__nav a {
   display: flex;
@@ -243,6 +291,15 @@ const samplePaper = { title: 'Как студенческая редакция �
 }
 .showcase__header-demo :deep(.header) { position: relative; top: auto; width: 100%; }
 .showcase__header-demo :deep(.mobile-menu-button) { display: none; }
+.showcase__menu-demo :deep(.mobile-menu-button) {
+  display: grid; place-items: center; position: static; inline-size: var(--size-tap); block-size: var(--size-tap);
+  padding: 0; border: 0; border-radius: var(--radius-pill); color: var(--text-on-selected); background: var(--surface-selected);
+}
+.showcase__menu-demo :deep(.mobile-menu) {
+  display: grid; position: static; inline-size: min(100%, 16rem); gap: var(--space-1); padding: var(--space-2);
+  background: var(--surface-control); border-radius: var(--radius-card); box-shadow: none;
+}
+.showcase__menu-demo :deep(.mobile-menu a) { display: flex; align-items: center; min-block-size: var(--size-tap); gap: var(--space-2); padding-inline: var(--space-2); }
 .showcase__sample :deep(.footer) { padding: 0; }
 .showcase__sample :deep(.footer__inner) { width: 100%; }
 .showcase__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }

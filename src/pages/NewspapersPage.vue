@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {useRoute} from 'vue-router'
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import MotionSwap from '@/components/atoms/MotionSwap.vue'
 import PaperSection from '@/components/home/PaperSection.vue'
 
@@ -8,12 +9,12 @@ const route = useRoute()
 const magazine = computed(() => ['newton', 'magazine'].includes(String(route.query.type)))
 </script>
 <template>
-  <div class="editorial-home print-catalog">
+  <div class="editorial-home print-catalog tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-section">
     <header>
       <h1 class="editorial-section__heading">На бумаге</h1>
       <nav class="switches" aria-label="Тип издания">
-        <RouterLink to="/newspapers?type=newspaper" :aria-current="!magazine ? 'page' : undefined">Газета</RouterLink>
-        <RouterLink to="/newspapers?type=newton" :aria-current="magazine ? 'page' : undefined">NewTone</RouterLink>
+        <BaseButton variant="segment" to="/newspapers?type=newspaper" :aria-current="!magazine ? 'page' : undefined">Газета</BaseButton>
+        <BaseButton variant="segment" to="/newspapers?type=newton" :aria-current="magazine ? 'page' : undefined">NewTone</BaseButton>
       </nav>
     </header>
     <MotionSwap :state="magazine">

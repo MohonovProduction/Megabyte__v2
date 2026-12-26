@@ -1,0 +1,181 @@
+.header {
+    top: var(--header-top);
+    width: min(var(--header-max-width), calc(100% - 2 * var(--header-inline-gutter)));
+    height: var(--header-height);
+    transition: width var(--motion-panel) var(--motion-easing), background-color var(--motion-list) var(--motion-easing),
+      transform var(--motion-list) var(--motion-easing), opacity var(--motion-list) var(--motion-easing)
+}
+
+.header--scroll-hidden:not(:has(:focus-visible)) {
+    transform: translateY(calc(-100% - var(--space-6)));
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .header { transition: none; }
+}
+
+.header-content {
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+}
+
+.header .brand {
+    z-index: 2
+}
+
+.header .brand img {
+    width: var(--header-logo-width);
+    height: var(--header-logo-height)
+}
+
+.nav {
+    z-index: 3;
+}
+
+.header .nav > :where(a, button), .header-search .ds-button {
+    font: var(--type-nav);
+    letter-spacing: var(--tracking-nav);
+    text-transform: uppercase;
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    min-height: var(--header-nav-target);
+    min-width: var(--header-nav-target);
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--motion-feedback) var(--motion-easing), background-color var(--motion-feedback) var(--motion-easing);
+}
+
+.header .nav--actions > :where(a, button), .header-search .ds-button[type=button] {
+    padding: 0;
+}
+
+.header .nav > :where(a, button):is(:hover, :focus-visible), .header-search .ds-button:is(:hover, :focus-visible) {
+    background: var(--color-cover-placeholder);
+}
+
+.header .nav > a.router-link-active, .header-search .ds-button[type=submit], .header button:active, .header .nav a:active {
+    background: var(--color-ink);
+    color: var(--color-surface);
+}
+
+.header-search .ds-button[type=submit] {
+    padding: var(--space-2) var(--space-4);
+    line-height: var(--space-4);
+}
+
+.header-search .ds-button[type=submit]:hover {
+    background: var(--color-muted);
+}
+
+.nav--primary {
+    grid-column: 1;
+    grid-row: 1;
+    position: relative;
+    justify-self: start
+}
+
+.nav--actions {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end
+}
+
+.header-search {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.header-search .ds-button { min-block-size: var(--header-nav-target); }
+@media (pointer: coarse) {
+    .header .nav--actions > :where(a, button), .header-search .ds-button { min-height: var(--size-tap); min-width: var(--size-tap); }
+}
+
+.header--search {
+    background: var(--header-search-surface)
+}
+
+/* SearchInput draws a single focus ring around its label; do not also outline the input. */
+.header :is(a, button):focus-visible,
+.mobile-menu :is(a, button):focus-visible,
+.mobile-menu-button:focus-visible {
+    outline: var(--focus-width) solid var(--focus-color);
+    outline-offset: var(--space-1);
+}
+
+.header :is(a, button):focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+
+/* Navigation adapts with the shell, alongside its base rules. */
+@media (max-width: 1180px) {
+  .nav .social { display: none; }
+}
+
+@media (max-width: 800px) {
+  .header { width: calc(100% - var(--space-4)); padding: var(--space-2); }
+  .header-content { display: flex; justify-content: space-between; }
+  .header .brand {
+    --logo-height: calc(var(--space-5) + var(--space-2));
+    margin-inline-start: calc((var(--header-height) - var(--logo-height)) / 2 - var(--space-2));
+  }
+  .header .brand img { width: var(--header-logo-compact-width); height: var(--logo-height); }
+  .nav--primary { display: none; }
+  .nav--actions { margin-left: auto; }
+  .header-search { gap: var(--space-1); }
+}
+
+/* The shell stays mounted during route changes. */
+.mobile-menu-button, .mobile-menu { display: none; }
+
+@media (max-width: 800px) {
+  .mobile-menu-button, .mobile-menu {
+    --menu-edge: max(var(--space-4), env(safe-area-inset-bottom));
+    --menu-size: calc(var(--size-tap) + var(--space-3));
+    position: fixed;
+    inset-inline-end: max(var(--space-4), env(safe-area-inset-right));
+    box-shadow: var(--shadow-floating-panel);
+  }
+
+  .mobile-menu-button {
+    inset-block-end: var(--menu-edge);
+    z-index: var(--layer-mobile-toggle);
+    inline-size: var(--menu-size);
+    block-size: var(--menu-size);
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-ink);
+    color: var(--color-surface);
+    cursor: pointer;
+  }
+
+  .mobile-menu {
+    inset-block-end: calc(var(--menu-edge) + var(--menu-size) + var(--space-3));
+    z-index: var(--layer-mobile-menu);
+    inline-size: min(var(--mobile-menu-width), calc(100vw - var(--space-8)));
+    max-block-size: calc(100dvh - var(--menu-edge) - var(--menu-size) - var(--space-8));
+    overflow-y: auto;
+    padding: var(--space-2);
+    display: grid;
+    gap: var(--space-1);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+  }
+
+  .mobile-menu a {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--size-tap);
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-3);
+    border-radius: var(--radius-small);
+    font: var(--type-badge);
+  }
+  .mobile-menu a.router-link-active { background: var(--color-ink); color: var(--color-surface); }
+}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import AvatarImage from '@/components/atoms/AvatarImage.vue'
 import {ref, onScopeDispose} from 'vue'
 import {fetchTeam} from '@/api/articles'
@@ -28,41 +29,26 @@ async function loadTeam() {
 void loadTeam()
 onScopeDispose(() => controller.abort())
 
-const sections = [
-  {id: 'formats', title: 'Что мы делаем'},
-  {id: 'team', title: 'Кто делает «Мегабайт»'},
-  {id: 'projects', title: 'Проекты'},
-  {id: 'contacts', title: 'Контакты редакции'},
-  {id: 'official', title: 'Официальная информация'},
-] as const
 </script>
 
 <template>
-  <div class="reader-page about-page">
-    <div class="about-column">
-      <header class="editorial-section about-intro">
+  <div class="reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section about-page">
+    <div class="about-column tw:grid tw:gap-section tw:w-full tw:max-w-reader tw:min-w-0 tw:mx-auto tw:type-reader tw:text-left tw:break-anywhere">
+      <header class="editorial-section about-intro tw:grid tw:gap-content tw:min-w-0">
         <h1 class="about-intro__title">О нас</h1>
         <p class="about-intro__lead">{{ about.lead }}</p>
         <p class="about-prose">{{ about.work }}</p>
-        <RouterLink class="editorial-button about-intro__contact" :to="{ name: 'about', hash: '#contacts' }">
+        <BaseButton class="about-intro__contact tw:justify-self-start" :to="{ name: 'about', hash: '#contacts' }">
           Связаться с редакцией
-        </RouterLink>
+        </BaseButton>
       </header>
 
-      <nav class="about-contents" aria-label="На этой странице">
-        <ul>
-          <li v-for="section in sections" :key="section.id">
-            <RouterLink :to="{ name: 'about', hash: '#' + section.id }">{{ section.title }}</RouterLink>
-          </li>
-        </ul>
-      </nav>
-
-      <section class="editorial-section" aria-labelledby="formats">
+      <section class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="formats">
         <AnchorHeading id="formats" class="about-heading" in-gutter>Что мы делаем</AnchorHeading>
-        <ul class="about-grid">
-          <li v-for="format in about.formats" :key="format.to" class="about-panel">
+        <ul class="about-grid tw:grid tw:grid-cols-1 tw:content:grid-cols-2 tw:gap-y-6 tw:gap-x-column tw:list-none tw:p-0 tw:m-0">
+          <li v-for="format in about.formats" :key="format.to" class="about-panel tw:grid tw:content-start tw:gap-3 tw:min-w-0">
             <h3>
-              <RouterLink class="about-link" :to="format.to">{{ format.title }}
+              <RouterLink class="about-link tw:inline-flex tw:gap-2 tw:items-center tw:justify-self-start tw:min-h-tap tw:font-emphasis" :to="format.to">{{ format.title }}
                 <AppIcon name="arrow_forward"/>
               </RouterLink>
             </h3>
@@ -71,20 +57,18 @@ const sections = [
         </ul>
       </section>
 
-      <section v-if="about.team" class="editorial-section" aria-labelledby="team">
+      <section v-if="about.team" class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="team">
         <AnchorHeading id="team" class="about-heading" in-gutter>Кто делает «Мегабайт»</AnchorHeading>
         <p class="about-prose">{{ about.team }}</p>
         <ContentStatus :loading="loading" :error="error" :empty="!groups.length" @load="loadTeam"/>
-        <div class="about-grid">
-          <section v-for="group in groups" :key="group.role" class="about-panel motion-reveal">
+        <div class="about-grid tw:grid tw:grid-cols-1 tw:content:grid-cols-2 tw:gap-y-6 tw:gap-x-column tw:list-none tw:p-0 tw:m-0">
+          <section v-for="group in groups" :key="group.role" class="about-panel motion-reveal tw:grid tw:content-start tw:gap-3 tw:min-w-0">
             <h3>{{ group.role }}</h3>
-            <ul class="about-team">
+            <ul class="about-team tw:grid tw:content-start tw:gap-3 tw:min-w-0 tw:list-none tw:p-0 tw:m-0">
               <li v-for="person in group.people" :key="person.id">
-                <RouterLink class="about-team__lead" :to="{ name: 'author', params: { id: person.id } }">
-                  <span class="about-team__portrait" aria-hidden="true">
-                    <AvatarImage :src="person.avatar" size="portrait"/>
-                  </span>
-                  <span class="about-team__name">{{ person.name }}</span>
+                <RouterLink class="about-team__lead tw:grid tw:gap-3 tw:items-center" :to="{ name: 'author', params: { id: person.id } }">
+                  <AvatarImage :src="person.avatar" size="portrait" class="about-team__portrait tw:self-center"/>
+                  <span class="about-team__name tw:font-emphasis">{{ person.name }}</span>
                 </RouterLink>
               </li>
             </ul>
@@ -92,13 +76,13 @@ const sections = [
         </div>
       </section>
 
-      <section v-if="about.projects.length" class="editorial-section" aria-labelledby="projects">
+      <section v-if="about.projects.length" class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="projects">
         <AnchorHeading id="projects" class="about-heading" in-gutter>Проекты</AnchorHeading>
-        <ul class="about-grid">
-          <li v-for="project in about.projects" :key="project.title" class="about-panel">
+        <ul class="about-grid tw:grid tw:grid-cols-1 tw:content:grid-cols-2 tw:gap-y-6 tw:gap-x-column tw:list-none tw:p-0 tw:m-0">
+          <li v-for="project in about.projects" :key="project.title" class="about-panel tw:grid tw:content-start tw:gap-3 tw:min-w-0">
             <h3>{{ project.title }}</h3>
             <p>{{ project.description }}</p>
-            <a v-if="project.href" class="about-link" :href="project.href" :aria-label="'Подробнее: ' + project.title">
+            <a v-if="project.href" class="about-link tw:inline-flex tw:gap-2 tw:items-center tw:justify-self-start tw:min-h-tap tw:font-emphasis" :href="project.href" :aria-label="'Подробнее: ' + project.title">
               Подробнее
               <AppIcon name="arrow_outward"/>
             </a>
@@ -106,9 +90,9 @@ const sections = [
         </ul>
       </section>
 
-      <section class="editorial-section" aria-labelledby="contacts">
+      <section class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="contacts">
         <AnchorHeading id="contacts" class="about-heading" in-gutter>Контакты редакции</AnchorHeading>
-        <address class="about-panel about-contact">
+        <address class="about-panel about-contact tw:grid tw:content-start tw:gap-3 tw:min-w-0 tw:not-italic">
           <dl>
             <dt>Почта</dt>
             <dd><a :href="'mailto:' + about.contacts.email">{{ about.contacts.email }}</a></dd>
@@ -117,15 +101,15 @@ const sections = [
             <dt>Адрес</dt>
             <dd>{{ about.contacts.address }}</dd>
           </dl>
-          <nav class="about-social" aria-label="Социальные сети редакции">
+          <nav class="about-social tw:flex tw:flex-wrap tw:gap-y-2 tw:gap-x-column" aria-label="Социальные сети редакции">
             <SocialLinks variant="text"/>
           </nav>
         </address>
       </section>
 
-      <section class="editorial-section" aria-labelledby="official">
+      <section class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="official">
         <AnchorHeading id="official" class="about-heading" in-gutter>Официальная информация</AnchorHeading>
-        <dl class="about-panel about-official">
+        <dl class="about-panel about-official tw:grid tw:content-start tw:gap-3 tw:min-w-0">
           <div>
             <dt>Регистрация СМИ</dt>
             <dd>{{ mediaRegistration.number }},
@@ -155,17 +139,6 @@ const sections = [
 </template>
 
 <style scoped>
-.about-column {
-  display: grid;
-  gap: var(--section-gap);
-  width: min(100%, var(--reader-measure));
-  min-width: 0;
-  margin-inline: auto;
-  font: var(--type-reader);
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
 .about-column :is(h1, h2, h3, p, dl, dd) {
   margin: 0;
 }
@@ -179,123 +152,36 @@ const sections = [
   font: var(--type-reader-heading);
 }
 
-.about-intro__contact {
-  justify-self: start;
-}
-
-.about-contents ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--column-gap);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font: var(--type-compact);
-}
-
-.about-contents a {
-  display: inline-flex;
-  min-block-size: var(--size-tap);
-  align-items: center;
-}
-
-.about-grid {
-  display: grid;
-  grid-template-columns: repeat(var(--about-columns, 1), minmax(0, 1fr));
-  gap: var(--space-6) var(--column-gap);
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.about-panel,
-.about-team {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
 .about-panel h3 {
   font: var(--type-card);
 }
 
 .about-panel p,
 .about-contact dt,
-.about-official dt,
-.about-team__role {
-  color: var(--color-muted);
-}
-
-.about-team {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.about-official dt {
+  color: var(--text-muted);
 }
 
 .about-team__lead {
-  display: grid;
   grid-template-columns: var(--space-12) minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: center;
 }
 
 .about-team__name {
-  font-weight: 600;
   transition: color var(--motion-feedback) var(--motion-easing);
 }
 
 .about-team__lead:hover {
-  color: var(--color-accent);
+  color: var(--text-accent);
 }
 
-.about-team__portrait {
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  align-self: center;
-  place-items: center;
-  aspect-ratio: var(--cover-square);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-  color: var(--color-muted);
-  background: var(--color-cover-placeholder);
-}
-
-.about-team__portrait img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.about-link {
-  display: inline-flex;
-  gap: var(--space-2);
-  align-items: center;
-  justify-self: start;
-  min-block-size: var(--size-tap);
-  font-weight: 600;
-}
-
-.about-contents a:is(:hover, :focus-visible),
 .about-link:is(:hover, :focus-visible),
 .about-contact a:is(:hover, :focus-visible) {
-  color: var(--color-accent);
-}
-
-.about-contact {
-  font-style: normal;
+  color: var(--text-accent);
 }
 
 .about-contact dl {
   display: grid;
   grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-  gap: var(--space-2) var(--column-gap);
-}
-
-.about-social {
-  display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2) var(--column-gap);
 }
 
@@ -305,9 +191,4 @@ const sections = [
   align-items: center;
 }
 
-@media (min-width: 768px) {
-  .about-grid {
-    --about-columns: 2;
-  }
-}
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import {fetchStories} from '@/api/mocks/home'
 import ArchiveSection from '@/components/home/ArchiveSection.vue'
 import FeedSection from '@/components/home/FeedSection.vue'
@@ -29,23 +30,23 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
 </script>
 
 <template>
-  <div class="editorial-home editorial-home--front">
+  <div class="editorial-home editorial-home--front tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-section">
     <HeroSection v-if="route.query.hero === 'old'" :papers="papers" @retry-paper="retryPaper"/>
     <HeroSectionTabs v-else/>
     <FeedSection/>
-    <section class="editorial-section" aria-labelledby="print-title">
+    <section class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="print-title">
       <AnchorHeading id="print-title" class="editorial-section__heading">На бумаге</AnchorHeading>
-      <div class="print-grid">
+      <div class="print-grid tw:grid tw:grid-cols-1 tw:gap-y-heading tw:gap-x-column">
         <div v-for="format in formats" :id="format.id" :key="format.type">
           <LatestReleaseHero :id="format.id" :format="format.type" :label="format.label"
                              :cover-to="index => issueRoute(format.type, index)"
                              :releases="papers[format.type].releases" :status="paperStatus(format.type)"
                              :catalog-label="format.catalog" :catalog-to="{ name: 'newspapers', query: { type: format.type } }">
             <template #action="{ index }">
-              <RouterLink class="editorial-button editorial-button--primary"
-                          :to="issueRoute(format.type, index)">Читать
+              <BaseButton
+                          :to="issueRoute(format.type, index)" variant="primary">Читать
                 выпуск
-              </RouterLink>
+              </BaseButton>
             </template>
           </LatestReleaseHero>
         </div>
@@ -63,9 +64,6 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
 <style scoped>
 .print-grid {
   --release-art-width: calc(var(--space-24) * 6);
-  display: grid;
-  gap: var(--heading-gap) var(--column-gap);
-  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (min-width: 768px) {

@@ -1,4 +1,5 @@
 <script setup lang='ts'>
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import BrandLogo from '@/components/atoms/BrandLogo.vue'
 import {computed, onMounted} from 'vue'
 import {usePodcastChartStore} from '@/stores/podcastChart'
@@ -45,7 +46,7 @@ const formats = [
 </script>
 
 <template>
-  <section class="editorial-section editorial-section--hero" aria-labelledby="featured-title">
+  <section class="editorial-section editorial-section--hero tw:grid tw:gap-content tw:min-w-0" aria-labelledby="featured-title">
     <header class="hero-intro">
       <h1 id="featured-title">
         <BrandLogo alt="Мегабайт"/>
@@ -55,24 +56,24 @@ const formats = [
 
     <div id="hero-articles" class="hero-block">
       <nav class="hero-nav" aria-label="На главной">
-        <RouterLink v-for="[id, label] in sections" :key="id" class="editorial-button"
+        <BaseButton v-for="[id, label] in sections" :key="id"
                     :to="{ name: 'home', hash: '#' + id }">{{ label }}
-        </RouterLink>
+        </BaseButton>
       </nav>
-      <div class="editorial-grid hero-cards" :aria-busy="loading">
+      <div class="editorial-grid hero-cards tw:grid tw:grid-cols-archive tw:gap-y-8 tw:gap-x-column tw:items-start" :aria-busy="loading">
         <ArticleCard v-for="item in items.slice(0, 3)" :key="item.id" :item="item"/>
         <EditorialSkeleton v-for="index in loading ? 3 : 0" :key="'article-' + index" variant="article"/>
       </div>
       <ContentStatus v-if="!loading && !items.length" :loading="false" :error="error" empty @load="loadMore"/>
-      <RouterLink class="editorial-button" to="/#feed-title">К статьям</RouterLink>
+      <BaseButton to="/#feed-title">К статьям</BaseButton>
     </div>
 
     <div id="hero-stories" class="hero-block">
-      <div class="editorial-grid hero-cards" :aria-busy="stories.loading.value">
+      <div class="editorial-grid hero-cards tw:grid tw:grid-cols-archive tw:gap-y-8 tw:gap-x-column tw:items-start" :aria-busy="stories.loading.value">
         <ArchiveCard v-for="item in stories.items.value" :key="item.href" :href="item.href" :title="item.title" :cover="item.image"/>
         <EditorialSkeleton v-for="index in stories.loading.value ? 3 : 0" :key="index" variant="article"/>
       </div>
-      <RouterLink class="editorial-button" to="/#stories-title">К большим материалам</RouterLink>
+      <BaseButton to="/#stories-title">К большим материалам</BaseButton>
     </div>
 
     <div id="hero-podcast" class="hero-block">
@@ -96,7 +97,7 @@ const formats = [
       </article>
       <EditorialSkeleton v-else-if="chart.loading || (!chart.chart && !chart.error)" variant="episode"/>
       <ContentStatus v-else :loading="false" :error="chart.error" empty @load="chart.load(true)"/>
-      <RouterLink class="editorial-button" to="/#podcasts-title">К подкастам</RouterLink>
+      <BaseButton to="/#podcasts-title">К подкастам</BaseButton>
     </div>
 
     <div id="hero-print" class="paper-pair">
@@ -138,7 +139,7 @@ const formats = [
   gap: var(--heading-gap);
 }
 
-.hero-block > .editorial-button {
+.hero-block > .ds-button {
   justify-self: center;
 }
 

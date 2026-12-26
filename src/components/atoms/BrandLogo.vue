@@ -1,11 +1,8 @@
 <script setup lang="ts">
-defineProps<{ alt: string }>()
+withDefaults(defineProps<{ alt: string; tone?: 'dark' | 'light' }>(), {tone: 'dark'})
+const logo = import.meta.env.BASE_URL + 'mb-logo.svg'
 </script>
 
 <template>
-  <img src="https://megabyte-media.storage.yandexcloud.net/images/general/mb-logo.svg" :alt="alt"/>
+  <img class="tw:brightness-0" :src="logo" :alt="alt" :class="{ 'brand-logo--light tw:invert': tone === 'light' }"/>
 </template>
-
-<style scoped>
-img { filter: brightness(0); }
-</style>

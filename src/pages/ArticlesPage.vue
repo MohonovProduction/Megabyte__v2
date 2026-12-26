@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import {nextTick, onMounted, onUnmounted, ref, watch} from 'vue'
 import {useRoute} from 'vue-router'
-import {fetchArticle, fetchTeam} from '@/api/articles'
+import {fetchTeam} from '@/api/articles'
 import {catalogSource} from '@/api/catalog'
 import {useGridColumns} from '@/composables/useGridColumns'
 import {emptyFilters, type FilterOption} from '@/utils/catalog'
 import type {ArticlePreview} from '@/types/article'
 import CatalogFilters from '@/components/molecules/CatalogFilters.vue'
-import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
+import EditorialList from '@/components/molecules/EditorialList.vue'
+import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import ArticleCard from '@/components/molecules/ArticleCard.vue'
 
 const route = useRoute()
@@ -16,7 +17,6 @@ watch(() => route.query.q, q => {
   filters.value.query = typeof q === 'string' ? q : ''
 }, {immediate: true})
 const authors = ref<FilterOption[]>([])
-const tags = ref<FilterOption[]>([])
 const items = ref<ArticlePreview[]>([])
 const root = ref<HTMLElement>()
 const sentinel = ref<HTMLElement>()
@@ -29,18 +29,6 @@ let request: AbortController
 let observer: IntersectionObserver
 let source: ReturnType<typeof catalogSource>
 let timer: number | undefined
-let sampled = false
-
-// Until a tag directory exists, offer tags from a small sample of real articles.
-async function sampleTags(cards: ArticlePreview[]) {
-  const names = new Set<string>()
-  for (const card of cards.slice(0, 3)) {
-    if (lifetime.signal.aborted) return
-    const article = await fetchArticle(String(card.id), lifetime.signal).catch(() => null)
-    for (const tag of article?.tags ?? []) names.add(tag.toLocaleUpperCase('ru'))
-    tags.value = [...names].map(name => ({id: name, name}))
-  }
-}
 
 async function more() {
   if (busy.value || offset.value === null) return
@@ -57,10 +45,6 @@ async function more() {
       seen.add(item.id)
     }
     offset.value = page.nextOffset
-    if (!sampled && page.items.length) {
-      sampled = true
-      void sampleTags(page.items)
-    }
   } catch {
     if (!signal.aborted) error.value = true
   } finally {
@@ -110,59 +94,29 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div ref="root" class="editorial-home editorial-home--front articles">
+  <div ref="root" class="editorial-home editorial-home--front articles tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-heading tw:max-content:pt-3">
     <h1 class="editorial-section__heading">Статьи</h1>
-    <CatalogFilters v-model="filters" :authors="authors" :tags="tags"/>
-    <div class="editorial-grid" :aria-busy="busy">
-      <template v-if="busy && !items.length">
-        <EditorialSkeleton v-for="n in size" :key="n" variant="article"/>
-      </template>
+    <CatalogFilters v-model="filters" :authors="authors"/>
+    <EditorialList id="article-catalog-list" grid-class="editorial-grid--catalog" :loading="busy"
+                   :placeholders="busy && !items.length ? size : 0" variant="article">
       <ArticleCard v-for="item in items" :key="item.id" :item="item"/>
-    </div>
-    <div ref="sentinel" role="status">
-      <div v-if="error" class="switches">Не удалось загрузить статьи.
-        <button type="button" @click="more">Повторить</button>
-      </div>
-      <p v-else-if="busy">Загружаем статьи…</p>
-      <p v-else-if="!items.length">Ничего не найдено</p>
+    </EditorialList>
+    <div ref="sentinel" class="catalog-tail">
+      <ContentStatus :loading="busy" :error="error" :empty="!items.length" align="center" visible-loading
+                     loading-text="Загружаем статьи…" error-text="Не удалось загрузить статьи." empty-text="Ничего не найдено"
+                     list-id="article-catalog-list" @load="more"/>
     </div>
   </div>
 </template>
 <style scoped>
-.articles {
-  gap: var(--heading-gap)
-}
+.catalog-tail { min-block-size: 1px; }
 
-.articles .editorial-grid {
-  grid-template-columns:repeat(var(--catalog-columns), minmax(0, 1fr))
-}
-
-[role=status] {
-  text-align: center;
-  font: var(--type-body)
-}
-
-[role=status] .switches {
-  justify-content: center;
-  align-items: center
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .articles .editorial-card {
-    animation: reveal var(--motion-list) var(--motion-easing)
-  }
-}
-
-@media (max-width: 767px) {
-  .articles {
-    padding-top: var(--space-3)
-  }
-
+@media (width < 768px) {
   .catalog-controls {
     grid-row: 1;
     position: sticky;
     top: calc(var(--header-top) + var(--header-height) + var(--space-2));
-    z-index: 10;
+    z-index: var(--layer-sticky);
     transition: top var(--motion-panel) var(--motion-easing)
   }
 

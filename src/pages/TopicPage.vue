@@ -10,7 +10,7 @@ const fetchPage = (offset: number, limit: number, signal?: AbortSignal) =>
 </script>
 
 <template>
-  <div class="editorial-home editorial-home--front">
+  <div class="editorial-home editorial-home--front tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-section">
     <ArchiveSection id="topic" :title="topicLabels[topic]" :fetch-page="fetchPage" :item-key="item => item.id" page-heading>
       <template #default="{ item }">
         <ArticleCard :item="item"/>

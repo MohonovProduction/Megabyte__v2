@@ -10,9 +10,13 @@ import type {coverTokens} from '@/utils/articleAccent'
 import {episodeCount} from '@/utils/editorialContent'
 import type {Episode} from '@/types/content'
 import AppIcon from '@/components/atoms/AppIcon.vue'
+import BaseButton from '@/components/atoms/BaseButton.vue'
+import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
+import SegmentedControl from '@/components/molecules/SegmentedControl.vue'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import EpisodeCard from '@/components/molecules/EpisodeCard.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
+import PageStatus from '@/components/molecules/PageStatus.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 
@@ -33,13 +37,7 @@ const oldestFirst = ref(false)
 const episodes = computed(() => data.value?.episodes ?? [])
 const ordered = computed(() => oldestFirst.value ? [...episodes.value].reverse() : episodes.value)
 const latest = computed(() => episodes.value[0])
-const action = computed(() => {
-  const state = latest.value && isCurrent(latest.value) ? player.status : 'idle'
-  if (state === 'playing') return {icon: 'pause', label: 'Пауза'}
-  if (state === 'loading') return {icon: 'close', label: 'Отменить загрузку'}
-  if (state === 'error') return {icon: 'play_arrow', label: 'Попробовать ещё раз'}
-  return {icon: 'play_arrow', label: 'Слушать последний выпуск'}
-})
+const order = computed({ get: () => oldestFirst.value ? 'oldest' : 'newest', set: (value: string) => { oldestFirst.value = value === 'oldest' } })
 
 function isCurrent(item: Episode) {
   return player.track?.id === item.id && player.track.source === item.source
@@ -49,48 +47,43 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
 </script>
 
 <template>
-  <div class="editorial-home editorial-home--front series-page" :style="accent" :aria-busy="status === 'loading'">
-    <div class="series-intro">
-      <RouterLink class="editorial-button series-back" :to="{ name: 'podcasts' }">
+  <div class="editorial-home editorial-home--front series-page tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-section" :style="accent" :aria-busy="status === 'loading'">
+    <div class="series-intro tw:grid tw:grid-cols-1 tw:gap-heading">
+      <BaseButton class="series-back tw:justify-self-start tw:gap-2" :to="{ name: 'podcasts' }">
         <AppIcon name="chevron_left"/>
         Все подкасты
-      </RouterLink>
-      <header v-if="data || status === 'loading'" class="series-heading">
-        <PodcastCover class="series-cover" :src="data?.cover" :loading="!data" eager @accent="accent = $event"/>
-        <div v-if="data" class="series-copy motion-reveal">
+      </BaseButton>
+      <header v-if="data || status === 'loading'" class="series-heading tw:grid tw:grid-cols-page tw:items-center tw:gap-y-6 tw:gap-x-column">
+        <PodcastCover class="series-cover tw:justify-self-center" :src="data?.cover" :loading="!data" eager @accent="accent = $event"/>
+        <div v-if="data" class="series-copy motion-reveal tw:grid tw:grid-cols-1 tw:justify-items-center tw:text-center tw:break-anywhere tw:gap-5 tw:content:justify-items-start tw:content:text-left tw:content:gap-6">
           <div>
             <h1>{{ data.title }}</h1>
             <span class="editorial-meta">{{ episodeCount(episodes.length) }}</span>
           </div>
           <p v-if="data.description">{{ data.description }}</p>
-          <button v-if="latest?.source" type="button" class="editorial-button editorial-button--primary"
-                  @click="player.toggle(latest, episodes)">
-            <AppIcon :name="action.icon"/>
-            {{ action.label }}
-          </button>
+          <PodcastPlayButton v-if="latest?.source" presentation="text" idle-text="Слушать последний выпуск"
+            :episode-title="latest.title" :status="isCurrent(latest) ? player.status : 'idle'" @toggle="player.toggle(latest, episodes)"/>
         </div>
         <div v-else class="editorial-skeleton__copy" aria-hidden="true">
           <span class="editorial-skeleton__line"/>
           <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
         </div>
       </header>
-      <h1 v-else-if="status === 'missing'">Серия не найдена</h1>
+      <PageStatus v-else-if="status === 'missing'" title="Серия не найдена" embedded back-to="/podcasts" back-label="Все подкасты"/>
       <ContentStatus v-else :loading="false" error :empty="false" @load="load"/>
     </div>
 
-    <section v-if="data || status === 'loading'" class="editorial-section" aria-labelledby="episodes">
+    <section v-if="data || status === 'loading'" class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="episodes">
       <div class="section-bar">
         <AnchorHeading id="episodes" class="editorial-section__heading">Выпуски</AnchorHeading>
-        <div v-if="episodes.length > 1" class="switches" role="group" aria-label="Сортировка выпусков">
-          <button type="button" :aria-pressed="!oldestFirst" @click="oldestFirst = false">Сначала новые</button>
-          <button type="button" :aria-pressed="oldestFirst" @click="oldestFirst = true">Сначала старые</button>
-        </div>
+        <SegmentedControl v-if="episodes.length > 1" v-model="order" label="Сортировка выпусков"
+          :options="[{value:'newest', label:'Сначала новые'}, {value:'oldest',label:'Сначала старые'}]"/>
       </div>
-      <div v-if="!data" class="episode-list" aria-hidden="true">
+      <div v-if="!data" class="episode-list tw:grid tw:grid-cols-1 tw:gap-3" aria-hidden="true">
         <EditorialSkeleton v-for="i in 3" :key="i" variant="episode"/>
       </div>
       <p v-else-if="!episodes.length" class="editorial-meta" role="status">Выпусков пока нет.</p>
-      <TransitionGroup v-else name="episode-order" tag="div" class="episode-list motion-reveal">
+      <TransitionGroup v-else name="episode-order" tag="div" class="episode-list motion-reveal tw:grid tw:grid-cols-1 tw:gap-3">
         <EpisodeCard v-for="episode in ordered" :key="episode.id" :episode="episode" detail
                      :current="isCurrent(episode)" :status="isCurrent(episode) ? player.status : 'idle'"
                      :duration="player.durations.get(episode.source) ?? chart.durations.get(episode.source)"
@@ -101,41 +94,12 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
 </template>
 
 <style scoped>
-.series-intro, .series-copy, .episode-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.series-intro {
-  gap: var(--heading-gap);
-}
-
-.series-back {
-  justify-self: start;
-  gap: var(--space-2);
-}
-
-.series-heading {
-  display: grid;
-  grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr));
-  align-items: center;
-  gap: var(--space-6) var(--column-gap);
-}
-
 .series-heading > * {
   grid-column: 1 / -1;
 }
 
 .series-cover {
   width: min(100%, var(--series-cover-max));
-  justify-self: center;
-}
-
-.series-copy {
-  justify-items: center;
-  text-align: center;
-  overflow-wrap: anywhere;
-  gap: var(--space-5);
 }
 
 .series-copy h1 {
@@ -152,10 +116,6 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
   white-space: pre-line;
 }
 
-.episode-list {
-  gap: var(--space-3);
-}
-
 @media (min-width: 768px) {
   .series-heading > :first-child {
     grid-column: span 3;
@@ -165,11 +125,6 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
     grid-column: span 5;
   }
 
-  .series-copy {
-    justify-items: start;
-    text-align: left;
-    gap: var(--space-6);
-  }
 }
 
 @media (min-width: 1200px) {

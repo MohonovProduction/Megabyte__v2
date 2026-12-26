@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import {computed, nextTick, onMounted, ref, watch} from 'vue'
 import {usePodcastChartStore} from '@/stores/podcastChart'
 import {usePlayerStore} from '@/stores/player'
@@ -74,10 +75,10 @@ onMounted(() => {
                          :position="index + 1" :duration="durationFor(episode)"
                          :status="statusFor(episode)" :current="isCurrent(episode)" @toggle="player.toggle(episode)"/>
       </ol>
-      <div v-if="items.length < total" class="podcast-chart__more">
-        <button type="button" class="editorial-button" :aria-controls="`${id}-episodes`" @click="showMore">Загрузить
+      <div v-if="items.length < total" class="podcast-chart__more tw:grid tw:justify-items-center">
+        <BaseButton type="button" :aria-controls="`${id}-episodes`" @click="showMore">Загрузить
           ещё
-        </button>
+        </BaseButton>
       </div>
       <span class="sr-only" role="status">{{ announcement }}</span>
       <p v-if="items.some(isCurrent) && player.status === 'error'" class="editorial-meta" role="status">
@@ -105,19 +106,18 @@ onMounted(() => {
       </div>
     </div>
     <p v-else-if="!chart.error" class="editorial-meta" role="status">Выпусков пока нет.</p>
-    <div v-if="chart.error || chart.chart?.incomplete" class="editorial-status">
+    <div v-if="chart.error || chart.chart?.incomplete" class="editorial-status tw:flex tw:flex-wrap tw:items-center tw:gap-3">
       <p role="status">{{ chart.error ? 'Не удалось загрузить выпуски.' : 'Часть серий сейчас недоступна.' }}</p>
-      <button class="editorial-button" type="button" :disabled="chart.loading" @click="chart.load(true)">Повторить
+      <BaseButton type="button" :disabled="chart.loading" @click="chart.load(true)">Повторить
         запрос
-      </button>
+      </BaseButton>
     </div>
   </section>
 </template>
 
 <style scoped>
 .podcast-chart__more {
-  display: grid;
-  justify-items: center;
+  /* Keep the scroll position stable when more chart rows are appended. */
   overflow-anchor: none;
 }
 </style>

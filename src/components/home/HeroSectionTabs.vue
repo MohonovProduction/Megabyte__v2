@@ -2,11 +2,12 @@
 import {computed, onMounted, ref} from 'vue'
 import {fetchTopicArticles} from '@/api/articles'
 import {stories} from '@/api/mocks/home'
+import type {Story} from '@/types/content'
 import {usePagedContent} from '@/composables/usePagedContent'
 import {usePodcastChartStore} from '@/stores/podcastChart'
 import {usePlayerStore} from '@/stores/player'
 import BaseChip from '@/components/atoms/BaseChip.vue'
-import EditorialCover from '@/components/atoms/EditorialCover.vue'
+import ArticleCard from '@/components/molecules/ArticleCard.vue'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 import MotionSwap from '@/components/atoms/MotionSwap.vue'
 import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
@@ -14,6 +15,8 @@ import PodcastTimeline from '@/components/atoms/PodcastTimeline.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 
+const props = defineProps<{ storyItems?: readonly Story[] }>()
+const storyItems = computed(() => props.storyItems ?? stories)
 const tabs = {articles: 'Статьи', stories: 'Большие истории', podcasts: 'Подкасты'}
 const selected = ref<keyof typeof tabs>('articles')
 const {items, loading, error, loadMore} = usePagedContent(
@@ -29,43 +32,35 @@ void loadMore()
 </script>
 
 <template>
-  <section class="split-hero" aria-label="Последние материалы">
-    <RouterLink v-if="lead" class="editorial-card editorial-card--featured"
-                :to="{ name: 'publication', params: { id: lead.id } }">
-      <EditorialCover article="featured" :src="lead.cover" eager/>
-      <h1 id="featured-title" class="editorial-card__title">{{ lead.title }}</h1>
-      <p v-if="lead.excerpt">{{ lead.excerpt }}</p>
-    </RouterLink>
+  <section class="split-hero tw:grid tw:grid-cols-page tw:gap-y-10 tw:gap-x-20 tw:items-start" aria-label="Последние материалы">
+    <ArticleCard v-if="lead" :item="lead" variant="featured" heading-level="h1" heading-id="featured-title"
+                 :show-topic="false" :show-date="false"/>
     <EditorialSkeleton v-else-if="loading" variant="featured"/>
     <ContentStatus v-else :loading="false" :error="error" empty @load="loadMore"/>
 
-    <div class="side">
+    <div class="side tw:grid tw:grid-cols-1 tw:gap-4">
       <div class="editorial-filters" role="group" aria-label="Выбор материалов">
         <BaseChip v-for="(label, key) in tabs" :key="key" :label="label"
                   :active="selected === key" @select="selected = key"/>
       </div>
       <MotionSwap :state="selected" aria-live="polite">
-        <div :key="selected" class="selection">
+        <div :key="selected" class="selection tw:grid tw:grid-cols-1 tw:gap-8">
           <template v-if="selected === 'articles'">
             <EditorialSkeleton v-if="loading" variant="article"/>
-            <RouterLink v-for="article in items.slice(1, 4)" :key="article.id" class="editorial-card"
-                        :to="{ name: 'publication', params: { id: article.id } }">
-              <h2 class="editorial-card__title">{{ article.title }}</h2>
-              <p v-if="article.excerpt">{{ article.excerpt }}</p>
-              <span class="editorial-meta">{{ article.date }}</span>
-            </RouterLink>
+            <ArticleCard v-for="article in items.slice(1, 4)" :key="article.id" :item="article"
+                         variant="text" heading-level="h2" :show-topic="false"/>
           </template>
           <template v-else-if="selected === 'stories'">
-            <ArchiveCard v-for="story in stories.slice(0, 2)" :key="story.href" class="story"
+            <ArchiveCard v-for="story in storyItems.slice(0, 2)" :key="story.href" class="story"
                          :title="story.title" :cover="story.image" :href="story.href"/>
           </template>
           <template v-else>
-            <article v-if="episode" class="episode">
-              <RouterLink class="editorial-card" :to="{ name: 'podcast', params: { id: episode.seriesId } }">
+            <article v-if="episode" class="episode tw:grid tw:grid-cols-1 tw:gap-4">
+              <RouterLink class="editorial-card tw:grid tw:gap-3 tw:min-w-0 tw:content-start" :to="{ name: 'podcast', params: { id: episode.seriesId } }">
                 <h2 class="editorial-card__title">{{ episode.title }}</h2>
               </RouterLink>
               <p v-if="episode.description">{{ episode.description }}</p>
-              <div class="controls">
+              <div class="controls tw:grid tw:items-center tw:gap-4">
                 <PodcastPlayButton :status="active ? player.status : 'idle'" :episode-title="episode.title"
                                    @toggle="player.toggle(episode)"/>
                 <PodcastTimeline :duration="(active && player.duration) || chart.durations.get(episode.source)"
@@ -84,13 +79,6 @@ void loadMore()
 </template>
 
 <style scoped>
-.split-hero {
-  display: grid;
-  grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr));
-  gap: var(--space-10) var(--space-20);
-  align-items: start;
-}
-
 .split-hero > * {
   grid-column: 1 / -1;
   min-width: 0;
@@ -102,37 +90,12 @@ void loadMore()
   font: var(--type-body)
 }
 
-.editorial-card--featured {
-  gap: var(--space-4)
-}
-
-.editorial-card--featured p {
-  font: var(--type-reader)
-}
-
-.side, .selection, .episode {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4)
-}
-
-.selection {
-  gap: var(--space-8)
-}
-
-.selection .editorial-card {
-  gap: var(--space-2)
-}
-
 .controls {
-  display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: center
 }
 
 .editorial-filters button:focus-visible {
-  outline: var(--focus-width) solid var(--color-accent)
+  outline: var(--focus-width) solid var(--focus-color)
 }
 
 @media (min-width: 768px) {
@@ -159,7 +122,7 @@ void loadMore()
   }
 }
 
-@media (max-width: 959px) {
+@media (width < 960px) {
   .editorial-filters {
     gap: var(--space-1)
   }

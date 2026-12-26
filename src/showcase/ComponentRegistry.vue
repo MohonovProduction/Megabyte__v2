@@ -7,7 +7,7 @@ const componentCount = componentRegistry.reduce((count, group) => count + group.
   <section id="registry" class="registry" aria-labelledby="registry-title" tabindex="-1">
     <div>
       <h2 id="registry-title">Реестр компонентов</h2>
-      <p class="editorial-meta">{{ componentCount }} компонентов из src/components. Ссылки ведут к готовым примерам; пустые плитки для очереди не добавляем.</p>
+      <p class="editorial-meta">{{ componentCount }} компонентов из src/components. Ссылки ведут к живым примерам. Маршрутные и совместимые блоки проверяются отдельно.</p>
     </div>
     <div v-for="group in componentRegistry" :key="group.id" class="registry__group">
       <h3>{{ group.title }}</h3>

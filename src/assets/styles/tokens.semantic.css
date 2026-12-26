@@ -1,0 +1,47 @@
+/* Public visual roles. Keep legacy primitives in tokens.css during migration. */
+:root {
+  --type-foundation: 400 14px / 1.55 var(--font-primary);
+  --weight-emphasis: 600;
+  --weight-heading-fallback: 620;
+  --viewport-min-width: 320px;
+  --font-icon: 'Material Symbols Rounded';
+  --text-primary: var(--color-ink);
+  --text-muted: var(--color-muted);
+  --text-on-accent: var(--color-surface);
+  --text-on-selected: var(--color-surface);
+  --surface-control: var(--color-cover-placeholder);
+  --surface-control-hover: var(--color-ink);
+  --surface-selected: var(--color-ink);
+  --surface-skeleton: var(--color-cover-placeholder);
+  --border-subtle: var(--color-line);
+  --border-width: 1px;
+  --opacity-disabled: .5;
+  --type-nav: 650 9px / 1.55 var(--font-primary);
+  --type-nav-search: 600 14px var(--font-primary);
+  --type-deck: 400 clamp(18px, 2.4vw, 24px) / 1.35 var(--font-primary);
+  --type-release-title: 700 clamp(1.5rem, 5vw, 2.25rem) / 1.05 var(--font-heading);
+  --tracking-heading: -.025em;
+  --tracking-nav: .1em;
+  --tracking-release-title: -.035em;
+  --layer-sticky: 10;
+  --layer-toc: 15;
+  --layer-header: 20;
+  --layer-player: 40;
+  --layer-mobile-menu: 49;
+  --layer-mobile-toggle: 50;
+  --icon-size-sm: 16px;
+  --icon-size-nav: 18px;
+  --icon-size-md: 20px;
+  --icon-size-search: 22px;
+  --icon-size-lg: 26px;
+  --icon-size-xl: 32px;
+}
+
+/* Resolve aliases again at the actual accent override sites. Custom properties
+   inherited from :root otherwise retain their already-computed values. */
+:root, .reader-page, .series-page {
+  --focus-color: var(--color-accent);
+  --text-accent: var(--color-accent);
+  --surface-accent: var(--color-accent);
+  --surface-accent-hover: var(--color-accent-hover);
+}

@@ -40,7 +40,8 @@ export function catalogSource(filters: CatalogFilters, signal: AbortSignal): Sou
   const archive: Source = (offset, limit) => fetchTopicArticles('all', offset, limit, signal)
   const search: Source = (offset, limit) => fetchTopicArticles('all', offset, limit, signal, filters.query)
   const authors: Source[] = filters.authors.map(id => (offset, limit) => fetchAuthorArticles(id, offset, limit, signal))
-  // Tags have no confirmed archive endpoint. Do not filter just the visible cards.
+  // TODO(API): Support server-side tag filtering across the full article archive (see #10).
+  // Do not filter just the visible cards.
   if (!filters.day && authors.length + Number(!!filters.query) <= 1) {
     const source = authors[0] ?? (filters.query ? search : archive)
     if (!filters.oldest) return source

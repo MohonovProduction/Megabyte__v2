@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import AppIcon from '@/components/atoms/AppIcon.vue'
+import DialogSheet from '@/components/molecules/DialogSheet.vue'
 import { jumpToPageTarget } from '@/utils/pageScroll'
 const sections = ref<{id:string; title:string}[]>([])
 const active = ref('')
-const dialog = ref<HTMLDialogElement>()
+const dialog = ref<InstanceType<typeof DialogSheet>>()
 const trigger = ref<HTMLButtonElement>()
 const sheetOpen = ref(false)
-let movingToHeading = false
 const expanded = ref(false)
 let pointerInside = false
 function pointerEnter() {
@@ -38,18 +37,15 @@ onUnmounted(() => {
   window.removeEventListener('scroll', update)
 })
 function jump(id: string) {
-  if (dialog.value?.open) {
-    movingToHeading = true
-    dialog.value.close()
-  }
+  if (sheetOpen.value) dialog.value?.close(false)
   expanded.value = false
   const heading = headings.find(item => item.id === id)
   if (heading) jumpToPageTarget(heading)
 }
 function open() {
-  const panel = dialog.value
-  if (!panel || panel.open) return
-  panel.showModal()
+  if (sheetOpen.value) return
+  const panel = dialog.value?.open(trigger.value)
+  if (!panel) return
   sheetOpen.value = true
   const item = panel.querySelector<HTMLElement>('[aria-current]')
   if (item) {
@@ -63,8 +59,6 @@ function open() {
 }
 function onClose() {
   sheetOpen.value = false
-  if (!movingToHeading) trigger.value?.focus({ preventScroll: true })
-  movingToHeading = false
 }
 </script>
 <template>
@@ -81,19 +75,11 @@ function onClose() {
     <button ref="trigger" class="toc-trigger" aria-label="Оглавление" aria-haspopup="dialog" :aria-expanded="sheetOpen" @click="open">
       <i v-for="s in sections" :key="s.id" :class="{active:active === s.id}"/>
     </button>
-    <dialog ref="dialog" class="toc-sheet" aria-label="Оглавление" @close="onClose" @click.self="dialog?.close()">
-      <div>
-        <header>
-          <span>Оглавление</span>
-          <button type="button" class="toc-sheet__close" aria-label="Закрыть оглавление" @click="dialog?.close()">
-            <AppIcon name="close"/>
-          </button>
-        </header>
-        <div class="toc-sheet__links">
-          <a v-for="s in sections" :key="s.id" :href="'#'+s.id"
-            :aria-current="active === s.id ? 'location' : undefined" @click.prevent="jump(s.id)">{{ s.title }}</a>
-        </div>
+    <DialogSheet ref="dialog" label="Оглавление" close-label="Закрыть оглавление" variant="toc" @close="onClose">
+      <div class="toc-sheet__links">
+        <a v-for="s in sections" :key="s.id" :href="'#'+s.id"
+          :aria-current="active === s.id ? 'location' : undefined" @click.prevent="jump(s.id)">{{ s.title }}</a>
       </div>
-    </dialog>
+    </DialogSheet>
   </template>
 </template>

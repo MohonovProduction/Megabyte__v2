@@ -1,31 +1,43 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import {computed, ref, watch} from 'vue'
 
-const props = defineProps<{ src: string; sizes?: string; srcset?: string }>()
-const emit = defineEmits<{ error: [] }>()
+const props = defineProps<{ src: string; sizes?: string; srcset?: string; fallbackSrc?: string }>()
+const emit = defineEmits<{ error: []; fallback: [] }>()
 const element = ref<HTMLImageElement>()
+const retry = ref(false)
+const resolvedSrc = computed(() => retry.value && props.fallbackSrc ? props.fallbackSrc : props.src)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 
-watch(() => props.src, () => { state.value = 'loading' }, { flush: 'sync' })
+watch(() => props.src, () => {
+  retry.value = false
+})
+watch(resolvedSrc, () => {
+  state.value = 'loading'
+}, {flush: 'sync'})
 
 function fail() {
+  if (!retry.value && props.fallbackSrc && props.fallbackSrc !== props.src) {
+    retry.value = true
+    emit('fallback')
+    return
+  }
   state.value = 'error'
   emit('error')
 }
 
 async function show(event: Event) {
   const image = event.currentTarget as HTMLImageElement
-  const source = props.src
+  const source = resolvedSrc.value
   try {
     await image.decode()
-    if (image === element.value && source === props.src) state.value = 'ready'
+    if (image === element.value && source === resolvedSrc.value) state.value = 'ready'
   } catch {
-    if (image === element.value && source === props.src) fail()
+    if (image === element.value && source === resolvedSrc.value) fail()
   }
 }
 </script>
 
 <template>
-  <img :key="src" ref="element" :sizes="sizes" :srcset="srcset" :src="src" decoding="async"
-    :class="{ 'decoded-image--loading': state === 'loading', 'decoded-image--ready': state === 'ready' }" @load="show" @error="fail" />
+  <img :key="resolvedSrc" ref="element" :sizes="retry ? undefined : sizes" :srcset="retry ? undefined : srcset" :src="resolvedSrc" decoding="async"
+       :class="{ 'decoded-image--loading': state === 'loading', 'decoded-image--ready': state === 'ready' }" @load="show" @error="fail"/>
 </template>

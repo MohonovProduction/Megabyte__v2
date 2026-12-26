@@ -3,25 +3,8 @@
   animation: none;
 }
 
-.reader-page {
-  display: grid;
-  align-content: start;
-  gap: var(--section-gap);
-  width: min(var(--container-max), calc(100% - var(--page-gutter) * 2));
-  min-height: var(--reader-min-height);
-  margin-inline: auto;
-  padding-block: var(--space-12) var(--section-gap);
-}
-
-.reader-article {
-  display: grid;
-  gap: var(--space-8);
-  min-width: 0;
-}
-
 .reader-heading,
-.reader-prose,
-.reader-byline {
+.reader-prose {
   width: min(100%, var(--reader-measure));
   font: var(--type-reader);
   margin-inline: auto;
@@ -109,17 +92,15 @@
 .reader-prose [data-align="right"] { text-align: right; }
 
 .reader-prose a,
-.reader-byline a,
 .reader-link {
-  color: var(--color-accent);
+  color: var(--text-accent);
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
 
 .reader-figure,
 .reader-quote,
-.reader-gallery,
-.reader-byline {
+.reader-gallery {
   display: grid;
   gap: var(--space-3);
 }
@@ -141,9 +122,7 @@
   min-height: var(--space-16);
 }
 
-.reader-hero:has(> .decoded-image--loading) { background-color: var(--color-muted); }
-
-.reader-prose figcaption { color: var(--color-muted); font: var(--type-meta); }
+.reader-prose figcaption { color: var(--text-muted); font: var(--type-meta); }
 .reader-quote { padding-inline-start: var(--space-5); border-inline-start: var(--focus-width) solid var(--color-accent); }
 .reader-gallery__frame {
   display: flex;
@@ -207,19 +186,18 @@
   height: var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--color-ink);
-  opacity: .48;
+  opacity: var(--gallery-dot-opacity);
   transition: width var(--motion-pagination) var(--motion-pagination-easing),
     opacity var(--motion-feedback) var(--motion-easing);
 }
-.reader-gallery__controls button:hover::before { opacity: .72; }
+.reader-gallery__controls button:hover::before { opacity: var(--gallery-dot-hover-opacity); }
 .reader-gallery__controls button[aria-current]::before { width: var(--space-8); opacity: 1; }
 .reader-gallery__controls button:focus-visible { outline: none; }
 .reader-gallery__controls button:focus-visible::before {
-  outline: var(--focus-width) solid var(--color-accent);
+  outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--space-1);
 }
 
-.reader-byline ul,
 .author-heading__socials {
   display: flex;
   flex-wrap: wrap;
@@ -229,25 +207,10 @@
   list-style: none;
 }
 
-.reader-byline li { display: grid; gap: var(--space-1); }
 .reader-section-heading { margin: 0; font: var(--type-reader-heading); }
-.reader-page :focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--space-1); }
-
-.author-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-6);
-  width: 100%;
-}
+.reader-page :focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--space-1); }
 
 .author-heading > div { flex: 1 1 var(--author-content-min); }
-.author-heading__avatar {
-  width: var(--author-avatar-size);
-  aspect-ratio: var(--cover-square);
-  object-fit: cover;
-  border-radius: var(--radius-card);
-}
 .author-heading__bio { max-width: var(--reader-measure); white-space: pre-line; font: var(--type-reader); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -262,19 +225,19 @@
   margin: 0 auto;
   font: var(--type-reader);
 }
-.reader-tags a { color: var(--color-accent); text-decoration: underline; }
-.reader-tags a:hover { background: var(--color-accent); color: var(--color-surface); }
+.reader-tags a { color: var(--text-accent); text-decoration: underline; }
+.reader-tags a:hover { background: var(--surface-accent); color: var(--color-surface); }
 .reader-tags > * { max-width: 100%; overflow-wrap: anywhere; }
 .reader-editorial-heading { display: grid; gap: var(--space-4); }
 .reader-editorial-heading .reader-deck {
   margin: 0;
-  font: 400 clamp(18px, 2.4vw, 24px) / 1.35 var(--font-primary);
-  color: var(--color-muted);
+  font: var(--type-deck);
+  color: var(--text-muted);
 }
 .reader-editorial-heading .reader-reading-time {
   margin: 0;
   padding-top: var(--space-4);
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-width) solid var(--border-subtle);
 }
 .reader-editorial-cover {
   max-height: var(--reader-photo-max-height);

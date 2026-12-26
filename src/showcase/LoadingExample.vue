@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseChip from '@/components/atoms/BaseChip.vue'
 import { ref } from 'vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
@@ -17,12 +18,12 @@ const choices: { state: State; label: string }[] = [
 </script>
 
 <template>
-  <div id="showcase-loading" class="loading-example editorial-section">
+  <div id="showcase-loading" class="loading-example editorial-section tw:grid tw:gap-content tw:min-w-0">
     <h3>Смена состояния выдачи</h3>
     <p class="editorial-meta">Выберите «Загрузка», затем «Показать контент». Пример работает без запросов к API.</p>
     <div class="editorial-filters" role="group" aria-label="Состояние выдачи">
-      <button v-for="choice in choices" :key="choice.state" type="button" class="editorial-button"
-        :aria-pressed="state === choice.state" @click="state = choice.state">{{ choice.label }}</button>
+      <BaseChip v-for="choice in choices" :key="choice.state" :label="choice.label"
+        :active="state === choice.state" @select="state = choice.state"/>
     </div>
     <EditorialList id="showcase-loading-list" grid-class="editorial-grid--paper" variant="paper"
       :loading="state === 'loading'" :placeholders="state === 'loading' ? 2 : 0">

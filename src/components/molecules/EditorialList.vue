@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUpdate, onScopeDispose, ref, watch } from 'vue'
-import { animateHeight, milliseconds } from '@/utils/motion'
-import { usePaginatedSwipe, type SwipePagination } from '@/composables/usePaginatedSwipe'
+import {computed, nextTick, onBeforeUpdate, onScopeDispose, ref, watch} from 'vue'
+import {animateHeight, milliseconds} from '@/utils/motion'
+import {usePaginatedSwipe, type SwipePagination} from '@/composables/usePaginatedSwipe'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 
 const props = defineProps<{
@@ -12,6 +12,12 @@ const props = defineProps<{
   pagination?: SwipePagination
   variant?: 'paper' | 'episode' | 'article' | 'series'
 }>()
+const columnClass = computed(() => {
+  const names = props.gridClass.split(/\s+/)
+  if (names.includes('editorial-grid--articles')) return 'tw:grid-cols-articles'
+  if (names.includes('editorial-grid--catalog')) return 'tw:grid-cols-catalog'
+  return 'tw:grid-cols-archive'
+})
 const emit = defineEmits<{ pageChange: [page: number] }>()
 const frame = ref<HTMLElement>()
 const pageTransition = ref(false)
@@ -19,8 +25,8 @@ let snapshot: HTMLElement | undefined
 let pageAnimations: Animation[] = []
 let animationGeneration = 0
 const swipe = usePaginatedSwipe(() => props.pagination, () => props.loading || pageTransition.value,
-  page => emit('pageChange', page))
-const { offset, dragging } = swipe
+    page => emit('pageChange', page))
+const {offset, dragging} = swipe
 
 function clearPageAnimation() {
   animationGeneration++
@@ -61,10 +67,10 @@ watch(() => props.pagination?.page, (page, oldPage) => {
   void nextTick(() => {
     if (generation !== animationGeneration || !host.isConnected || snapshot !== old) return
     animateHeight(host, height, '--motion-list')
-    const timing = { duration: ms, easing, fill: 'both' } as const
+    const timing = {duration: ms, easing, fill: 'both'} as const
     pageAnimations = [
-      old.animate([{ transform: `translateX(${previousOffset}px)` }, { transform: `translateX(${-direction * distance}px)` }], timing),
-      grid.animate([{ transform: `translateX(${previousOffset + direction * distance}px)` }, { transform: 'translateX(0)' }], timing),
+      old.animate([{transform: `translateX(${previousOffset}px)`}, {transform: `translateX(${-direction * distance}px)`}], timing),
+      grid.animate([{transform: `translateX(${previousOffset + direction * distance}px)`}, {transform: 'translateX(0)'}], timing),
     ]
     const start = document.timeline.currentTime
     if (start != null) for (const animation of pageAnimations) animation.startTime = start
@@ -77,6 +83,7 @@ watch(() => props.pagination?.page, (page, oldPage) => {
 function preventNativeDrag(event: DragEvent) {
   if ((props.pagination?.pages ?? 0) > 1) event.preventDefault()
 }
+
 const bounds = new WeakMap<Element, { top: number; left: number; width: number; height: number }>()
 const exits = new Set<Animation>()
 
@@ -92,7 +99,12 @@ onBeforeUpdate(() => {
   for (const item of host.querySelectorAll(':scope > .editorial-grid > .editorial-skeleton')) {
     const rect = item.getBoundingClientRect()
     if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > window.innerHeight) continue
-    bounds.set(item, { top: rect.top - origin.top, left: rect.left - origin.left, width: rect.width, height: rect.height })
+    bounds.set(item, {
+      top: rect.top - origin.top,
+      left: rect.left - origin.left,
+      width: rect.width,
+      height: rect.height
+    })
   }
 })
 
@@ -109,11 +121,14 @@ function finishLeave(element: Element, done: () => void) {
     const styles = getComputedStyle(element)
     const duration = milliseconds(styles.getPropertyValue('--motion-feedback'))
     if (!duration || typeof element.animate !== 'function') return done()
-    const animation = element.animate([{ opacity: 1 }, { opacity: 0 }], {
+    const animation = element.animate([{opacity: 1}, {opacity: 0}], {
       duration, easing: styles.getPropertyValue('--motion-easing').trim() || 'ease-out', fill: 'forwards',
     })
     exits.add(animation)
-    const finish = () => { exits.delete(animation); done() }
+    const finish = () => {
+      exits.delete(animation);
+      done()
+    }
     void animation.finished.then(finish, finish)
   })
 }
@@ -125,20 +140,25 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <div ref="frame" class="editorial-list-frame"
+  <div ref="frame" class="editorial-list-frame tw:relative tw:min-w-0 tw:overflow-clip"
        :class="{ 'editorial-list-frame--swipe': pagination && pagination.pages > 1, 'editorial-list-frame--dragging': dragging, 'editorial-list-frame--changing': pageTransition }"
        @pointerdown="swipe.pointerDown" @wheel="swipe.wheel" @dragstart="preventNativeDrag" @click.capture="swipe.suppressClick">
     <TransitionGroup :id="id" tag="div" name="editorial-list" :css="!pageTransition" @leave="finishLeave"
-                     class="editorial-grid" :class="gridClass" :style="pagination ? { '--page-swipe-offset': `${offset}px` } : undefined" :aria-busy="loading">
-      <slot />
-      <EditorialSkeleton v-for="index in placeholders" :key="`skeleton-${index}`" :variant="variant" :aligned-paper="variant === 'paper'" />
+                     class="editorial-grid tw:grid tw:gap-y-8 tw:gap-x-column tw:items-start" :class="[gridClass, columnClass]" :style="pagination ? { '--page-swipe-offset': `${offset}px` } : undefined" :aria-busy="loading">
+      <slot/>
+      <EditorialSkeleton v-for="index in placeholders" :key="`skeleton-${index}`" :variant="variant" :aligned-paper="variant === 'paper'"/>
     </TransitionGroup>
   </div>
 </template>
 
 <style scoped>
 @media (prefers-reduced-motion: reduce) {
-  .editorial-list-frame--swipe :deep(.editorial-list-enter-active) { transition: none; }
-  .editorial-list-frame--swipe :deep(.editorial-list-enter-from) { opacity: 1; }
+  .editorial-list-frame--swipe :deep(.editorial-list-enter-active) {
+    transition: none;
+  }
+
+  .editorial-list-frame--swipe :deep(.editorial-list-enter-from) {
+    opacity: 1;
+  }
 }
 </style>

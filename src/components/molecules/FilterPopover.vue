@@ -1,15 +1,27 @@
 <script setup lang="ts">
-import {onMounted, onUnmounted, ref} from 'vue'
+import {onMounted, onUnmounted, ref, useId, watch} from 'vue'
+import BaseButton from '../atoms/BaseButton.vue'
 import AppIcon from '../atoms/AppIcon.vue'
 
-defineProps<{ label: string; icon: string }>()
+const props = defineProps<{ label: string; icon: string; unavailable?: string }>()
 const root = ref<HTMLElement>()
-const trigger = ref<HTMLButtonElement>()
+const panelId = useId()
+const reasonId = useId()
 const open = ref(false)
+watch(() => props.unavailable, unavailable => {
+  if (unavailable) open.value = false
+})
 
 function close() {
   open.value = false
-  trigger.value?.focus({preventScroll: true})
+  root.value?.querySelector<HTMLButtonElement>('[data-filter-trigger]')?.focus({preventScroll: true})
+}
+
+function onEscape(event: KeyboardEvent) {
+  if (!open.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  close()
 }
 
 function outside(event: Event) {
@@ -26,27 +38,25 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div ref="root" class="filter-pop" @keydown.esc.stop.prevent="close">
+  <div ref="root" class="filter-pop tw:relative tw:min-w-0" @keydown.esc="onEscape">
     <div class="switches">
-      <button ref="trigger" type="button" :aria-expanded="open" @click="open = !open">
+      <BaseButton data-filter-trigger class="filter-trigger" :disabled="Boolean(unavailable)"
+                  :aria-describedby="unavailable ? reasonId : undefined"
+                  :aria-expanded="unavailable ? undefined : open" :aria-controls="open ? panelId : undefined" @click="open = !open">
         <AppIcon :name="icon"/>
         {{ label }}
         <AppIcon name="expand_more"/>
-      </button>
+      </BaseButton>
     </div>
+    <p v-if="unavailable" :id="reasonId" class="editorial-meta filter-unavailable">{{ unavailable }}</p>
     <Transition name="filter">
-      <div v-if="open" class="filter-panel" data-lenis-prevent>
+      <div v-if="open && !unavailable" :id="panelId" class="filter-panel tw:w-full tw:bg-paper tw:p-4 tw:rounded-card tw:shadow-floating-panel" data-lenis-prevent>
         <slot :close="close"/>
       </div>
     </Transition>
   </div>
 </template>
 <style scoped>
-.filter-pop {
-  position: relative;
-  min-width: 0
-}
-
 .switches {
   margin: 0
 }
@@ -57,23 +67,22 @@ onUnmounted(() => {
   gap: var(--space-2)
 }
 
-button[aria-expanded=true] {
-  background: var(--color-ink);
-  color: var(--color-surface)
+.filter-unavailable {
+  margin-block: var(--space-1) 0;
+}
+
+button.filter-trigger[aria-expanded=true] {
+  background: var(--surface-selected);
+  color: var(--text-on-selected)
 }
 
 .filter-panel {
   position: absolute;
   inset-block-start: calc(100% + var(--space-2));
   z-index: 5;
-  width: 100%;
   min-width: calc(var(--space-20) * 4);
   left: 50%;
   translate: -50%;
-  background: var(--color-surface);
-  padding: var(--space-4);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-floating-panel)
 }
 
 .filter-pop:first-child .filter-panel {
@@ -96,7 +105,7 @@ button[aria-expanded=true] {
   transform: translateY(calc(-1 * var(--space-2)))
 }
 
-@media (max-width: 767px) {
+@media (width < 768px) {
   .filter-panel {
     position: relative;
     inset: auto;

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { nextTick, onScopeDispose, ref } from 'vue'
+import BaseButton from '@/components/atoms/BaseButton.vue'
+import {nextTick, onScopeDispose, ref} from 'vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 
-const props = withDefaults(defineProps<{ id: string; as?: string; inGutter?: boolean }>(), { as: 'h2' })
+const props = withDefaults(defineProps<{ id: string; as?: string; inGutter?: boolean }>(), {as: 'h2'})
 const copied = ref(false)
 const manual = ref('')
 const input = ref<HTMLInputElement>()
@@ -21,12 +22,14 @@ async function copy() {
     await navigator.clipboard.writeText(url.href)
     if (request !== generation) return
     copied.value = true
-    timer = setTimeout(() => { copied.value = false }, 2500)
+    timer = setTimeout(() => {
+      copied.value = false
+    }, 2500)
   } catch {
     if (request !== generation) return
     manual.value = url.href
     await nextTick()
-    input.value?.focus({ preventScroll: true })
+    input.value?.focus({preventScroll: true})
     input.value?.select()
   }
 }
@@ -38,26 +41,31 @@ function copyFromTitle(event: MouseEvent) {
 
 function dismiss() {
   manual.value = ''
-  button.value?.focus({ preventScroll: true })
+  button.value?.focus({preventScroll: true})
 }
 
-onScopeDispose(() => { generation++; clearTimeout(timer) })
+onScopeDispose(() => {
+  generation++;
+  clearTimeout(timer)
+})
 </script>
 
 <template>
   <component :is="as" :id="id" class="anchor-heading" :aria-labelledby="`${id}-anchor-label`" tabindex="-1">
     <button ref="button" class="anchor-heading__button" type="button" aria-label="Скопировать ссылку на раздел"
             :aria-describedby="`${id}-anchor-label`" @click="copy">
-      <AppIcon name="link" :size="inGutter ? 16 : 20" />
+      <AppIcon name="link" :size="inGutter ? 16 : 20"/>
     </button>
     <span :id="`${id}-anchor-label`" class="anchor-heading__title" @click="copyFromTitle"><slot/></span>
-    <span class="anchor-heading__notice" :class="{ 'sr-only': !copied }" role="status">{{ copied ? 'Ссылка скопирована' : '' }}</span>
+    <span class="anchor-heading__notice" :class="{ 'sr-only': !copied }" role="status">{{
+        copied ? 'Ссылка скопирована' : ''
+      }}</span>
     <span v-if="manual" class="anchor-heading__notice anchor-heading__notice--manual" @keydown.esc.stop="dismiss">
       <label>
         Не удалось скопировать автоматически. Скопируй ссылку вручную:
-        <input ref="input" type="text" readonly :value="manual" />
+        <input ref="input" type="text" readonly :value="manual"/>
       </label>
-      <button type="button" class="editorial-button" @click="dismiss">Закрыть</button>
+      <BaseButton type="button" @click="dismiss">Закрыть</BaseButton>
     </span>
   </component>
 </template>
@@ -70,7 +78,13 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
-.anchor-heading__title { min-inline-size: 0; cursor: pointer; justify-self: start; }
+
+.anchor-heading__title {
+  min-inline-size: 0;
+  cursor: pointer;
+  justify-self: start;
+}
+
 .anchor-heading__button {
   position: absolute;
   inset-inline-end: 100%;
@@ -84,22 +98,42 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-muted);
+  color: var(--text-muted);
   font: var(--type-body);
   cursor: pointer;
 }
-@media (max-width: 767.98px) {
-  .anchor-heading__button .app-icon { scale: .8; }
+
+@media (width < 768px) {
+  .anchor-heading__button .app-icon {
+    scale: .8;
+  }
 }
-.anchor-heading__button:hover { color: var(--color-ink); }
-.anchor-heading__button:focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: calc(-1 * var(--focus-width)); }
+
+.anchor-heading__button:hover {
+  color: var(--text-primary);
+}
+
+.anchor-heading__button:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .anchor-heading__button { opacity: 0; }
-  .anchor-heading:is(:hover, :focus-within) .anchor-heading__button { opacity: 1; }
+  .anchor-heading__button {
+    opacity: 0;
+  }
+
+  .anchor-heading:is(:hover, :focus-within) .anchor-heading__button {
+    opacity: 1;
+  }
 }
+
 @media (prefers-reduced-motion: no-preference) {
-  .anchor-heading__button { transition: opacity var(--motion-feedback) var(--motion-easing); }
+  .anchor-heading__button {
+    transition: opacity var(--motion-feedback) var(--motion-easing);
+  }
 }
+
 .anchor-heading__notice:not(.sr-only) {
   position: absolute;
   z-index: 3;
@@ -112,7 +146,20 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
   border-radius: var(--radius-small);
   padding: var(--space-2) var(--space-3);
 }
-.anchor-heading__notice--manual { display: grid; gap: var(--space-2); }
-.anchor-heading__notice label { display: grid; gap: var(--space-1); }
-.anchor-heading__notice input { min-inline-size: 0; inline-size: 100%; color: var(--color-ink); }
+
+.anchor-heading__notice--manual {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.anchor-heading__notice label {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.anchor-heading__notice input {
+  min-inline-size: 0;
+  inline-size: 100%;
+  color: var(--text-primary);
+}
 </style>

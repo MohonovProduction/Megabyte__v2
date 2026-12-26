@@ -9,8 +9,10 @@ import AppIcon from '@/components/atoms/AppIcon.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import ArticleContents from '@/components/article/ArticleContents.vue'
 import ArticleBody from '@/components/article/ArticleBody.vue'
+import LegacyArticleBody from '@/components/article/LegacyArticleBody.vue'
 import ArticleRecommendations from '@/components/article/ArticleRecommendations.vue'
 import ArticleByline from '@/components/molecules/ArticleByline.vue'
+import PageStatus from '@/components/molecules/PageStatus.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import {useRouteResource} from '@/composables/useRouteResource'
 
@@ -57,16 +59,16 @@ watch(article, () => {
   coverFailed.value = false
 })
 watch(article, (value) => {
-  if (!countViews || recorded || !value || value.blocks === null || String(value.id) !== props.id) return
+  if (!countViews || recorded || !value || value.body.kind === 'unavailable' || String(value.id) !== props.id) return
   recorded = true
   void recordArticleView(props.id).catch(() => undefined)
 }, {flush: 'post'})
 </script>
 
 <template>
-  <div class="reader-page" :style="accent" :aria-busy="status === 'loading'">
+  <div class="reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section" :style="accent" :aria-busy="status === 'loading'">
     <template v-if="article">
-      <article :key="id" class="reader-article">
+      <article :key="id" class="reader-article tw:grid tw:min-w-0 tw:gap-8">
         <template v-if="editorialLayout">
           <header class="reader-heading reader-editorial-heading">
             <h1>{{ article.title }}</h1>
@@ -102,16 +104,17 @@ watch(article, (value) => {
           </template>
         </div>
         <ArticleByline :authors="article.authors" :published-at="article.publishedAt"/>
-        <ArticleContents v-if="article.blocks"/>
-        <ArticleBody v-if="article.blocks" :blocks="article.blocks"/>
-        <div v-if="article.blocks === null || article.hasUnknownBlocks" class="reader-prose">
-          <p v-if="article.blocks === null">Этот формат статьи доступен на действующем сайте.</p>
+        <ArticleContents v-if="article.body.kind !== 'unavailable'"/>
+        <ArticleBody v-if="article.body.kind === 'blocks'" :blocks="article.body.blocks"/>
+        <LegacyArticleBody v-else-if="article.body.kind === 'legacy'" :nodes="article.body.nodes"/>
+        <div v-if="article.body.kind === 'unavailable' || article.body.hasOmittedContent" class="reader-prose">
+          <p v-if="article.body.kind === 'unavailable'">Этот формат статьи доступен на действующем сайте.</p>
           <a :href="`https://mbradio.ru/publication/${id}`">Читать оригинал статьи</a>
         </div>
       </article>
       <ArticleRecommendations :key="id" :id="id"/>
     </template>
-    <div v-else-if="status === 'loading'" class="reader-article" aria-hidden="true">
+    <div v-else-if="status === 'loading'" class="reader-article tw:grid tw:min-w-0 tw:gap-8" aria-hidden="true">
       <template v-if="editorialLayout">
         <div class="reader-heading reader-editorial-heading">
           <span class="editorial-skeleton__line editorial-shimmer"/>
@@ -130,10 +133,7 @@ watch(article, (value) => {
               :class="{ 'editorial-skeleton__line--short': line === 4 }"/>
       </div>
     </div>
-    <div v-else-if="status === 'missing'" class="reader-heading">
-      <h1>Статья не найдена</h1>
-      <RouterLink class="reader-link" :to="{ name: 'home' }">На главную</RouterLink>
-    </div>
+    <PageStatus v-else-if="status === 'missing'" title="Статья не найдена" variant="reader" embedded/>
     <ContentStatus v-else :loading="false" :error="status === 'error'" :empty="false" @load="load"/>
   </div>
 </template>
