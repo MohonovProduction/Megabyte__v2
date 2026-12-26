@@ -121,3 +121,7 @@
 @utility grid-cols-articles { grid-template-columns: repeat(var(--article-columns), minmax(0, 1fr)); }
 @utility grid-cols-catalog { grid-template-columns: repeat(var(--catalog-columns), minmax(0, 1fr)); }
 @utility grid-cols-page { grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr)); }
+
+@utility aspect-cover-square { aspect-ratio: var(--cover-square); }
+@utility aspect-cover-landscape { aspect-ratio: var(--cover-landscape); }
+@utility aspect-paper-frame { aspect-ratio: var(--paper-cover-frame); }

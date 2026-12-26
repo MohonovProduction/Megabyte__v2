@@ -31,21 +31,14 @@ const action = computed(() => playbackAction(props.status, props.idleText))
 .podcast-play-button {
   display: grid;
   place-items: center;
-  inline-size: var(--size-tap);
-  block-size: var(--size-tap);
-  flex: none;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
   color: var(--text-on-accent);
   background: var(--surface-accent);
-  cursor: pointer;
 }
 .podcast-play-button.ds-button:hover:not(:disabled) { background: var(--surface-accent-hover); }
 .podcast-play-button.podcast-play-button--plain { color: var(--text-primary); background: transparent; }
 .podcast-play-button.podcast-play-button--plain:is(:hover, :focus-visible):not(:disabled) {
-  color: var(--color-surface);
-  background: var(--color-ink);
+  color: var(--text-on-selected);
+  background: var(--surface-selected);
 }
 .podcast-play-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 </style>

@@ -9,11 +9,7 @@ const icon = computed(() => icons[props.name])
 </script>
 
 <template>
-  <svg class="social-icon" :style="size === undefined ? undefined : { inlineSize: size + 'px', blockSize: size + 'px' }" viewBox="0 0 24 24" aria-hidden="true">
+  <svg class="social-icon tw:block tw:size-icon-nav tw:flex-none" :style="size === undefined ? undefined : { inlineSize: size + 'px', blockSize: size + 'px' }" viewBox="0 0 24 24" aria-hidden="true">
     <path :d="icon.path" fill="currentColor" />
   </svg>
 </template>
-
-<style scoped>
-.social-icon { display: block; inline-size: var(--icon-size-nav); block-size: var(--icon-size-nav); flex: none; }
-</style>

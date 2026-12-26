@@ -21,14 +21,13 @@ const path = computed(() => outlinePaths[props.name])
 </script>
 
 <template>
-  <svg v-if="path || name === 'skip_next'" class="app-icon app-icon--vector" :style="{ fontSize: iconSize }" viewBox="0 0 24 24" aria-hidden="true">
+  <svg v-if="path || name === 'skip_next'" class="app-icon app-icon--vector tw:inline-block tw:overflow-hidden tw:whitespace-nowrap tw:flex-none" :style="{ fontSize: iconSize }" viewBox="0 0 24 24" aria-hidden="true">
     <path v-if="path" :d="path" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     <path v-else d="M6 5.5a1 1 0 0 1 1.6-.8l10 6.5a1 1 0 0 1 0 1.6l-10 6.5A1 1 0 0 1 6 18.5zM19 5h2v14h-2z" fill="currentColor"/>
   </svg>
-  <span v-else class="material-symbols-rounded app-icon" :class="{ 'app-icon--filled': filled }" :style="{ fontSize: iconSize }" aria-hidden="true">{{ name }}</span>
+  <span v-else class="material-symbols-rounded app-icon tw:overflow-hidden tw:whitespace-nowrap tw:flex-none" :class="{ 'app-icon--filled': filled }" :style="{ fontSize: iconSize }" aria-hidden="true">{{ name }}</span>
 </template>
 
 <style scoped>
-.app-icon { inline-size: 1em; block-size: 1em; overflow: hidden; white-space: nowrap; flex: none; }
-.app-icon--vector { display: inline-block; }
+.app-icon { inline-size: 1em; block-size: 1em; }
 </style>

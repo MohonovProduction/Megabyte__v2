@@ -36,7 +36,7 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div ref="root" class="filter-pop" @keydown.esc="onEscape">
+  <div ref="root" class="filter-pop tw:relative tw:min-w-0" @keydown.esc="onEscape">
     <div class="switches">
       <BaseButton data-filter-trigger class="filter-trigger" :disabled="Boolean(unavailable)"
                   :aria-describedby="unavailable ? reasonId : undefined"
@@ -48,18 +48,13 @@ onUnmounted(() => {
     </div>
     <p v-if="unavailable" :id="reasonId" class="editorial-meta filter-unavailable">{{ unavailable }}</p>
     <Transition name="filter">
-      <div v-if="open && !unavailable" :id="panelId" class="filter-panel" data-lenis-prevent>
+      <div v-if="open && !unavailable" :id="panelId" class="filter-panel tw:w-full tw:bg-paper tw:p-4 tw:rounded-card tw:shadow-floating-panel" data-lenis-prevent>
         <slot :close="close"/>
       </div>
     </Transition>
   </div>
 </template>
 <style scoped>
-.filter-pop {
-  position: relative;
-  min-width: 0
-}
-
 .switches {
   margin: 0
 }
@@ -81,14 +76,9 @@ button.filter-trigger[aria-expanded=true] {
   position: absolute;
   inset-block-start: calc(100% + var(--space-2));
   z-index: 5;
-  width: 100%;
   min-width: calc(var(--space-20) * 4);
   left: 50%;
   translate: -50%;
-  background: var(--color-surface);
-  padding: var(--space-4);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-floating-panel)
 }
 
 .filter-pop:first-child .filter-panel {

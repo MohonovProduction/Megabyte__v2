@@ -81,18 +81,18 @@ watch([duration, enabled], reset)
 </script>
 
 <template>
-  <div class="podcast-timeline" :class="{ 'podcast-timeline--enabled': enabled, 'podcast-timeline--preview': preview !== undefined }"
+  <div class="podcast-timeline tw:grid tw:items-center tw:gap-x-2 tw:min-w-0 tw:min-h-tap tw:type-meta tw:text-muted tw:tabular-nums" :class="{ 'podcast-timeline--enabled': enabled, 'podcast-timeline--preview': preview !== undefined }"
        :style="{ '--seek-progress': percentage + '%' }">
     <span class="podcast-timeline__time" aria-hidden="true">{{ enabled ? formatPodcastTime(current) : '—' }}</span>
-    <div class="podcast-timeline__control" :role="enabled ? 'slider' : undefined"
+    <div class="podcast-timeline__control tw:flex tw:items-center tw:min-w-0 tw:min-h-tap tw:rounded-small" :role="enabled ? 'slider' : undefined"
          :tabindex="enabled ? 0 : undefined" :aria-label="enabled ? label : undefined"
          :aria-valuemin="enabled ? 0 : undefined" :aria-valuemax="enabled ? duration : undefined"
          :aria-valuenow="enabled ? current : undefined" :aria-valuetext="enabled ? valueText : undefined"
          @keydown="key" @pointerdown="start" @pointermove="move" @pointerup="finish"
          @pointercancel="cancel" @lostpointercapture="cancel">
-      <span ref="rail" class="podcast-timeline__rail" aria-hidden="true"><span class="podcast-timeline__fill"/><span class="podcast-timeline__thumb"/></span>
+      <span ref="rail" class="podcast-timeline__rail tw:relative tw:flex-1 tw:rounded-pill tw:bg-subtle" aria-hidden="true"><span class="podcast-timeline__fill"/><span class="podcast-timeline__thumb"/></span>
     </div>
-    <span class="podcast-timeline__time podcast-timeline__total" aria-hidden="true">{{ duration === undefined ? '—' : formatPodcastTime(duration) }}</span>
+    <span class="podcast-timeline__time podcast-timeline__total tw:justify-self-end" aria-hidden="true">{{ duration === undefined ? '—' : formatPodcastTime(duration) }}</span>
     <span v-if="!enabled" class="sr-only">
       {{ duration === undefined ? 'Длительность неизвестна. Перемотка недоступна.' : 'Перемотка недоступна. Длительность: ' + formatPodcastTime(duration) }}
     </span>
@@ -103,23 +103,7 @@ watch([duration, enabled], reset)
 .podcast-timeline {
   --seek-thumb: var(--space-3);
   --seek-rail: var(--space-1);
-  display: grid;
   grid-template-columns: minmax(7ch, auto) minmax(var(--size-tap), 1fr) minmax(7ch, auto);
-  align-items: center;
-  column-gap: var(--space-2);
-  min-inline-size: 0;
-  min-block-size: var(--size-tap);
-  font: var(--type-meta);
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.podcast-timeline__total { justify-self: end; }
-.podcast-timeline__control {
-  display: flex;
-  align-items: center;
-  min-inline-size: 0;
-  min-block-size: var(--size-tap);
-  border-radius: var(--radius-small);
 }
 .podcast-timeline--enabled .podcast-timeline__control {
   cursor: pointer;
@@ -132,12 +116,8 @@ watch([duration, enabled], reset)
   outline-offset: 0;
 }
 .podcast-timeline__rail {
-  position: relative;
-  flex: 1;
   margin-inline: calc(var(--seek-thumb) / 2);
   block-size: var(--seek-rail);
-  border-radius: var(--radius-pill);
-  background: var(--color-line);
 }
 .podcast-timeline__fill {
   position: absolute;

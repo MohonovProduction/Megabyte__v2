@@ -18,18 +18,17 @@ function toggle(id: string) {
 <template>
   <FilterPopover :label="label" :icon="icon" :unavailable="unavailable">
     <SearchInput v-model="search" :label="people ? 'Поиск по авторам' : 'Поиск по тегам'"/>
-    <div class="options" role="group" :aria-label="label">
-      <button v-for="item in choices" :key="item.id" type="button" :aria-pressed="selected.includes(item.id)" @click="toggle(item.id)">
+    <div class="options tw:mt-2 tw:overflow-auto tw:overscroll-contain" role="group" :aria-label="label">
+      <button class="tw:w-full tw:flex tw:items-center tw:min-h-tap tw:gap-2 tw:p-2 tw:type-meta tw:text-left tw:text-primary tw:bg-transparent tw:no-border tw:rounded-small tw:cursor-pointer" v-for="item in choices" :key="item.id" type="button" :aria-pressed="selected.includes(item.id)" @click="toggle(item.id)">
         <AvatarImage v-if="people" :src="item.avatar" size="option"/>
-        <span class="option-label">{{ item.name }}</span><AppIcon v-if="selected.includes(item.id)" name="check"/>
+        <span class="option-label tw:flex-1">{{ item.name }}</span><AppIcon v-if="selected.includes(item.id)" name="check"/>
       </button>
       <p v-if="!choices.length" class="editorial-meta">Ничего не найдено</p>
     </div>
   </FilterPopover>
 </template>
 <style scoped>
-.options { margin-top:var(--space-2); max-height:min(40dvh,calc(var(--space-20) * 4)); overflow:auto; overscroll-behavior:contain }
-button { width:100%; display:flex; align-items:center; min-height:var(--size-tap); gap:var(--space-2); padding:var(--space-2); font:var(--type-meta); text-align:left; color:var(--text-primary); background:transparent; border:none; border-radius:var(--radius-small); cursor:pointer; transition:background var(--motion-feedback) }
+.options { max-height:min(40dvh,calc(var(--space-20) * 4)) }
+button { transition:background var(--motion-feedback) }
 button:hover,button[aria-pressed=true] { background:var(--surface-control) }
-.option-label { flex:1 }
 </style>

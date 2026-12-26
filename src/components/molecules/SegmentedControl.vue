@@ -4,11 +4,8 @@ const props = defineProps<{ label: string; options: { value: T; label: string; d
 const model = defineModel<T>({ required: true })
 </script>
 <template>
-  <div class="segmented-control switches" role="group" :aria-label="props.label">
+  <div class="segmented-control switches tw:flex tw:flex-wrap tw:items-center tw:gap-2" role="group" :aria-label="props.label">
     <BaseChip v-for="option in options" :key="String(option.value)" variant="segment" :label="option.label"
               :active="model === option.value" :disabled="option.disabled" @select="model = option.value"/>
   </div>
 </template>
-<style scoped>
-.segmented-control { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-</style>

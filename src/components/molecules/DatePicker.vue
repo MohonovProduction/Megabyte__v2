@@ -14,27 +14,23 @@ function shift(delta: number) {
 </script>
 <template>
   <FilterPopover :label="day ? day.split('-').reverse().join('.') : 'Дата'" icon="calendar_month" v-slot="{ close }">
-    <div class="month">
+    <div class="month tw:flex tw:items-center tw:justify-between tw:type-badge">
       <IconButton variant="quiet" icon="chevron_left" label="Предыдущий месяц" @click="shift(-1)"/>
       <span aria-live="polite">{{ month.toLocaleDateString('ru', {month:'long',year:'numeric'}) }}</span>
       <IconButton variant="quiet" icon="chevron_right" label="Следующий месяц" @click="shift(1)"/>
     </div>
-    <div class="days">
-      <span v-for="name in ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']" :key="name">{{ name }}</span>
+    <div class="days tw:grid tw:grid-cols-7 tw:type-meta tw:text-center">
+      <span class="tw:text-muted tw:py-2" v-for="name in ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']" :key="name">{{ name }}</span>
       <template v-for="(date,i) in days" :key="date || i">
-        <button v-if="date" type="button" :aria-label="date" :aria-pressed="day === date" @click="day = date; close()">{{ Number(date.slice(-2)) }}</button>
-        <span v-else/>
+        <button class="tw:p-0 tw:bg-transparent tw:no-border tw:text-primary tw:cursor-pointer tw:aspect-cover-square" v-if="date" type="button" :aria-label="date" :aria-pressed="day === date" @click="day = date; close()">{{ Number(date.slice(-2)) }}</button>
+        <span class="tw:text-muted tw:py-2" v-else/>
       </template>
     </div>
     <div v-if="day" class="switches"><BaseButton @click="day = ''; close()">Сбросить дату</BaseButton></div>
   </FilterPopover>
 </template>
 <style scoped>
-.month { display:flex; align-items:center; justify-content:space-between; font:var(--type-badge) }
-.days { display:grid; grid-template-columns:repeat(7,1fr); font:var(--type-meta); text-align:center }
-.days span { color: var(--text-muted); padding-block:var(--space-2) }
-.days button { padding:0; background:transparent; border:none; color:var(--text-primary); border-radius:50%; cursor:pointer; font:inherit; transition:background var(--motion-feedback),color var(--motion-feedback) }
-.days button { aspect-ratio:1 }
+.days button { border-radius:50%; font:inherit; transition:background var(--motion-feedback),color var(--motion-feedback) }
 .days button:hover { background:var(--surface-control) }
 .days button[aria-pressed=true] { background:var(--surface-accent); color:var(--text-on-accent) }
 </style>
