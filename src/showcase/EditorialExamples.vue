@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, onScopeDispose, ref } from 'vue'
+import { computed, defineAsyncComponent, onScopeDispose, ref } from 'vue'
 import ArticleByline from '@/components/molecules/ArticleByline.vue'
 import ArticleBody from '@/components/article/ArticleBody.vue'
 import ArticleRecommendations from '@/components/article/ArticleRecommendations.vue'
@@ -24,9 +24,11 @@ const PdfReader = defineAsyncComponent(() => import('@/components/molecules/PdfR
 const image = { url: sampleCover, alt: 'Демонстрационная обложка', caption: 'Обложка редакционного выпуска' }
 const blocks: ArticleBlock[] = [...sampleArticle, { kind: 'image', image }, { kind: 'gallery', images: [image, { ...image, caption: 'Второй кадр' }] }]
 const pdfUrl = makeDemoPdf()
+const bookPdfUrl = makeDemoPdf(6)
 const invalidPdfUrl = URL.createObjectURL(new Blob(['Not a PDF'], { type: 'application/pdf' }))
-onScopeDispose(() => { URL.revokeObjectURL(pdfUrl); URL.revokeObjectURL(invalidPdfUrl) })
-const pdfMode = ref<'ready' | 'error'>('ready')
+onScopeDispose(() => { URL.revokeObjectURL(pdfUrl); URL.revokeObjectURL(bookPdfUrl); URL.revokeObjectURL(invalidPdfUrl) })
+const pdfMode = ref<'ready' | 'book' | 'error'>('ready')
+const samplePdfUrl = computed(() => pdfMode.value === 'ready' ? pdfUrl : pdfMode.value === 'book' ? bookPdfUrl : invalidPdfUrl)
 const showPdf = ref(false)
 const latestError = ref(true)
 function fetchArchive(offset: number, limit: number) {
@@ -71,15 +73,16 @@ function fetchArchive(offset: number, limit: number) {
   </div>
   <div id="podcast-rail-demo" class="editorial-example"><h3>PodcastRail · выпуски и серии</h3><PodcastRail/></div>
   <div id="pdf-reader-demo" class="editorial-example">
-    <h3>PdfReader · локальный одноcтраничный выпуск</h3>
-    <p class="editorial-meta">Нажмите, чтобы открыть пример. Можно проверить загрузку, страницу, ошибку и скачивание.</p>
+    <h3>PdfReader · локальный выпуск</h3>
+    <p class="editorial-meta">Нажмите, чтобы открыть пример. Можно проверить одну страницу, развороты, перелистывание, загрузку, ошибку и скачивание.</p>
     <div class="editorial-filters">
       <BaseButton @click="showPdf = true; pdfMode = 'ready'">Открыть PDF</BaseButton>
+      <BaseButton @click="showPdf = true; pdfMode = 'book'">Открыть выпуск (6 страниц)</BaseButton>
       <BaseButton @click="showPdf = true; pdfMode = 'error'">Ошибка чтения PDF</BaseButton>
     </div>
-    <PdfDownloadButton :url="pdfMode === 'ready' ? pdfUrl : invalidPdfUrl" issue-id="showcase"/>
-    <div v-if="showPdf" class="pdf-example">
-      <PdfReader :key="pdfMode" :url="pdfMode === 'ready' ? pdfUrl : invalidPdfUrl"/>
+    <PdfDownloadButton :url="samplePdfUrl" issue-id="showcase"/>
+    <div v-if="showPdf" class="pdf-example" :class="{ 'pdf-example--book': pdfMode === 'book' }">
+      <PdfReader :key="pdfMode" :url="samplePdfUrl"/>
     </div>
   </div>
 </template>
@@ -95,4 +98,5 @@ function fetchArchive(offset: number, limit: number) {
   background: var(--color-footer-surface);
 }
 .pdf-example { inline-size: min(100%, 32rem); margin-inline: auto; }
+.pdf-example--book { inline-size: min(100%, var(--reader-cover-width)); }
 </style>

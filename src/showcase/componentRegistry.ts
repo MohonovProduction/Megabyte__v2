@@ -70,7 +70,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       example('EpisodeCard', 'podcast-cards', 'Видимая кнопка и состояния выпуска.'),
       embedded('PodcastChartRow', 'Отдельная кнопка в каждой строке чарта.', 'podcast-chart-demo'),
       example('PdfDownloadButton', 'pdf-reader-demo', 'Скачивание локального PDF и ошибка.'),
-      example('PdfReader', 'pdf-reader-demo', 'Открытие локального файла и ошибка.'),
+      example('PdfReader', 'pdf-reader-demo', 'Один лист, развороты, перелистывание локального файла и ошибка.'),
       example('SeriesCard', 'podcast-cards', 'Обложка, название и описание серии.'),
       embedded('SocialLinks', 'Иконки шапки и текстовые ссылки подвала.', 'layout'),
     ],

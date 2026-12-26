@@ -1,4 +1,4 @@
-export type ReaderMode = 'single' | 'spread'
+export type ReaderMode = 'single' | 'spread' | 'flip'
 
 /** PDF page numbers are one-based; the front cover is never paired. */
 export function pageGroups(count: number, paired: boolean): number[][] {
@@ -21,4 +21,9 @@ export function groupIndex(groups: number[][], page: number): number {
 export function adjacentPage(groups: number[][], page: number, direction: -1 | 1): number {
   const index = groupIndex(groups, page)
   return groups[index + direction]?.[0] ?? page
+}
+
+/** Render only the active spread and the two neighbors in book mode. */
+export function bufferedGroups(groups: number[][], index: number) {
+  return groups.flatMap((pages, i) => Math.abs(i - index) <= 1 ? [{ index: i, pages }] : [])
 }

@@ -21,3 +21,13 @@ test('navigation from either side of a spread is bounded and advances one spread
   assert.equal(adjacentPage(groups, 6, 1), 6)
   assert.equal(groupIndex(pageGroups(6, false), 3), 2)
 })
+
+test('book buffering never retains more than the active and two adjacent spreads', async () => {
+  const { bufferedGroups } = await import('../src/utils/pdfReader.ts')
+  const groups = pageGroups(100, true)
+  assert.deepEqual(bufferedGroups(groups, 0), [{ index: 0, pages: [1] }, { index: 1, pages: [2, 3] }])
+  const buffered = bufferedGroups(groups, 20)
+  assert.equal(buffered.length, 3)
+  assert.equal(buffered.flatMap(group => group.pages).length, 6)
+  assert.equal(bufferedGroups(groups, groups.length - 1).length, 2)
+})
