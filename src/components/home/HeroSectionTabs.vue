@@ -56,7 +56,7 @@ void loadMore()
           </template>
           <template v-else>
             <article v-if="episode" class="episode">
-              <RouterLink class="editorial-card" :to="{ name: 'podcast', params: { id: episode.seriesId } }">
+              <RouterLink class="editorial-card tw:grid tw:gap-3 tw:min-w-0 tw:content-start" :to="{ name: 'podcast', params: { id: episode.seriesId } }">
                 <h2 class="editorial-card__title">{{ episode.title }}</h2>
               </RouterLink>
               <p v-if="episode.description">{{ episode.description }}</p>

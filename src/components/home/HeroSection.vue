@@ -60,7 +60,7 @@ const formats = [
                     :to="{ name: 'home', hash: '#' + id }">{{ label }}
         </BaseButton>
       </nav>
-      <div class="editorial-grid hero-cards" :aria-busy="loading">
+      <div class="editorial-grid hero-cards tw:grid tw:grid-cols-archive tw:gap-y-8 tw:gap-x-column tw:items-start" :aria-busy="loading">
         <ArticleCard v-for="item in items.slice(0, 3)" :key="item.id" :item="item"/>
         <EditorialSkeleton v-for="index in loading ? 3 : 0" :key="'article-' + index" variant="article"/>
       </div>
@@ -69,7 +69,7 @@ const formats = [
     </div>
 
     <div id="hero-stories" class="hero-block">
-      <div class="editorial-grid hero-cards" :aria-busy="stories.loading.value">
+      <div class="editorial-grid hero-cards tw:grid tw:grid-cols-archive tw:gap-y-8 tw:gap-x-column tw:items-start" :aria-busy="stories.loading.value">
         <ArchiveCard v-for="item in stories.items.value" :key="item.href" :href="item.href" :title="item.title" :cover="item.image"/>
         <EditorialSkeleton v-for="index in stories.loading.value ? 3 : 0" :key="index" variant="article"/>
       </div>

@@ -2,16 +2,6 @@
     top: var(--header-top);
     width: min(var(--header-max-width), calc(100% - 2 * var(--header-inline-gutter)));
     height: var(--header-height);
-    margin: 0 auto;
-    padding: var(--space-2) var(--space-3);
-    overflow: hidden;
-    display: block;
-    position: sticky;
-    z-index: var(--layer-header);
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--color-background);
-    box-shadow: var(--shadow-header);
     transition: width var(--motion-panel) var(--motion-easing), background-color var(--motion-list) var(--motion-easing),
       transform var(--motion-list) var(--motion-easing), opacity var(--motion-list) var(--motion-easing)
 }
@@ -27,18 +17,10 @@
 }
 
 .header-content {
-    height: 100%;
-    display: grid;
     grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
-    align-items: center;
-    gap: var(--header-layout-gap)
 }
 
 .header .brand {
-    grid-column: 2;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     z-index: 2
 }
 
@@ -48,9 +30,6 @@
 }
 
 .nav {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
     z-index: 3;
 }
 
@@ -110,12 +89,7 @@
 }
 
 .header-search {
-    width: 100%;
-    height: 100%;
-    display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: var(--space-2)
 }
 
 .header-search .ds-button { min-block-size: var(--header-nav-target); }
@@ -127,71 +101,6 @@
     background: var(--header-search-surface)
 }
 
-.footer {
-    color: var(--color-footer-text);
-    font: var(--type-body);
-    padding-block-end: var(--space-6);
-}
-
-.footer__inner {
-    width: min(var(--container-max), calc(100% - var(--page-gutter) * 2));
-    margin-inline: auto;
-    padding: var(--space-6);
-    border-radius: var(--radius-card);
-    background: var(--color-footer-surface);
-}
-
-.footer__groups {
-    display: grid;
-    gap: var(--space-5) var(--column-gap);
-}
-
-.footer__group {
-    display: grid;
-    align-content: start;
-    justify-items: start;
-    min-inline-size: 0;
-}
-
-.footer__group h2 {
-    width: 100%;
-    margin: 0 0 var(--space-2);
-    padding-block-end: var(--space-2);
-    color: var(--color-footer-muted);
-    font: var(--type-badge);
-}
-
-.footer__group a, .footer__legal a {
-    display: flex;
-    align-items: center;
-    min-block-size: var(--size-tap);
-    overflow-wrap: anywhere;
-}
-.footer__legal a { display: block; min-block-size: auto; padding-block: var(--space-2); }
-.footer a:is(:hover, :focus-visible) {
-    color: var(--color-footer-text);
-    text-decoration: underline;
-    text-underline-offset: var(--space-1);
-}
-.footer__legal {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    margin-block-start: var(--space-5);
-    padding-block-start: var(--space-3);
-    gap: var(--space-1) var(--space-6);
-    color: var(--color-footer-muted);
-    font: var(--type-meta);
-}
-
-@media (min-width: 768px) {
-    .footer__inner { padding: var(--space-10); }
-    .footer__groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 800px) {
-    .footer { padding-block-end: var(--player-menu-clearance); }
-}
-
 /* SearchInput draws a single focus ring around its label; do not also outline the input. */
 .header :is(a, button):focus-visible,
 .mobile-menu :is(a, button):focus-visible,
@@ -199,8 +108,6 @@
     outline: var(--focus-width) solid var(--focus-color);
     outline-offset: var(--space-1);
 }
-
-.footer a:focus-visible { outline: var(--focus-width) solid var(--color-footer-text); outline-offset: var(--space-1); }
 
 .header :is(a, button):focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
 

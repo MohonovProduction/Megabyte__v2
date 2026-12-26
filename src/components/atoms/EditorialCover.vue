@@ -30,9 +30,9 @@ function onError() {
 </script>
 
 <template>
-  <div v-cover-tilt class="editorial-cover" :class="{ 'editorial-cover--empty': !src || failed }">
-    <div class="editorial-cover__surface cover-tilt__surface">
-      <DecodedImage v-if="src && !failed" :key="String(retry)" :crossorigin="onAccent && !retry ? 'anonymous' : undefined"
+  <div v-cover-tilt class="editorial-cover tw:relative tw:aspect-cover-landscape tw:rounded-card" :class="{ 'editorial-cover--empty': !src || failed }">
+    <div class="editorial-cover__surface cover-tilt__surface tw:absolute tw:inset-0 tw:overflow-hidden tw:rounded-inherit">
+      <DecodedImage class="tw:w-full tw:h-full tw:object-cover" v-if="src && !failed" :key="String(retry)" :crossorigin="onAccent && !retry ? 'anonymous' : undefined"
                     :sizes="preview?.sizes" :srcset="preview?.srcset" :src="preview?.src ?? src" alt="" :loading="eager ? 'eager' : 'lazy'" @load="onLoad" @error="onError" />
       <slot />
     </div>

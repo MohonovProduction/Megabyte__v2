@@ -6,9 +6,9 @@ defineProps<{ title: string; cover?: string; to?: RouteLocationRaw; href?: strin
 </script>
 
 <template>
-  <component :is="to ? RouterLink : 'a'" v-bind="to ? { to } : { href }" class="editorial-card" :class="{ 'editorial-card--paper': paper }">
+  <component :is="to ? RouterLink : 'a'" v-bind="to ? { to } : { href }" class="editorial-card tw:grid tw:gap-3 tw:min-w-0 tw:content-start" :class="{ 'editorial-card--paper': paper }">
     <EditorialCover :src="cover" :paper="paper" />
-    <div class="editorial-card__copy">
+    <div class="editorial-card__copy tw:grid tw:gap-2 tw:min-w-0">
       <h3 class="editorial-card__title">{{ title }}</h3>
       <span v-if="meta" class="editorial-meta">{{ meta }}</span>
     </div>

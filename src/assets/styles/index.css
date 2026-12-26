@@ -5,7 +5,7 @@
 @import './tokens.semantic.css';
 @import './tokens.components.css';
 @import './foundation.css' layer(base);
-@import './layout.css';
+@import './header.css';
 @import './motion.css';
 
 @import './editorial.css';

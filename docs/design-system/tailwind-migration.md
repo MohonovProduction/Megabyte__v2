@@ -42,3 +42,7 @@
 ### Этап 4 — UI-примитивы
 
 IconButton, AppIcon, SocialIcon (Simple Icons сохранены), AvatarImage, PodcastPlayButton, PodcastTimeline, DatePicker, MultiSelect, FilterPopover и SegmentedControl переведены на статические prefixed utilities. Сложные формы календаря, геометрия шкалы, popover placement и состояния оставлены scoped. 43 unit, 40 браузерных тестов; 36 baseline screenshots: те же незначительные отличия, что на пилоте (0,023% mean, 0,17% max).
+
+### Этап 5 — общие композиции
+
+Header и footer применяют token utilities; остаток header-specific styles выделен в header.css, footer владеет дочерними ссылками/фокусом. Сетки, списки, состояния выдачи, карточки и рамки обложек переведены на общие утилиты, semantic хуки и сложные paper/media/transition правила сохранены. 43 unit, 50 целевых браузерных тестов; 36 снимков с теми же минимальными отличиями пилота.

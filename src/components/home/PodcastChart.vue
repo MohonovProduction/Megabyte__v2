@@ -106,7 +106,7 @@ onMounted(() => {
       </div>
     </div>
     <p v-else-if="!chart.error" class="editorial-meta" role="status">Выпусков пока нет.</p>
-    <div v-if="chart.error || chart.chart?.incomplete" class="editorial-status">
+    <div v-if="chart.error || chart.chart?.incomplete" class="editorial-status tw:flex tw:flex-wrap tw:items-center tw:gap-3">
       <p role="status">{{ chart.error ? 'Не удалось загрузить выпуски.' : 'Часть серий сейчас недоступна.' }}</p>
       <BaseButton type="button" :disabled="chart.loading" @click="chart.load(true)">Повторить
         запрос

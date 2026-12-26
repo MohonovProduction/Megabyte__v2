@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUpdate, onScopeDispose, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUpdate, onScopeDispose, ref, watch } from 'vue'
 import { animateHeight, milliseconds } from '@/utils/motion'
 import { usePaginatedSwipe, type SwipePagination } from '@/composables/usePaginatedSwipe'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
@@ -12,6 +12,12 @@ const props = defineProps<{
   pagination?: SwipePagination
   variant?: 'paper' | 'episode' | 'article' | 'series'
 }>()
+const columnClass = computed(() => {
+  const names = props.gridClass.split(/\s+/)
+  if (names.includes('editorial-grid--articles')) return 'tw:grid-cols-articles'
+  if (names.includes('editorial-grid--catalog')) return 'tw:grid-cols-catalog'
+  return 'tw:grid-cols-archive'
+})
 const emit = defineEmits<{ pageChange: [page: number] }>()
 const frame = ref<HTMLElement>()
 const pageTransition = ref(false)
@@ -125,11 +131,11 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <div ref="frame" class="editorial-list-frame"
+  <div ref="frame" class="editorial-list-frame tw:relative tw:min-w-0 tw:overflow-clip"
        :class="{ 'editorial-list-frame--swipe': pagination && pagination.pages > 1, 'editorial-list-frame--dragging': dragging, 'editorial-list-frame--changing': pageTransition }"
        @pointerdown="swipe.pointerDown" @wheel="swipe.wheel" @dragstart="preventNativeDrag" @click.capture="swipe.suppressClick">
     <TransitionGroup :id="id" tag="div" name="editorial-list" :css="!pageTransition" @leave="finishLeave"
-                     class="editorial-grid" :class="gridClass" :style="pagination ? { '--page-swipe-offset': `${offset}px` } : undefined" :aria-busy="loading">
+                     class="editorial-grid tw:grid tw:gap-y-8 tw:gap-x-column tw:items-start" :class="[gridClass, columnClass]" :style="pagination ? { '--page-swipe-offset': `${offset}px` } : undefined" :aria-busy="loading">
       <slot />
       <EditorialSkeleton v-for="index in placeholders" :key="`skeleton-${index}`" :variant="variant" :aligned-paper="variant === 'paper'" />
     </TransitionGroup>

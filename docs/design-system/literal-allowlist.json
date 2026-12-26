@@ -105,14 +105,14 @@
     "reason": "Material Symbols glyph box must use a line-height of one."
   },
   {
-    "file": "assets/styles/layout.css",
+    "file": "assets/styles/header.css",
     "prop": "z-index",
     "value": "2",
     "count": 1,
     "reason": "Header-specific legacy geometry, local stacking or translucent surface; preserve until cleanup."
   },
   {
-    "file": "assets/styles/layout.css",
+    "file": "assets/styles/header.css",
     "prop": "z-index",
     "value": "3",
     "count": 1,

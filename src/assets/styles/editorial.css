@@ -87,48 +87,16 @@
   }
 }
 
-.editorial-grid {
-  display: grid;
-  grid-template-columns: repeat(var(--archive-columns), minmax(0, 1fr));
-  gap: var(--space-8) var(--column-gap);
-  align-items: start;
-}
-
-.editorial-grid--articles { grid-template-columns: repeat(var(--article-columns), minmax(0, 1fr)); }
-.editorial-grid--catalog { grid-template-columns: repeat(var(--catalog-columns), minmax(0, 1fr)); }
 .editorial-grid:empty { display: none; }
 
-.editorial-card {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
-  align-content: start;
-}
-
-.editorial-card__copy { display: grid; gap: var(--space-2); min-width: 0; }
 .editorial-card__copy p { margin-inline: 0; }
 .editorial-card:hover .editorial-card__title { color: var(--text-accent); }
 .editorial-card--compact { grid-template-columns: var(--compact-cover) minmax(0, 1fr); align-items: center; }
 .editorial-meta { font: var(--type-meta); color: var(--text-muted); }
 
-.editorial-cover {
-  position: relative;
-  aspect-ratio: var(--cover-landscape);
-  border-radius: var(--radius-card);
-}
-
-.cover-tilt__surface {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-}
-
 .editorial-cover__surface { background: var(--color-cover-placeholder); }
 .editorial-cover.editorial-shimmer > .editorial-cover__surface,
 .editorial-cover.editorial-skeleton__cover > .editorial-cover__surface { background: transparent; }
-.editorial-cover img { width: 100%; height: 100%; object-fit: cover; }
-
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   [data-cover-tilt] > .cover-tilt__surface {
     transition: transform var(--motion-feedback) var(--motion-easing);
@@ -168,7 +136,6 @@
 }
 
 .editorial-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.editorial-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .editorial-status p { margin: 0; font: var(--type-meta); color: var(--text-muted); }
 .editorial-status:has(p:empty):not(:has(button)) { display: none; }
 .editorial-status p:empty:not(:focus) { position: absolute; }
@@ -282,9 +249,6 @@
 }
 
 .editorial-list-frame {
-  position: relative;
-  min-width: 0;
-  overflow: clip;
   overflow-clip-margin: var(--space-2);
 }
 
@@ -331,7 +295,7 @@
 
 /* Both ends of the loop are completely outside the clipped placeholder. */
 :where(.editorial-skeleton__cover, .editorial-skeleton__line, .editorial-skeleton__action, .editorial-shimmer,
-  .editorial-cover__surface:has(> .decoded-image--loading), .reader-figure__media:has(> .decoded-image--loading)) {
+  .reader-figure__media:has(> .decoded-image--loading)) {
   position: relative;
 }
 

@@ -83,27 +83,27 @@ function submitSearch() {
 </script>
 
 <template>
-  <header ref="header" class="header"
+  <header ref="header" class="header tw:sticky tw:block tw:mx-auto tw:px-3 tw:py-2 tw:overflow-hidden tw:layer-header tw:no-border tw:rounded-pill tw:bg-page tw:shadow-header"
     :class="{ 'header--search': searchOpen, 'header--scroll-hidden': hiddenOnScroll && !searchOpen && !menuOpen }">
     <Transition name="header-swap" mode="out-in" @after-enter="afterSwap">
-      <form v-if="searchOpen" key="search" class="header-search" role="search" @submit.prevent="submitSearch">
+      <form v-if="searchOpen" key="search" class="header-search tw:w-full tw:h-full tw:grid tw:items-center tw:gap-2" role="search" @submit.prevent="submitSearch">
         <SearchInput ref="searchInput" v-model="query" variant="header" label="Поиск по статьям" @keydown.esc="closeSearch()"/>
         <BaseButton variant="primary" size="sm" type="submit">Найти</BaseButton>
         <BaseButton variant="quiet" size="sm" aria-label="Закрыть поиск" @click="closeSearch()">
           <AppIcon name="close"/>
         </BaseButton>
       </form>
-      <div v-else key="navigation" class="header-content">
-        <nav class="nav nav--primary" aria-label="Основная навигация">
+      <div v-else key="navigation" class="header-content tw:h-full tw:grid tw:items-center tw:gap-header-layout">
+        <nav class="nav nav--primary tw:flex tw:items-center tw:gap-1" aria-label="Основная навигация">
           <template v-for="link in links" :key="link.label">
             <a v-if="link.href" :href="link.href">{{ link.label }}</a>
             <RouterLink v-else :to="link.to!">{{ link.label }}</RouterLink>
           </template>
         </nav>
-        <RouterLink class="brand" to="/" aria-label="Мегабайт Медиа">
+        <RouterLink class="brand tw:col-start-2 tw:flex tw:items-center tw:justify-center" to="/" aria-label="Мегабайт Медиа">
           <BrandLogo alt="Мегабайт Медиа"/>
         </RouterLink>
-        <nav class="nav nav--actions" aria-label="Социальные сети и поиск">
+        <nav class="nav nav--actions tw:flex tw:items-center tw:gap-1" aria-label="Социальные сети и поиск">
           <BaseButton variant="quiet" size="sm" aria-label="Открыть поиск" @click="openSearch">
             <AppIcon name="search" size="nav"/>
           </BaseButton>

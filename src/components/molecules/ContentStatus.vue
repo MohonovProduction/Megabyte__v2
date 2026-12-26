@@ -23,7 +23,7 @@ watch(showAction, async visible => {
 })
 </script>
 <template>
-  <div ref="root" class="editorial-status" :class="{ 'editorial-status--center': align === 'center' }">
+  <div ref="root" class="editorial-status" :class="align === 'center' ? 'editorial-status--center tw:grid tw:justify-items-center tw:text-center tw:gap-2' : 'tw:flex tw:flex-wrap tw:items-center tw:gap-3'">
     <p ref="status" role="status" tabindex="-1" :data-loading="loading && !visibleLoading || undefined">{{ message }}</p>
     <BaseButton v-if="showAction" :busy="loading" :soft-disabled="!canLoad" :aria-controls="listId"
                 @focus="emit('actionFocus', true)" @blur="emit('actionFocus', false)" @click="emit('load')">
@@ -32,6 +32,5 @@ watch(showAction, async visible => {
   </div>
 </template>
 <style scoped>
-.editorial-status--center { display: grid; justify-items: center; text-align: center; gap: var(--space-2); }
 .editorial-status--center p:empty:not(:focus) { display:none; }
 </style>

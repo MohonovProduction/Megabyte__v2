@@ -64,7 +64,7 @@ function fetchArchive(offset: number, limit: number) {
   <div id="author-publications-demo" class="editorial-example"><h3>AuthorPublications</h3><AuthorPublications id="1"/></div>
   <div id="paper-section-demo" class="editorial-example">
     <h3>PaperSection · печатные выпуски</h3>
-    <div class="editorial-grid editorial-grid--paper">
+    <div class="editorial-grid editorial-grid--paper tw:grid tw:grid-cols-archive tw:gap-y-8 tw:gap-x-column tw:items-start">
       <LatestPaper :issue="demoPapers[0]" :loading="false" :error="false"/>
       <LatestPaper loading :error="false"/>
       <LatestPaper :issue="latestError ? undefined : demoPapers[1]" :loading="false" :error="latestError" @retry="latestError = false"/>

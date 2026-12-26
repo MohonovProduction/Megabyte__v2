@@ -56,6 +56,9 @@
   --spacing-icon-search: var(--icon-size-search);
   --spacing-icon-lg: var(--icon-size-lg);
   --spacing-icon-xl: var(--icon-size-xl);
+  --spacing-header-layout: var(--header-layout-gap);
+  --spacing-player-clearance: var(--player-menu-clearance);
+  --spacing-pagination-gap: var(--pagination-gap-width);
 
   --radius-*: initial;
   --radius-card: var(--radius-card);
@@ -125,3 +128,10 @@
 @utility aspect-cover-square { aspect-ratio: var(--cover-square); }
 @utility aspect-cover-landscape { aspect-ratio: var(--cover-landscape); }
 @utility aspect-paper-frame { aspect-ratio: var(--paper-cover-frame); }
+
+@utility page-container { width: min(var(--container-max), calc(100% - var(--page-gutter) * 2)); }
+@utility rounded-inherit { border-radius: inherit; }
+@utility layer-header { z-index: var(--layer-header); }
+@utility layer-sticky { z-index: var(--layer-sticky); }
+@utility break-anywhere { overflow-wrap: anywhere; }
+@utility grid-cols-card-compact { grid-template-columns: var(--compact-cover) minmax(0, 1fr); }

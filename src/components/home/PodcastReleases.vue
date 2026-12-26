@@ -60,7 +60,7 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
           @toggle="toggle(index)"/>
       </ol>
       <p v-if="player.status === 'error' && episodes.some(isCurrent)" role="status">Аудио недоступно. Попробуй ещё раз.</p>
-      <div v-if="chart.error || chart.chart?.incomplete" class="editorial-status">
+      <div v-if="chart.error || chart.chart?.incomplete" class="editorial-status tw:flex tw:flex-wrap tw:items-center tw:gap-3">
         <p v-if="chart.chart?.incomplete">Часть серий сейчас недоступна.</p>
         <BaseButton :busy="chart.loading" @click="chart.load(true)">Повторить запрос</BaseButton>
       </div>
