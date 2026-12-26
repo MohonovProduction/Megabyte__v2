@@ -1,0 +1,28 @@
+/* The featured-grid skeleton demonstration is not a production layout. */
+.featured-grid {
+  display: grid;
+  gap: var(--featured-block-gap) var(--column-gap);
+  grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr));
+}
+.featured-grid > * { grid-column: 1 / -1; }
+.featured-grid__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--featured-block-gap);
+}
+.featured-grid > :is(.editorial-card--featured, .editorial-skeleton--featured),
+.featured-grid__list > :is(.editorial-card--compact, .editorial-skeleton--compact) {
+  gap: var(--space-4);
+}
+@media (min-width: 768px) {
+  .featured-grid > :first-child, .featured-grid__list { grid-column: span 4; }
+}
+@media (min-width: 960px) {
+  .featured-grid > :first-child { grid-column: span 5; }
+  .featured-grid__list { grid-column: span 3; }
+}
+@media (min-width: 1200px) {
+  .featured-grid > :first-child { grid-column: span 8; }
+  .featured-grid__list { grid-column: span 4; }
+}

@@ -170,7 +170,7 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     transition: background-color var(--motion-feedback) var(--motion-easing), color var(--motion-feedback) var(--motion-easing);
 }
 
-.paper-pair, .story-pair {
+.paper-pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--column-gap);
@@ -250,16 +250,6 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
 }
 
 .pdf-reader__error :is(p,a), .pdf-sheet__error p {
-    margin: 0;
-}
-
-.reader-byline li {
-    display: flex;
-    gap: var(--space-3);
-    align-items: center;
-}
-
-.reader-byline li p {
     margin: 0;
 }
 
@@ -452,10 +442,6 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
 }
 
 @media (width < 768px) {
-    .story-pair {
-        grid-template-columns:minmax(0, 1fr);
-    }
-
     .editorial-section__heading {
         overflow-wrap: anywhere;
     }

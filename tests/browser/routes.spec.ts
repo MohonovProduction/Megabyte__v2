@@ -44,6 +44,11 @@ test('all application routes render fixture data without page exceptions or hori
     await page.goto(path)
     await expect(page.locator('main').getByRole('heading', { name: title, exact: true }).first(), path).toBeVisible()
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), { message: path }).toBe(true)
+    if (path === '/publication/1') {
+      const byline = page.locator('.reader-byline li').first()
+      await expect(byline).toHaveCSS('display', 'flex')
+      await expect(byline).toHaveCSS('gap', '12px')
+    }
     const name = 'route-' + path.replace(/[^\w]+/g, '-') + '-' + test.info().project.name
     const screenshot = test.info().outputPath(name + '.png')
     await page.screenshot({ path: screenshot, animations: 'disabled' })

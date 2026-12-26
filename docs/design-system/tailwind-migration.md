@@ -26,3 +26,7 @@
 8. Проверить bundle, showcase, сценарии и документировать итог. Не смешивать с отдельными backend-изменениями.
 
 Каждый этап — отдельный коммит, с проверками design-system, typecheck, lint, unit, browser и сборками. GitHub Actions завершает проверку общего HEAD. Не делать merge/deploy автоматически.
+
+### Этап 1 — очистка
+
+Удалены недостижимые story-pair, старые соседние subsection, nav--primary icon и неверный direct-child reader hero selector. featured-grid вынесен в витрину. ArticleByline теперь владеет всеми своими стилями, сохранив фактический display:flex и gap:12px; добавлен тест. Все 41 unit, static gates и 6 route/showcase tests прошли, при сравнении 36 снимков с baseline нет различий пикселей более 4 уровней из 255.

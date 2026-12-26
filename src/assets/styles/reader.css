@@ -20,8 +20,7 @@
 }
 
 .reader-heading,
-.reader-prose,
-.reader-byline {
+.reader-prose {
   width: min(100%, var(--reader-measure));
   font: var(--type-reader);
   margin-inline: auto;
@@ -109,7 +108,6 @@
 .reader-prose [data-align="right"] { text-align: right; }
 
 .reader-prose a,
-.reader-byline a,
 .reader-link {
   color: var(--color-accent);
   text-decoration: underline;
@@ -118,8 +116,7 @@
 
 .reader-figure,
 .reader-quote,
-.reader-gallery,
-.reader-byline {
+.reader-gallery {
   display: grid;
   gap: var(--space-3);
 }
@@ -140,8 +137,6 @@
 .reader-figure__media:has(> .decoded-image--loading:not([width][height])) {
   min-height: var(--space-16);
 }
-
-.reader-hero:has(> .decoded-image--loading) { background-color: var(--color-muted); }
 
 .reader-prose figcaption { color: var(--color-muted); font: var(--type-meta); }
 .reader-quote { padding-inline-start: var(--space-5); border-inline-start: var(--focus-width) solid var(--color-accent); }
@@ -219,7 +214,6 @@
   outline-offset: var(--space-1);
 }
 
-.reader-byline ul,
 .author-heading__socials {
   display: flex;
   flex-wrap: wrap;
@@ -229,7 +223,6 @@
   list-style: none;
 }
 
-.reader-byline li { display: grid; gap: var(--space-1); }
 .reader-section-heading { margin: 0; font: var(--type-reader-heading); }
 .reader-page :focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--space-1); }
 

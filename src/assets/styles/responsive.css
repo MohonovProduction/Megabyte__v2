@@ -1,6 +1,5 @@
 @media (max-width: 1180px) {
   .nav .social { display: none; }
-  .nav--primary .app-icon { display: none; }
 }
 
 @media (max-width: 800px) {
