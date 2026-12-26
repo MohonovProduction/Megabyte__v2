@@ -6,14 +6,10 @@ defineProps<{ src?: string; eager?: boolean; loading?: boolean }>()
 
 <template>
   <EditorialCover
-    class="podcast-cover"
+    class="podcast-cover" aspect="square"
     :class="{ 'editorial-shimmer': loading }"
     :src="loading ? undefined : src"
     :eager="eager"
     :aria-hidden="loading || undefined"
   />
 </template>
-
-<style scoped>
-.podcast-cover { aspect-ratio: var(--cover-square); }
-</style>

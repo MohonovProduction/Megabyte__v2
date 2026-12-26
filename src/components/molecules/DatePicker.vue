@@ -22,7 +22,7 @@ function shift(delta: number) {
     <div class="days tw:grid tw:grid-cols-7 tw:type-meta tw:text-center">
       <span class="tw:text-muted tw:py-2" v-for="name in ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']" :key="name">{{ name }}</span>
       <template v-for="(date,i) in days" :key="date || i">
-        <button class="tw:p-0 tw:bg-transparent tw:no-border tw:text-primary tw:cursor-pointer tw:aspect-cover-square" v-if="date" type="button" :aria-label="date" :aria-pressed="day === date" @click="day = date; close()">{{ Number(date.slice(-2)) }}</button>
+        <button class="tw:p-0 tw:bg-transparent tw:no-border tw:text-primary tw:cursor-pointer tw:aspect-cover-square tw:rounded-pill" v-if="date" type="button" :aria-label="date" :aria-pressed="day === date" @click="day = date; close()">{{ Number(date.slice(-2)) }}</button>
         <span class="tw:text-muted tw:py-2" v-else/>
       </template>
     </div>
@@ -30,7 +30,7 @@ function shift(delta: number) {
   </FilterPopover>
 </template>
 <style scoped>
-.days button { border-radius:50%; font:inherit; transition:background var(--motion-feedback),color var(--motion-feedback) }
+.days button { transition:background var(--motion-feedback),color var(--motion-feedback) }
 .days button:hover { background:var(--surface-control) }
 .days button[aria-pressed=true] { background:var(--surface-accent); color:var(--text-on-accent) }
 </style>

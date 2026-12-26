@@ -5,7 +5,7 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
   variant?: 'primary' | 'secondary' | 'ghost' | 'quiet' | 'segment'
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'icon'
   type?: 'button' | 'submit' | 'reset'
   to?: RouteLocationRaw
   href?: string
@@ -26,6 +26,7 @@ const sizes = {
   sm: 'tw:min-h-nav-target tw:px-2',
   md: 'tw:min-h-tap tw:px-4',
   lg: 'tw:min-h-tap tw:px-6',
+  icon: 'tw:min-h-tap tw:size-tap tw:p-0 tw:flex-none',
 }
 const classes = computed(() => [
   'ds-button', `ds-button--${props.variant}`, `ds-button--${props.size}`,

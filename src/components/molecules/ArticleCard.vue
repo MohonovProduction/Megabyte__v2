@@ -15,11 +15,11 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <RouterLink class="editorial-card tw:grid tw:gap-3 tw:min-w-0 tw:content-start" :class="variant !== 'default' && `editorial-card--${variant}`" :to="{ name: 'publication', params: { id: item.id } }">
+  <RouterLink class="editorial-card tw:grid tw:min-w-0 tw:content-start" :class="[variant === 'featured' ? 'tw:gap-4' : 'tw:gap-3', variant !== 'default' && 'editorial-card--' + variant]" :to="{ name: 'publication', params: { id: item.id } }">
     <EditorialCover v-if="variant !== 'text'" :article="variant === 'featured' ? 'featured' : 'card'" :src="item.cover || item.image" :eager="variant === 'featured' || variant === 'compact'">
       <span v-if="showTopic && item.topic" class="editorial-badge">{{ topicLabels[item.topic] }}</span>
     </EditorialCover>
-    <div class="editorial-card__copy tw:grid tw:gap-2 tw:min-w-0">
+    <div class="editorial-card__copy tw:grid tw:min-w-0" :class="variant === 'featured' ? 'tw:gap-4' : 'tw:gap-2'">
       <component :is="headingLevel ?? (variant === 'featured' ? 'h2' : 'h3')" :id="headingId" class="editorial-card__title">{{ item.title }}</component>
       <p v-if="showExcerpt && item.excerpt">{{ item.excerpt }}</p>
       <span v-if="showDate && item.date" class="editorial-meta">{{ item.date }}</span>
@@ -28,8 +28,6 @@ withDefaults(defineProps<{
 </template>
 
 <style scoped>
-.editorial-card--featured { gap: var(--space-4); }
-.editorial-card--featured .editorial-card__copy { gap: var(--space-4); }
 .editorial-card--featured .editorial-card__copy p { margin: 0; font: var(--type-reader); }
 .editorial-card--text .editorial-card__copy p { margin: 0; font: var(--type-body); }
 </style>

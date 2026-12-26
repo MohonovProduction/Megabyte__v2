@@ -231,13 +231,6 @@
     "reason": "Local stacking context or overlay order within the owning component; not a global layer."
   },
   {
-    "file": "components/molecules/DatePicker.vue",
-    "prop": "border-radius",
-    "value": "50%",
-    "count": 1,
-    "reason": "Calendar date cells must be circular within the seven-column calendar grid."
-  },
-  {
     "file": "components/molecules/FilterPopover.vue",
     "prop": "z-index",
     "value": "5",

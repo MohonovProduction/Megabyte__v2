@@ -75,7 +75,7 @@ onMounted(() => {
                          :position="index + 1" :duration="durationFor(episode)"
                          :status="statusFor(episode)" :current="isCurrent(episode)" @toggle="player.toggle(episode)"/>
       </ol>
-      <div v-if="items.length < total" class="podcast-chart__more">
+      <div v-if="items.length < total" class="podcast-chart__more tw:grid tw:justify-items-center">
         <BaseButton type="button" :aria-controls="`${id}-episodes`" @click="showMore">Загрузить
           ещё
         </BaseButton>
@@ -117,8 +117,7 @@ onMounted(() => {
 
 <style scoped>
 .podcast-chart__more {
-  display: grid;
-  justify-items: center;
+  /* Keep the scroll position stable when more chart rows are appended. */
   overflow-anchor: none;
 }
 </style>

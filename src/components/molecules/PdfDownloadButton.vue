@@ -40,19 +40,13 @@ async function download() {
 </script>
 
 <template>
-  <div class="pdf-download">
+  <div class="pdf-download tw:grid tw:justify-items-start tw:gap-2">
     <BaseButton class="pdf-download__button" type="button"
       :busy="loading" @click="download">
       <AppIcon name="download"/>
       {{ loading ? 'Подготовка PDF…' : 'Скачать PDF' }}
     </BaseButton>
-    <p v-if="failed" class="pdf-download__error" role="alert">Не удалось скачать PDF. Попробуйте ещё раз.</p>
+    <p v-if="failed" class="pdf-download__error editorial-meta tw:m-0" role="alert">Не удалось скачать PDF. Попробуйте ещё раз.</p>
     <span class="sr-only" role="status">{{ loading ? 'Готовим файл к скачиванию' : '' }}</span>
   </div>
 </template>
-
-<style scoped>
-.pdf-download { display: grid; justify-items: start; gap: var(--space-2); }
-.pdf-download__button { gap: var(--space-2); }
-.pdf-download__error { margin: 0; color: var(--text-muted); font: var(--type-meta); }
-</style>

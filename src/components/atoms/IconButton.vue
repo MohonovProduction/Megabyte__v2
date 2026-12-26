@@ -7,11 +7,5 @@ defineEmits<{ click: [event: MouseEvent] }>()
 </script>
 
 <template>
-  <BaseButton class="icon-button tw:size-tap tw:flex-none" :variant="variant" :disabled="disabled" :busy="busy" :aria-label="label" @click="$emit('click', $event)"><AppIcon :name="icon" :size="size" :filled="filled" /></BaseButton>
+  <BaseButton class="icon-button" size="icon" :variant="variant" :disabled="disabled" :busy="busy" :aria-label="label" @click="$emit('click', $event)"><AppIcon :name="icon" :size="size" :filled="filled" /></BaseButton>
 </template>
-
-<style scoped>
-.icon-button.ds-button {
-  padding: 0;
-}
-</style>
