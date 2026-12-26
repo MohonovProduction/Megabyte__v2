@@ -7,7 +7,7 @@ defineProps<{ title: string; cover?: string; to?: RouteLocationRaw; href?: strin
 
 <template>
   <component :is="to ? RouterLink : 'a'" v-bind="to ? { to } : { href }" class="editorial-card" :class="{ 'editorial-card--paper': paper }">
-    <EditorialCover :src="cover" />
+    <EditorialCover :src="cover" :paper="paper" />
     <div class="editorial-card__copy">
       <h3 class="editorial-card__title">{{ title }}</h3>
       <span v-if="meta" class="editorial-meta">{{ meta }}</span>

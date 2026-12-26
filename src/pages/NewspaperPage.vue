@@ -8,6 +8,8 @@ import {formatEditorialDate} from '@/utils/editorialContent'
 import PageStatus from '@/components/molecules/PageStatus.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import PdfDownloadButton from '@/components/molecules/PdfDownloadButton.vue'
+import DecodedImage from '@/components/atoms/DecodedImage.vue'
+import {paperCover} from '@/utils/responsiveImage'
 
 const PdfReader = defineAsyncComponent(() => import('@/components/molecules/PdfReader.vue'))
 const readerMounted = ref(false)
@@ -19,6 +21,10 @@ watch(data, value => {
   if (value && route.path === pagePath) updateMetadata(pagePath, value)
 }, {immediate: true})
 const coverRatio = ref<number>()
+const coverRetry = ref(false)
+const coverFailed = ref(false)
+const coverPreview = computed(() => data.value?.cover && !coverRetry.value
+    ? paperCover(data.value.cover, 'reader') : undefined)
 const previewRatio = computed(() => coverRatio.value
     ?? (data.value?.type === 'newton' ? 'var(--paper-cover-frame)' : 'var(--paper-ratio)'))
 
@@ -30,6 +36,8 @@ function readCover(event: Event) {
 watch(() => props.id, () => {
   readerMounted.value = false
   coverRatio.value = undefined
+  coverRetry.value = false
+  coverFailed.value = false
 })
 </script>
 <template>
@@ -41,10 +49,14 @@ watch(() => props.id, () => {
       </header>
       <div class="issue" :style="{ '--issue-preview-ratio': previewRatio }">
         <PdfDownloadButton v-if="data.pdf" :key="'download-' + id" :url="data.pdf" :issue-id="id"/>
-        <div v-if="!readerMounted && (data.cover || data.pdf)" class="pdf-sheet pdf-sheet--preview" :class="{ 'editorial-shimmer': !data.cover }">
-          <img v-if="data.cover" :src="data.cover" :alt="data.title" fetchpriority="high" @load="readCover"/>
+        <div v-if="!readerMounted && (data.cover || data.pdf)" class="pdf-sheet pdf-sheet--preview" :class="{ 'editorial-shimmer': !data.cover || coverFailed }">
+          <DecodedImage v-if="data.cover && !coverFailed" :src="coverPreview?.src ?? data.cover"
+                        :srcset="coverPreview?.srcset" :sizes="coverPreview?.sizes" :fallback-src="coverPreview ? data.cover : undefined"
+                        :alt="data.title" fetchpriority="high" @load="readCover" @fallback="coverRetry = true" @error="coverFailed = true"/>
         </div>
-        <PdfReader @vue:mounted="readerMounted = true" @cover-load="readCover" v-if="data.pdf" :key="id" :url="data.pdf" :cover="data.cover"/>
+        <PdfReader @vue:mounted="readerMounted = true" @cover-load="readCover" v-if="data.pdf" :key="id" :url="data.pdf"
+                   :cover="coverFailed ? undefined : data.cover" :cover-retry="coverRetry"
+                   @cover-fallback="coverRetry = true" @cover-error="coverFailed = true"/>
         <p v-else role="alert">Файл выпуска недоступен.</p>
       </div>
     </template>

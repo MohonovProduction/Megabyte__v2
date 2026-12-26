@@ -8,6 +8,7 @@ import IconButton from '@/components/atoms/IconButton.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import {formatEditorialDate, webUrl} from '@/utils/editorialContent'
+import {paperCover} from '@/utils/responsiveImage'
 
 export type ReleaseHeroStage = 'loading' | 'ready' | 'empty' | 'error'
 export type ReleaseHeroContent = { title: string; cover?: string; date?: string; series?: string }
@@ -35,7 +36,8 @@ const cards = computed(() => {
   const offsets = [0, -1, 1, -2, 2].slice(0, count)
   return (count ? offsets : [0]).map(offset => {
     const key = count ? (index.value + offset + count) % count : 0
-    return { key, offset, src: webUrl(items.value[key]?.cover) }
+    const src = webUrl(items.value[key]?.cover)
+    return { key, offset, src, preview: src && props.format !== 'podcast' ? paperCover(src, 'hero') : undefined }
   })
 })
 
@@ -97,7 +99,8 @@ function resetTilt(event: PointerEvent) {
              :style="{ '--side': card.offset, '--depth': Math.abs(card.offset), '--direction': direction }"
              @animationend.self="outgoing = undefined" @animationcancel.self="outgoing = undefined">
           <PodcastCover v-if="format === 'podcast'" :src="card.src" :loading="status === 'loading'"/>
-          <DecodedImage v-else-if="card.src && !failed.has(card.key)" :src="card.src" alt="" loading="lazy"
+          <DecodedImage v-else-if="card.src && !failed.has(card.key)" :src="card.preview?.src ?? card.src" :sizes="card.preview?.sizes" :srcset="card.preview?.srcset"
+                        :fallback-src="card.preview ? card.src : undefined" alt="" loading="lazy"
                         @error="failed.add(card.key)"/>
           <AppIcon v-else-if="status !== 'loading'" name="newspaper" size="xl"/>
           <RouterLink v-if="coverTo && current && card.offset === 0" class="cover-link"

@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { articleCover } from '@/utils/responsiveImage'
+import { articleCover, paperCover } from '@/utils/responsiveImage'
 import { computed, ref, watch } from 'vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import { coverTokens } from '@/utils/articleAccent'
 import { vCoverTilt } from '@/directives/coverTilt'
 
-const props = defineProps<{ src?: string; article?: 'card' | 'featured'; eager?: boolean; onAccent?: (tokens: ReturnType<typeof coverTokens>) => void }>()
+const props = defineProps<{ src?: string; paper?: boolean; article?: 'card' | 'featured'; eager?: boolean; onAccent?: (tokens: ReturnType<typeof coverTokens>) => void }>()
 const failed = ref(false)
 const retry = ref(false)
-const preview = computed(() => props.article && props.src && !retry.value
-  ? articleCover(props.src, props.article)
+const preview = computed(() => props.src && !retry.value
+  ? props.paper ? paperCover(props.src, 'card') : props.article ? articleCover(props.src, props.article) : undefined
   : undefined)
 watch(() => props.src, () => {
   failed.value = false

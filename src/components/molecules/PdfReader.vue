@@ -1,17 +1,36 @@
 <script setup lang="ts">
 import BaseButton from '@/components/atoms/BaseButton.vue'
-import { onMounted, onScopeDispose, ref, shallowRef } from 'vue'
+import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { getDocument, GlobalWorkerOptions, type PDFDocumentLoadingTask, type PDFDocumentProxy } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import PdfSheet from '@/components/atoms/PdfSheet.vue'
+import DecodedImage from '@/components/atoms/DecodedImage.vue'
+import {paperCover} from '@/utils/responsiveImage'
 
 GlobalWorkerOptions.workerSrc = worker
-const props = defineProps<{ url: string; cover?: string }>()
-const emit = defineEmits<{ coverLoad: [event: Event] }>()
+const props = defineProps<{ url: string; cover?: string; coverRetry?: boolean }>()
+const emit = defineEmits<{ coverLoad: [event: Event]; coverFallback: []; coverError: [] }>()
 const pdf = shallowRef<PDFDocumentProxy>()
 const status = ref<'loading' | 'ready' | 'error'>('loading')
 const initialRatio = ref<number>()
 const coverFailed = ref(false)
+const retry = ref(false)
+const coverPreview = computed(() => props.cover && !props.coverRetry && !retry.value
+  ? paperCover(props.cover, 'reader') : undefined)
+watch(() => props.cover, () => {
+  coverFailed.value = false
+  retry.value = false
+})
+
+function fallBackCover() {
+  retry.value = true
+  emit('coverFallback')
+}
+
+function failCover() {
+  coverFailed.value = true
+  emit('coverError')
+}
 let loadingTask: PDFDocumentLoadingTask | undefined
 
 function disposeTask() {
@@ -51,13 +70,16 @@ onScopeDispose(disposeTask)
 <template>
   <template v-if="pdf && status === 'ready'">
     <PdfSheet v-for="page in pdf.numPages" :key="page" :pdf="pdf" :page="page" :initial-ratio="initialRatio"
-      :cover="page === 1 && !coverFailed ? cover : undefined"/>
+      :cover="page === 1 && !coverFailed ? cover : undefined" :cover-retry="coverRetry || retry"
+      @cover-fallback="fallBackCover" @cover-error="failCover"/>
   </template>
   <template v-else>
     <div v-if="(cover && !coverFailed) || status === 'loading'" class="pdf-sheet pdf-sheet--preview"
       :class="{ 'editorial-shimmer': !cover || coverFailed }">
-      <img v-if="cover && !coverFailed" :src="cover" alt="Обложка выпуска" fetchpriority="high"
-        @load="emit('coverLoad', $event)" @error="coverFailed = true"/>
+      <DecodedImage v-if="cover && !coverFailed" :src="coverPreview?.src ?? cover"
+        :srcset="coverPreview?.srcset" :sizes="coverPreview?.sizes" :fallback-src="coverPreview ? cover : undefined"
+        alt="Обложка выпуска" fetchpriority="high"
+        @load="emit('coverLoad', $event)" @fallback="fallBackCover" @error="failCover"/>
     </div>
     <p v-if="status === 'loading'" class="sr-only" role="status">Загружаем страницы выпуска</p>
     <div v-else class="pdf-reader__error">

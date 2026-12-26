@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import BaseButton from '@/components/atoms/BaseButton.vue'
-import { onMounted, onScopeDispose, ref } from 'vue'
+import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
+import DecodedImage from '@/components/atoms/DecodedImage.vue'
+import {paperCover} from '@/utils/responsiveImage'
 
-const props = defineProps<{ pdf: PDFDocumentProxy; page: number; cover?: string; initialRatio?: number }>()
+const props = defineProps<{ pdf: PDFDocumentProxy; page: number; cover?: string; initialRatio?: number; coverRetry?: boolean }>()
+const emit = defineEmits<{ coverFallback: []; coverError: [] }>()
+const coverFailed = ref(false)
+const retry = ref(false)
+const coverPreview = computed(() => props.cover && !props.coverRetry && !retry.value
+    ? paperCover(props.cover, 'reader') : undefined)
+watch(() => props.cover, () => { coverFailed.value = false; retry.value = false })
+function fallBackCover() { retry.value = true; emit('coverFallback') }
+function failCover() { coverFailed.value = true; emit('coverError') }
 const sheet = ref<HTMLElement>()
 const canvas = ref<HTMLCanvasElement>()
 const actualRatio = ref<number>()
@@ -69,10 +79,12 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <div ref="sheet" class="pdf-sheet" :style="{ aspectRatio: actualRatio ?? initialRatio }" :class="{ 'editorial-shimmer': !ready && !failed && !cover }"
+  <div ref="sheet" class="pdf-sheet" :style="{ aspectRatio: actualRatio ?? initialRatio }" :class="{ 'editorial-shimmer': !ready && !failed && (!cover || coverFailed) }"
       :aria-busy="!ready && !failed">
     <Transition name="pdf-cover">
-      <img v-if="cover && !ready" class="pdf-sheet__cover" :src="cover" alt="Обложка выпуска"/>
+      <DecodedImage v-if="cover && !coverFailed && !ready" class="pdf-sheet__cover" :src="coverPreview?.src ?? cover"
+        :srcset="coverPreview?.srcset" :sizes="coverPreview?.sizes" :fallback-src="coverPreview ? cover : undefined"
+        alt="Обложка выпуска" @fallback="fallBackCover" @error="failCover"/>
     </Transition>
     <canvas ref="canvas" width="0" height="0" :style="{ visibility: ready ? 'visible' : 'hidden' }" role="img"
       :aria-label="'Страница ' + page"/>
