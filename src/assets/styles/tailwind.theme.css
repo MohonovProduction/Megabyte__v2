@@ -86,8 +86,8 @@
   --animate-*: initial;
   --container-*: initial;
   --container-reader: var(--reader-measure);
-  --container-page: var(--container-max);
-  --container-home: var(--home-container-max);
+  --container-page-max: var(--container-max);
+  --container-home-max: var(--home-container-max);
   --breakpoint-*: initial;
   --breakpoint-content: 768px;
   --breakpoint-editorial: 960px;

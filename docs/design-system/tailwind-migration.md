@@ -58,3 +58,33 @@ Reader page/article, статическая раскладка PDF reader/toolba
 `catalog.css` удалён: `editorial-controls.css` отвечает за общие переключатели, пагинацию, print pairs и контекстные editorial overrides; `podcasts.css` за каталог серий и chart; `reader-controls.css` за обложку выпуска, PDF fallback и TOC; `player.css` за fixed/inline player, responsive layout, safe-area и его переходы. Mobile menu перенесён из motion.css в header.css. Сохранены точные исключения literal allowlist с новыми путями, не добавлены blanket exemptions.
 
 Проверено: 43 unit, 76 Chromium desktop/mobile, обе production/showcase сборки, lint/typecheck/scanner без ошибок; 36 снимков дают ровно тот же diff, что на этапе 3.
+
+### Этап 8 — итог и правила дальнейшего развития
+
+Разведены все имена container/spacing aliases, чтобы не повторить коллизию ширины/высоты; unit contract проверяет их пересечение. Обновлён [контракт токенов](./tokens.md). Повторная чистая установка по package-lock прошла.
+
+**Результаты относительно базы 50632bf:**
+
+| Метрика | До | После миграции |
+| --- | ---: | ---: |
+| Компоненты в реестре | 59 | 59 |
+| Центральные токены | 162 | 163 |
+| Необъявленные/неиспользуемые центральные токены | 0 | 0 |
+| Недокументированные literal exceptions | 0 | 0 |
+| Unit tests | 41 | 43 |
+| Browser tests (Chromium, desktop + mobile) | 74 | 76 |
+| Все CSS-файлы production | 22 | 19 |
+| Сумма CSS production, B | 87 309 | 83 788 |
+| Сумма CSS production, gzip B | 21 050 | 20 202 |
+| Initial index CSS, B | 58 444 | 60 601 |
+| Initial index CSS, gzip B | 11 186 | 12 059 |
+
+Tailwind utilities используются в 34 из 59 компонентов и 47 из 81 Vue-файла, включая страницы и showcase. Суммарный CSS уменьшился примерно на 4% (включая gzip); начальный index CSS вырос на 3,7% raw / 7,8% gzip. Это размер файлов сборки, не доказательство ускорения загрузки: цель рефакторинга — единый контракт и сопровождаемость.
+
+**Визуальная проверка:** одинаковые 36 fixture screenshots (15 маршрутов × desktop/mobile, витрина 3 ширины × 2 browser projects), сравнение по доле пикселей с разницей более 4 уровней из 255 по любому каналу. 28 без отличий, 8 с незначительными отличиями, средняя 0,023%, максимум 0,170%; визуальный diff не вырос относительно пилота. Все интерактивные сценарии Chromium прошли, включая PDF, восстановление фокуса, поиск, темы, Simple Icons и showcase. Safari/Firefox и производительность на реальных устройствах не проверены; это отдельный acceptance gate перед публикацией.
+
+**Не переносить механически:** native dialog/TOC, стили редакционного rich content, сложные медиакомпоненты, 3D анимации, PDF page geometry, responsive safe-area и runtime CSS variables. Они остаются в доменном или scoped CSS, где такая реализация проще и безопаснее. Общие layout и визуальные роли — utilities; повторяющийся UI — компоненты; центральные значения — tokens*.css. Сохраняем семантические хуки и доступность.
+
+Никаких изменений main, автоматического merge/deploy или смены API. Нерешённые backend-зависимости frontend (фильтрация тегов #10, storage Range/CORS для PDF #17) сохраняются отдельно.
+
+После финальной проверки aliases: все 43 unit, scanner/typecheck/lint и обе сборки повторно прошли. Содержимое каждого CSS-артефакта app и showcase побайтно совпадает со сборками, прошедшими 76 browser tests на этапе 7.
