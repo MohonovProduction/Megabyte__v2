@@ -115,7 +115,7 @@ void loadMore()
 }
 
 .editorial-filters button:focus-visible {
-  outline: var(--focus-width) solid var(--color-accent)
+  outline: var(--focus-width) solid var(--focus-color)
 }
 
 @media (min-width: 768px) {
@@ -142,7 +142,7 @@ void loadMore()
   }
 }
 
-@media (max-width: 959px) {
+@media (width < 960px) {
   .editorial-filters {
     gap: var(--space-1)
   }

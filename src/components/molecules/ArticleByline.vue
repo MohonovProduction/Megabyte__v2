@@ -47,7 +47,7 @@ onScopeDispose(() => controller.abort())
   display: grid;
   gap: var(--space-3);
 }
-.reader-byline a { color: var(--color-accent); text-decoration: underline; text-underline-offset: var(--space-1); }
+.reader-byline a { color: var(--text-accent); text-decoration: underline; text-underline-offset: var(--space-1); }
 .reader-byline ul { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-8); margin: 0; padding: 0; list-style: none; }
 /* Preserve the previously effective layout from catalog.css, without its conflict with reader.css. */
 .reader-byline li { display: flex; gap: var(--space-3); align-items: center; }

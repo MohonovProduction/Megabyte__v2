@@ -3,7 +3,9 @@
 @import './tokens.css';
 @import './tokens.semantic.css';
 @import './tokens.components.css';
-@import './main.css';
+@import './foundation.css';
+@import './layout.css';
+@import './motion.css';
 
 @import './editorial.css';
 @import './reader.css';

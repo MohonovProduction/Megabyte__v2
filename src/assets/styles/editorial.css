@@ -107,9 +107,9 @@
 
 .editorial-card__copy { display: grid; gap: var(--space-2); min-width: 0; }
 .editorial-card__copy p { margin-inline: 0; }
-.editorial-card:hover .editorial-card__title { color: var(--color-accent); }
+.editorial-card:hover .editorial-card__title { color: var(--text-accent); }
 .editorial-card--compact { grid-template-columns: var(--compact-cover) minmax(0, 1fr); align-items: center; }
-.editorial-meta { font: var(--type-meta); color: var(--color-muted); }
+.editorial-meta { font: var(--type-meta); color: var(--text-muted); }
 
 .editorial-cover {
   position: relative;
@@ -163,13 +163,13 @@
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   color: var(--color-surface);
-  background: var(--color-accent);
+  background: var(--surface-accent);
   font: var(--type-badge);
 }
 
 .editorial-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .editorial-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.editorial-status p { margin: 0; font: var(--type-meta); color: var(--color-muted); }
+.editorial-status p { margin: 0; font: var(--type-meta); color: var(--text-muted); }
 .editorial-status:has(p:empty):not(:has(button)) { display: none; }
 .editorial-status p:empty:not(:focus) { position: absolute; }
 
@@ -234,7 +234,7 @@
   place-items: center;
   min-height: var(--size-tap);
   font: var(--type-badge);
-  color: var(--color-ink);
+  color: var(--text-primary);
 }
 
 .content-pagination__gap { width: var(--pagination-gap-width); }
@@ -249,7 +249,7 @@
 }
 
 .content-pagination button:disabled {
-  color: var(--color-muted);
+  color: var(--text-muted);
   opacity: var(--opacity-disabled);
   cursor: default;
 }
@@ -257,7 +257,7 @@
 .content-pagination button[aria-current="page"],
 .content-pagination button[aria-pressed="true"] {
   color: var(--color-surface);
-  background: var(--color-accent);
+  background: var(--surface-accent);
 }
 
 .content-pagination button:hover:not(:disabled):not([aria-current="page"]):not([aria-pressed="true"]) {

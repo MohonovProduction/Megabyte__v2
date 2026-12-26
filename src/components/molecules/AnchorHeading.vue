@@ -85,15 +85,15 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-muted);
+  color: var(--text-muted);
   font: var(--type-body);
   cursor: pointer;
 }
 @media (width < 768px) {
   .anchor-heading__button .app-icon { scale: .8; }
 }
-.anchor-heading__button:hover { color: var(--color-ink); }
-.anchor-heading__button:focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: calc(-1 * var(--focus-width)); }
+.anchor-heading__button:hover { color: var(--text-primary); }
+.anchor-heading__button:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: calc(-1 * var(--focus-width)); }
 @media (hover: hover) and (pointer: fine) {
   .anchor-heading__button { opacity: 0; }
   .anchor-heading:is(:hover, :focus-within) .anchor-heading__button { opacity: 1; }
@@ -115,5 +115,5 @@ onScopeDispose(() => { generation++; clearTimeout(timer) })
 }
 .anchor-heading__notice--manual { display: grid; gap: var(--space-2); }
 .anchor-heading__notice label { display: grid; gap: var(--space-1); }
-.anchor-heading__notice input { min-inline-size: 0; inline-size: 100%; color: var(--color-ink); }
+.anchor-heading__notice input { min-inline-size: 0; inline-size: 100%; color: var(--text-primary); }
 </style>

@@ -143,7 +143,7 @@ function resetTilt(event: PointerEvent) {
   gap: var(--space-4);
   padding-block: var(--space-4);
   grid-template-columns: minmax(0, 1fr);
-  color: var(--color-ink);
+  color: var(--text-primary);
   overflow: clip;
 }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
@@ -160,7 +160,7 @@ header {
   letter-spacing: var(--tracking-release-title);
 }
 p, h2 { margin: 0; }
-header p + p, .meta { color: var(--color-muted); }
+header p + p, .meta { color: var(--text-muted); }
 .meta { font: var(--type-meta); }
 .release-hero__art {
   position: relative;
@@ -188,7 +188,7 @@ header p + p, .meta { color: var(--color-muted); }
 }
 .cover-link { position: absolute; inset: 0; }
 .card:has(.cover-link:focus-visible) {
-  outline: var(--focus-width) solid var(--color-accent);
+  outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--space-1);
 }
 .release-hero--podcast .card { border-radius: 6% / 4.5%; }

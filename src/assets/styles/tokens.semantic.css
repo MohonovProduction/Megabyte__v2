@@ -41,6 +41,7 @@
    inherited from :root otherwise retain their already-computed values. */
 :root, .reader-page, .series-page {
   --focus-color: var(--color-accent);
+  --text-accent: var(--color-accent);
   --surface-accent: var(--color-accent);
   --surface-accent-hover: var(--color-accent-hover);
 }

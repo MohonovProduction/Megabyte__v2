@@ -1,0 +1,64 @@
+/* Equivalent to the previous virtual editorial typography output. */
+:where(#app h1) {
+  margin-top: 0;
+  margin-bottom: 0;
+  text-rendering: optimizeLegibility;
+  font: var(--type-display);
+}
+:where(#app h2) {
+  margin-top: 0;
+  margin-bottom: 0;
+  text-rendering: optimizeLegibility;
+  font: var(--type-reader-heading);
+}
+:where(#app h3) {
+  margin-top: 0;
+  margin-bottom: 0;
+  text-rendering: optimizeLegibility;
+  font: var(--type-card);
+}
+:where(#app h4, #app h5, #app h6) {
+  margin-top: 0;
+  margin-bottom: 0;
+  text-rendering: optimizeLegibility;
+  font: var(--type-compact);
+}
+:where(#app p) {
+  margin-top: 0;
+  margin-bottom: 0;
+  font: var(--type-body);
+}
+.editorial-home .editorial-section__heading {
+  margin-top: 0;
+  margin-bottom: 0;
+  text-rendering: optimizeLegibility;
+  font: var(--type-section);
+}
+.editorial-home .editorial-card__title {
+  margin-top: 0;
+  margin-bottom: 0;
+  text-rendering: optimizeLegibility;
+  font: var(--type-card);
+}
+.editorial-home .editorial-card--featured .editorial-card__title {
+  margin-top: 0;
+  margin-bottom: 0;
+  text-rendering: optimizeLegibility;
+  font: var(--type-display);
+}
+.editorial-home .editorial-card--compact .editorial-card__title {
+  margin-top: 0;
+  margin-bottom: 0;
+  text-rendering: optimizeLegibility;
+  font: var(--type-compact);
+}
+.editorial-home .editorial-card__copy p {
+  margin-top: 0;
+  margin-bottom: 0;
+  font: var(--type-body);
+}
+.reader-prose p {
+  margin-top: 0;
+  margin-bottom: 0;
+  font: var(--type-reader);
+}

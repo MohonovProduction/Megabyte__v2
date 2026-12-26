@@ -110,7 +110,7 @@ watch([duration, enabled], reset)
   min-inline-size: 0;
   min-block-size: var(--size-tap);
   font: var(--type-meta);
-  color: var(--color-muted);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .podcast-timeline__total { justify-self: end; }
@@ -128,7 +128,7 @@ watch([duration, enabled], reset)
 }
 .podcast-timeline--preview .podcast-timeline__control { cursor: grabbing; }
 .podcast-timeline__control:focus-visible {
-  outline: var(--focus-width) solid var(--color-accent);
+  outline: var(--focus-width) solid var(--focus-color);
   outline-offset: 0;
 }
 .podcast-timeline__rail {
@@ -144,7 +144,7 @@ watch([duration, enabled], reset)
   inset: 0 auto 0 0;
   inline-size: var(--seek-progress);
   border-radius: inherit;
-  background: var(--color-accent);
+  background: var(--surface-accent);
 }
 .podcast-timeline__thumb {
   opacity: 0;
@@ -153,7 +153,7 @@ watch([duration, enabled], reset)
   inline-size: var(--seek-thumb);
   block-size: var(--seek-thumb);
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--surface-accent);
   transform: translate(-50%, -50%);
 }
 .podcast-timeline--enabled .podcast-timeline__thumb { opacity: 1; }

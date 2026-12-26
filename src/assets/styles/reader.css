@@ -109,7 +109,7 @@
 
 .reader-prose a,
 .reader-link {
-  color: var(--color-accent);
+  color: var(--text-accent);
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
@@ -138,7 +138,7 @@
   min-height: var(--space-16);
 }
 
-.reader-prose figcaption { color: var(--color-muted); font: var(--type-meta); }
+.reader-prose figcaption { color: var(--text-muted); font: var(--type-meta); }
 .reader-quote { padding-inline-start: var(--space-5); border-inline-start: var(--focus-width) solid var(--color-accent); }
 .reader-gallery__frame {
   display: flex;
@@ -210,7 +210,7 @@
 .reader-gallery__controls button[aria-current]::before { width: var(--space-8); opacity: 1; }
 .reader-gallery__controls button:focus-visible { outline: none; }
 .reader-gallery__controls button:focus-visible::before {
-  outline: var(--focus-width) solid var(--color-accent);
+  outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--space-1);
 }
 
@@ -224,7 +224,7 @@
 }
 
 .reader-section-heading { margin: 0; font: var(--type-reader-heading); }
-.reader-page :focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--space-1); }
+.reader-page :focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--space-1); }
 
 .author-heading {
   display: flex;
@@ -254,14 +254,14 @@
   margin: 0 auto;
   font: var(--type-reader);
 }
-.reader-tags a { color: var(--color-accent); text-decoration: underline; }
-.reader-tags a:hover { background: var(--color-accent); color: var(--color-surface); }
+.reader-tags a { color: var(--text-accent); text-decoration: underline; }
+.reader-tags a:hover { background: var(--surface-accent); color: var(--color-surface); }
 .reader-tags > * { max-width: 100%; overflow-wrap: anywhere; }
 .reader-editorial-heading { display: grid; gap: var(--space-4); }
 .reader-editorial-heading .reader-deck {
   margin: 0;
   font: var(--type-deck);
-  color: var(--color-muted);
+  color: var(--text-muted);
 }
 .reader-editorial-heading .reader-reading-time {
   margin: 0;

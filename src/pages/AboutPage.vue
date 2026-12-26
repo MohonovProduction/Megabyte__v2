@@ -191,7 +191,7 @@ onScopeDispose(() => controller.abort())
 .about-panel p,
 .about-contact dt,
 .about-official dt {
-  color: var(--color-muted);
+  color: var(--text-muted);
 }
 
 .about-team {
@@ -213,7 +213,7 @@ onScopeDispose(() => controller.abort())
 }
 
 .about-team__lead:hover {
-  color: var(--color-accent);
+  color: var(--text-accent);
 }
 
 .about-team__portrait { align-self: center; }
@@ -229,7 +229,7 @@ onScopeDispose(() => controller.abort())
 
 .about-link:is(:hover, :focus-visible),
 .about-contact a:is(:hover, :focus-visible) {
-  color: var(--color-accent);
+  color: var(--text-accent);
 }
 
 .about-contact {

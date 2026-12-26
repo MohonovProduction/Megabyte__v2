@@ -30,3 +30,7 @@
 ### Этап 1 — очистка
 
 Удалены недостижимые story-pair, старые соседние subsection, nav--primary icon и неверный direct-child reader hero selector. featured-grid вынесен в витрину. ArticleByline теперь владеет всеми своими стилями, сохранив фактический display:flex и gap:12px; добавлен тест. Все 41 unit, static gates и 6 route/showcase tests прошли, при сравнении 36 снимков с baseline нет различий пикселей более 4 уровней из 255.
+
+### Этап 2 — единая типографика, роли и структура
+
+Сгенерированные Vite typography rules (11) переведены в статический typography.css без изменения значений, dependency typography удалена; main.css и responsive.css устранены как промежуточный импорт/чужой владелец, адаптивность рядом с layout. Добавлена semantic role text-accent с тем же scoped resolution; очевидные прямые цветовые обращения переведены в существующие роли. 960px breakpoint больше не имеет дробной щели. 41 unit, 28 browser и 36 снимков без визуальных различий (>4 из 255).

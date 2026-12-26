@@ -32,7 +32,7 @@ function shift(delta: number) {
 <style scoped>
 .month { display:flex; align-items:center; justify-content:space-between; font:var(--type-badge) }
 .days { display:grid; grid-template-columns:repeat(7,1fr); font:var(--type-meta); text-align:center }
-.days span { color:var(--color-muted); padding-block:var(--space-2) }
+.days span { color: var(--text-muted); padding-block:var(--space-2) }
 .days button { padding:0; background:transparent; border:none; color:var(--text-primary); border-radius:50%; cursor:pointer; font:inherit; transition:background var(--motion-feedback),color var(--motion-feedback) }
 .days button { aspect-ratio:1 }
 .days button:hover { background:var(--surface-control) }

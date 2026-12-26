@@ -7,7 +7,7 @@ import { installShimmerVisibility } from '@/utils/shimmerVisibility'
 import { createPodcastDemo, podcastDemoKey } from './podcastDemo'
 import { installShowcaseApi } from './apiDemo'
 import '@/assets/styles/index.css'
-import 'virtual:editorial-typography.css'
+import '@/assets/styles/typography.css'
 import './featured-grid.css'
 
 // Match the links in layout samples without opening the real application.

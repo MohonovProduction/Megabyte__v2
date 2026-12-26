@@ -54,5 +54,5 @@ async function download() {
 <style scoped>
 .pdf-download { display: grid; justify-items: start; gap: var(--space-2); }
 .pdf-download__button { gap: var(--space-2); }
-.pdf-download__error { margin: 0; color: var(--color-muted); font: var(--type-meta); }
+.pdf-download__error { margin: 0; color: var(--text-muted); font: var(--type-meta); }
 </style>

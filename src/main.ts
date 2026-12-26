@@ -6,7 +6,7 @@ import { installEditorialTypography } from '@/utils/domTypography'
 import { installShimmerVisibility } from '@/utils/shimmerVisibility'
 import { installWheelScroll } from '@/utils/wheelScroll'
 import './assets/styles/index.css'
-import 'virtual:editorial-typography.css'
+import '@/assets/styles/typography.css'
 
 const app = createApp(App).use(createPinia()).use(router)
 

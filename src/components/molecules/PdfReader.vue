@@ -422,7 +422,7 @@ onScopeDispose(() => {
   gap: var(--space-2);
 }
 .pdf-reader__counter, .pdf-reader__hint {
-  color: var(--color-muted);
+  color: var(--text-muted);
   font: var(--type-meta);
 }
 .pdf-reader__counter { text-align: center; }

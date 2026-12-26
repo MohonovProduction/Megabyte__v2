@@ -42,7 +42,7 @@ const action = computed(() => playbackAction(props.status, props.idleText))
   cursor: pointer;
 }
 .podcast-play-button.ds-button:hover:not(:disabled) { background: var(--surface-accent-hover); }
-.podcast-play-button.podcast-play-button--plain { color: var(--color-ink); background: transparent; }
+.podcast-play-button.podcast-play-button--plain { color: var(--text-primary); background: transparent; }
 .podcast-play-button.podcast-play-button--plain:is(:hover, :focus-visible):not(:disabled) {
   color: var(--color-surface);
   background: var(--color-ink);
