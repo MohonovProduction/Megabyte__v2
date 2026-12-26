@@ -34,3 +34,7 @@
 ### Этап 2 — единая типографика, роли и структура
 
 Сгенерированные Vite typography rules (11) переведены в статический typography.css без изменения значений, dependency typography удалена; main.css и responsive.css устранены как промежуточный импорт/чужой владелец, адаптивность рядом с layout. Добавлена semantic role text-accent с тем же scoped resolution; очевидные прямые цветовые обращения переведены в существующие роли. 960px breakpoint больше не имеет дробной щели. 41 unit, 28 browser и 36 снимков без визуальных различий (>4 из 255).
+
+### Этап 3 — Tailwind 4.3.5 и пилот
+
+Подключены tailwindcss и @tailwindcss/vite 4.3.5. App и showcase имеют отдельные source scopes, prefix tw и не подключают Preflight; foundation находится в base layer, legacy overrides остаются unlayered до миграции владельца. Тема — @theme inline с явными ролями и проверкой всех статических utility-классов, запретом произвольных/неизвестных значений и тестом динамического accent. Пилот BaseButton, BaseChip, SearchInput, CatalogFilters. 30 браузерных regression/route tests, 2 новых проверки utility, обе сборки успешны. 36 снимков: 28 без различий (>4 из 255), максимальная доля различий 0,17%, визуально проверена витрина; средняя 0,023%. CSS всей сборки 85 914 B / 21 041 B gzip против исходных 87 309 B / 21 050 B.

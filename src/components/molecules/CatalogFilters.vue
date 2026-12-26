@@ -47,9 +47,9 @@ const selectedTags = computed(() => props.tags?.filter(tag => filters.value.tags
       </BaseButton>
     </div>
     <component :is="mobile ? BottomSheet : 'div'" v-if="!mobile || sheet" :label="sheet" :opener="mobile ? opener : undefined" @close="sheet = ''">
-      <div v-if="!mobile || sheet === 'Фильтрация'" class="fields">
+      <div v-if="!mobile || sheet === 'Фильтрация'" class="fields tw:grid tw:gap-4">
         <SearchInput v-model="filters.query" label="Поиск по статьям"/>
-        <div class="selectors">
+        <div class="selectors tw:grid tw:grid-cols-1 tw:gap-2 tw:content:grid-cols-3 tw:content:gap-column">
           <MultiSelect v-model="filters.authors" :options="authors" label="Авторы" icon="person" people/>
           <DatePicker v-model="filters.day"/>
           <MultiSelect v-model="filters.tags" :options="tags ?? []" label="Теги" icon="tag"
@@ -72,17 +72,6 @@ const selectedTags = computed(() => props.tags?.filter(tag => filters.value.tags
   </div>
 </template>
 <style scoped>
-.fields, .selectors {
-  display: grid;
-  gap: var(--space-4)
-}
-
-.selectors {
-  grid-template-columns:repeat(3, minmax(0, 1fr));
-  gap: var(--column-gap)
-}
-
-
 .order {
   width: fit-content;
   max-width: 100%;
@@ -119,11 +108,6 @@ const selectedTags = computed(() => props.tags?.filter(tag => filters.value.tags
 }
 
 @media (width < 768px) {
-  .selectors {
-    grid-template-columns:1fr;
-    gap: var(--space-2)
-  }
-
   .order {
     margin: 0 auto
   }

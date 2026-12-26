@@ -7,7 +7,7 @@ const isRemove = computed(() => props.removable)
 </script>
 
 <template>
-  <button class="base-chip" type="button" :class="[`base-chip--${variant}`, { 'base-chip--removable': isRemove, active }]"
+  <button class="base-chip tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:min-h-tap tw:py-2 tw:px-4 tw:no-border tw:rounded-pill tw:bg-control tw:text-primary tw:type-badge tw:cursor-pointer" type="button" :class="[`base-chip--${variant}`, { 'base-chip--removable': isRemove, active }]"
           :disabled="disabled" :aria-pressed="isRemove ? undefined : Boolean(active)"
           :aria-label="isRemove ? removeLabel ?? `Убрать ${label}` : undefined" @click="$emit('select')">
     <slot name="leading"/>{{ label }}<AppIcon v-if="isRemove" name="close" size="sm"/>
@@ -15,18 +15,6 @@ const isRemove = computed(() => props.removable)
 </template>
 <style scoped>
 .base-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-block-size: var(--size-tap);
-  padding: var(--space-2) var(--space-4);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--surface-control);
-  color: var(--text-primary);
-  font: var(--type-badge);
-  cursor: pointer;
   transition: background-color var(--motion-feedback) var(--motion-easing), color var(--motion-feedback) var(--motion-easing);
 }
 .base-chip--filter:hover:not(:disabled) { background: var(--surface-control-hover); color: var(--text-on-selected); }

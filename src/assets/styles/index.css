@@ -1,9 +1,10 @@
+@layer theme, base, components, utilities;
 @import './fonts.css';
 
 @import './tokens.css';
 @import './tokens.semantic.css';
 @import './tokens.components.css';
-@import './foundation.css';
+@import './foundation.css' layer(base);
 @import './layout.css';
 @import './motion.css';
 

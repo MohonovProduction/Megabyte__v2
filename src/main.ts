@@ -7,6 +7,7 @@ import { installShimmerVisibility } from '@/utils/shimmerVisibility'
 import { installWheelScroll } from '@/utils/wheelScroll'
 import './assets/styles/index.css'
 import '@/assets/styles/typography.css'
+import '@/assets/styles/tailwind.app.css'
 
 const app = createApp(App).use(createPinia()).use(router)
 

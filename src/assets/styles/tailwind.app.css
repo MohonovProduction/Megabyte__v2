@@ -1,0 +1,10 @@
+/* No preflight: the application already has a verified foundation. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw) source(none);
+@import "./tailwind.theme.css";
+@source "../../App.vue";
+@source "../../components";
+@source "../../layouts";
+@source "../../pages";
+@source "../../utils";

@@ -1,0 +1,11 @@
+/* Same utilities, plus the explicitly separate showcase source scope. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw) source(none);
+@import "./tailwind.theme.css";
+@source "../../App.vue";
+@source "../../components";
+@source "../../layouts";
+@source "../../pages";
+@source "../../utils";
+@source "../../showcase";

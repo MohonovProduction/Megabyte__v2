@@ -15,7 +15,23 @@ const props = withDefaults(defineProps<{
 }>(), { variant: 'secondary', size: 'md', type: 'button', disabled: false, busy: false })
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const blocked = computed(() => props.disabled || props.busy || props.softDisabled)
-const classes = computed(() => ['ds-button', `ds-button--${props.variant}`, `ds-button--${props.size}`])
+const variants = {
+  primary: 'tw:bg-accent tw:text-on-accent',
+  secondary: 'tw:bg-control tw:text-primary',
+  ghost: 'tw:bg-transparent tw:text-primary',
+  quiet: 'tw:bg-transparent tw:text-primary',
+  segment: 'tw:bg-control tw:text-primary',
+}
+const sizes = {
+  sm: 'tw:min-h-nav-target tw:px-2',
+  md: 'tw:min-h-tap tw:px-4',
+  lg: 'tw:min-h-tap tw:px-6',
+}
+const classes = computed(() => [
+  'ds-button', `ds-button--${props.variant}`, `ds-button--${props.size}`,
+  'tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:no-border tw:rounded-pill tw:type-badge tw:cursor-pointer',
+  variants[props.variant], sizes[props.size],
+])
 
 function activate(event: MouseEvent, navigate?: (event: MouseEvent) => unknown) {
   if (blocked.value) {
@@ -42,25 +58,8 @@ function activate(event: MouseEvent, navigate?: (event: MouseEvent) => unknown) 
 
 <style scoped>
 .ds-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-block-size: var(--size-tap);
-  padding-inline: var(--space-4);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--surface-control);
-  color: var(--text-primary);
-  font: var(--type-badge);
-  cursor: pointer;
   transition: background var(--motion-feedback) var(--motion-easing), color var(--motion-feedback) var(--motion-easing);
 }
-.ds-button--sm { min-block-size: var(--header-nav-target); padding-inline: var(--space-2); }
-.ds-button--lg { padding-inline: var(--space-6); }
-.ds-button--primary { background: var(--surface-accent); color: var(--text-on-accent); }
-.ds-button--ghost, .ds-button--quiet { background: transparent; }
-.ds-button--segment { gap: var(--space-2); }
 .ds-button--segment[aria-current='page'] { background: var(--surface-selected); color: var(--text-on-selected); }
 .ds-button:hover:not([aria-disabled='true']):not(:disabled) { background: var(--surface-control-hover); color: var(--text-on-selected); }
 .ds-button--primary:hover:not([aria-disabled='true']):not(:disabled) { background: var(--surface-accent-hover); color: var(--text-on-accent); }
