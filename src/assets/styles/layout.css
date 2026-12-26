@@ -192,7 +192,8 @@
     .footer { padding-block-end: var(--player-menu-clearance); }
 }
 
-.header :is(a, button, input):focus-visible,
+/* SearchInput draws a single focus ring around its label; do not also outline the input. */
+.header :is(a, button):focus-visible,
 .mobile-menu :is(a, button):focus-visible,
 .mobile-menu-button:focus-visible {
     outline: var(--focus-width) solid var(--color-accent);
@@ -201,4 +202,4 @@
 
 .footer a:focus-visible { outline: var(--focus-width) solid var(--color-footer-text); outline-offset: var(--space-1); }
 
-.header :is(a, button, input):focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+.header :is(a, button):focus-visible { outline-offset: calc(-1 * var(--focus-width)); }

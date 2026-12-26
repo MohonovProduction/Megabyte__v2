@@ -18,5 +18,7 @@ input { flex:1; width:0; background:transparent; color:var(--text-primary); bord
 input::placeholder { color:var(--text-muted) }
 .catalog-search:focus-within { outline:var(--focus-width) solid var(--focus-color) }
 .catalog-search--header { background: transparent; padding-inline: var(--space-1); min-inline-size: 0; min-block-size: var(--header-nav-target); }
+/* Keep the ring inside the rounded header, which clips overflowing content. */
+.catalog-search--header:focus-within { outline-offset: calc(-1 * var(--focus-width)); }
 .catalog-search--header input { font: var(--type-nav-search); }
 </style>
