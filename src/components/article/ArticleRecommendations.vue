@@ -12,7 +12,7 @@ const { data, status, load } = useRouteResource(toRef(props, 'id'), fetchRecomme
 </script>
 
 <template>
-  <section v-if="status !== 'missing' && (status !== 'ready' || data?.length)" class="editorial-section" aria-labelledby="related-title">
+  <section v-if="status !== 'missing' && (status !== 'ready' || data?.length)" class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="related-title">
     <AnchorHeading id="related-title" class="reader-section-heading">Ещё почитать по теме</AnchorHeading>
     <EditorialList id="related-list" grid-class="editorial-grid--articles" variant="article"
       :loading="status === 'loading'" :placeholders="status === 'loading' ? 3 : 0">

@@ -18,7 +18,7 @@ const choices: { state: State; label: string }[] = [
 </script>
 
 <template>
-  <div id="showcase-loading" class="loading-example editorial-section">
+  <div id="showcase-loading" class="loading-example editorial-section tw:grid tw:gap-content tw:min-w-0">
     <h3>Смена состояния выдачи</h3>
     <p class="editorial-meta">Выберите «Загрузка», затем «Показать контент». Пример работает без запросов к API.</p>
     <div class="editorial-filters" role="group" aria-label="Состояние выдачи">

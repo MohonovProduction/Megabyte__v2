@@ -94,7 +94,7 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div ref="root" class="editorial-home editorial-home--front articles">
+  <div ref="root" class="editorial-home editorial-home--front articles tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-heading tw:max-content:pt-3">
     <h1 class="editorial-section__heading">Статьи</h1>
     <CatalogFilters v-model="filters" :authors="authors"/>
     <EditorialList id="article-catalog-list" grid-class="editorial-grid--catalog" :loading="busy"
@@ -109,17 +109,9 @@ onUnmounted(() => {
   </div>
 </template>
 <style scoped>
-.articles {
-  gap: var(--heading-gap)
-}
-
 .catalog-tail { min-block-size: 1px; }
 
 @media (width < 768px) {
-  .articles {
-    padding-top: var(--space-3)
-  }
-
   .catalog-controls {
     grid-row: 1;
     position: sticky;

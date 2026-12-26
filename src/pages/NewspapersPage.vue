@@ -9,7 +9,7 @@ const route = useRoute()
 const magazine = computed(() => ['newton', 'magazine'].includes(String(route.query.type)))
 </script>
 <template>
-  <div class="editorial-home print-catalog">
+  <div class="editorial-home print-catalog tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-section">
     <header>
       <h1 class="editorial-section__heading">На бумаге</h1>
       <nav class="switches" aria-label="Тип издания">

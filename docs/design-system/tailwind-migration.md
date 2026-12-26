@@ -46,3 +46,7 @@ IconButton, AppIcon, SocialIcon (Simple Icons сохранены), AvatarImage, 
 ### Этап 5 — общие композиции
 
 Header и footer применяют token utilities; остаток header-specific styles выделен в header.css, footer владеет дочерними ссылками/фокусом. Сетки, списки, состояния выдачи, карточки и рамки обложек переведены на общие утилиты, semantic хуки и сложные paper/media/transition правила сохранены. 43 unit, 50 целевых браузерных тестов; 36 снимков с теми же минимальными отличиями пилота.
+
+### Этап 6 — композиции страниц
+
+Home, Article/Story/Topic, Author, About, Podcasts и Newspaper переведены на общие utilities секций, сеток, отступов и размеров. Сохранены вложенные scoped overrides заголовков печатного каталога. Контент About не изменён. 43 unit, static gates и 36 browser regression tests, после восстановления контекстного правила заголовков повторены ещё 6 route/showcase tests. 36 снимков: 28 exact, 0,023% mean / 0,17% max (тот же diff, что на пилоте).

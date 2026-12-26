@@ -56,20 +56,20 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <div class="editorial-home editorial-home--front">
-    <section class="editorial-section" aria-labelledby="podcasts-chart-heading">
+  <div class="editorial-home editorial-home--front tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-section">
+    <section class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="podcasts-chart-heading">
       <h1 class="editorial-section__heading">Подкасты</h1>
-      <AnchorHeading id="podcasts-chart-heading" class="editorial-subsection__heading">Свежие выпуски</AnchorHeading>
+      <AnchorHeading id="podcasts-chart-heading" class="editorial-subsection__heading tw:justify-self-center tw:text-center">Свежие выпуски</AnchorHeading>
       <PodcastReleases catalog/>
     </section>
-    <section id="series" ref="section" class="editorial-section podcast-series-anchor"
+    <section id="series" ref="section" class="editorial-section podcast-series-anchor tw:grid tw:gap-content tw:min-w-0"
              aria-labelledby="podcast-series-heading" tabindex="-1">
       <AnchorHeading id="podcast-series-heading" class="editorial-section__heading">Все подкасты</AnchorHeading>
       <EditorialList v-if="initialized" id="catalog-list" grid-class="series-grid series-grid--catalog"
                      variant="series" :loading="loading" :placeholders="loading && !items.length ? columns : 0">
         <SeriesCard v-for="item in items" :key="item.id" :item="item"/>
       </EditorialList>
-      <div ref="tail" class="podcast-series-tail">
+      <div ref="tail" class="podcast-series-tail tw:min-h-1">
         <ContentStatus :loading="loading" :error="error" :empty="!items.length && nextOffset === null"
                        :more="nextOffset !== null" :keep-action="controlFocused" visible-loading align="center"
                        error-text="Не удалось загрузить серии." empty-text="Серий пока нет."
@@ -79,12 +79,3 @@ onScopeDispose(() => {
     </section>
   </div>
 </template>
-
-<style scoped>
-.editorial-subsection__heading {
-  justify-self: center;
-  text-align: center;
-}
-
-.podcast-series-tail { min-block-size: var(--space-1); }
-</style>

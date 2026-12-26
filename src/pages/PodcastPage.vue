@@ -47,15 +47,15 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
 </script>
 
 <template>
-  <div class="editorial-home editorial-home--front series-page" :style="accent" :aria-busy="status === 'loading'">
-    <div class="series-intro">
-      <BaseButton class="series-back" :to="{ name: 'podcasts' }">
+  <div class="editorial-home editorial-home--front series-page tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-section" :style="accent" :aria-busy="status === 'loading'">
+    <div class="series-intro tw:grid tw:grid-cols-1 tw:gap-heading">
+      <BaseButton class="series-back tw:justify-self-start tw:gap-2" :to="{ name: 'podcasts' }">
         <AppIcon name="chevron_left"/>
         Все подкасты
       </BaseButton>
-      <header v-if="data || status === 'loading'" class="series-heading">
-        <PodcastCover class="series-cover" :src="data?.cover" :loading="!data" eager @accent="accent = $event"/>
-        <div v-if="data" class="series-copy motion-reveal">
+      <header v-if="data || status === 'loading'" class="series-heading tw:grid tw:grid-cols-page tw:items-center tw:gap-y-6 tw:gap-x-column">
+        <PodcastCover class="series-cover tw:justify-self-center" :src="data?.cover" :loading="!data" eager @accent="accent = $event"/>
+        <div v-if="data" class="series-copy motion-reveal tw:grid tw:grid-cols-1 tw:justify-items-center tw:text-center tw:break-anywhere tw:gap-5 tw:content:justify-items-start tw:content:text-left tw:content:gap-6">
           <div>
             <h1>{{ data.title }}</h1>
             <span class="editorial-meta">{{ episodeCount(episodes.length) }}</span>
@@ -73,17 +73,17 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
       <ContentStatus v-else :loading="false" error :empty="false" @load="load"/>
     </div>
 
-    <section v-if="data || status === 'loading'" class="editorial-section" aria-labelledby="episodes">
+    <section v-if="data || status === 'loading'" class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="episodes">
       <div class="section-bar">
         <AnchorHeading id="episodes" class="editorial-section__heading">Выпуски</AnchorHeading>
         <SegmentedControl v-if="episodes.length > 1" v-model="order" label="Сортировка выпусков"
           :options="[{value:'newest', label:'Сначала новые'}, {value:'oldest',label:'Сначала старые'}]"/>
       </div>
-      <div v-if="!data" class="episode-list" aria-hidden="true">
+      <div v-if="!data" class="episode-list tw:grid tw:grid-cols-1 tw:gap-3" aria-hidden="true">
         <EditorialSkeleton v-for="i in 3" :key="i" variant="episode"/>
       </div>
       <p v-else-if="!episodes.length" class="editorial-meta" role="status">Выпусков пока нет.</p>
-      <TransitionGroup v-else name="episode-order" tag="div" class="episode-list motion-reveal">
+      <TransitionGroup v-else name="episode-order" tag="div" class="episode-list motion-reveal tw:grid tw:grid-cols-1 tw:gap-3">
         <EpisodeCard v-for="episode in ordered" :key="episode.id" :episode="episode" detail
                      :current="isCurrent(episode)" :status="isCurrent(episode) ? player.status : 'idle'"
                      :duration="player.durations.get(episode.source) ?? chart.durations.get(episode.source)"
@@ -94,41 +94,12 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
 </template>
 
 <style scoped>
-.series-intro, .series-copy, .episode-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.series-intro {
-  gap: var(--heading-gap);
-}
-
-.series-back {
-  justify-self: start;
-  gap: var(--space-2);
-}
-
-.series-heading {
-  display: grid;
-  grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr));
-  align-items: center;
-  gap: var(--space-6) var(--column-gap);
-}
-
 .series-heading > * {
   grid-column: 1 / -1;
 }
 
 .series-cover {
   width: min(100%, var(--series-cover-max));
-  justify-self: center;
-}
-
-.series-copy {
-  justify-items: center;
-  text-align: center;
-  overflow-wrap: anywhere;
-  gap: var(--space-5);
 }
 
 .series-copy h1 {
@@ -145,10 +116,6 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
   white-space: pre-line;
 }
 
-.episode-list {
-  gap: var(--space-3);
-}
-
 @media (min-width: 768px) {
   .series-heading > :first-child {
     grid-column: span 3;
@@ -158,11 +125,6 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
     grid-column: span 5;
   }
 
-  .series-copy {
-    justify-items: start;
-    text-align: left;
-    gap: var(--space-6);
-  }
 }
 
 @media (min-width: 1200px) {

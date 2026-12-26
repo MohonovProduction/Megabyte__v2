@@ -46,7 +46,7 @@ const formats = [
 </script>
 
 <template>
-  <section class="editorial-section editorial-section--hero" aria-labelledby="featured-title">
+  <section class="editorial-section editorial-section--hero tw:grid tw:gap-content tw:min-w-0" aria-labelledby="featured-title">
     <header class="hero-intro">
       <h1 id="featured-title">
         <BrandLogo alt="Мегабайт"/>

@@ -24,7 +24,7 @@ onScopeDispose(() => controller?.abort())
 </script>
 
 <template>
-  <section ref="section" class="editorial-section paged-section" aria-labelledby="author-publications-title">
+  <section ref="section" class="editorial-section paged-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="author-publications-title">
     <AnchorHeading id="author-publications-title" class="editorial-section__heading">Публикации</AnchorHeading>
     <EditorialList id="author-publications" grid-class="editorial-grid--articles" variant="article"
       :loading="loading" :placeholders="loading && !items.length ? requestedSize : 0"

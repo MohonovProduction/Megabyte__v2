@@ -23,10 +23,10 @@ watch(author, value => {
 </script>
 
 <template>
-  <div class="editorial-home editorial-home--front author-page" :aria-busy="status === 'loading'">
+  <div class="editorial-home editorial-home--front author-page tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-section" :aria-busy="status === 'loading'">
     <template v-if="author">
-      <header class="reader-heading author-heading">
-        <AvatarImage :src="author.avatar" size="profile" class="author-heading__avatar"/>
+      <header class="reader-heading author-heading tw:grid tw:grid-cols-1 tw:gap-column tw:items-start tw:content:grid-cols-catalog">
+        <AvatarImage :src="author.avatar" size="profile" class="author-heading__avatar tw:content:justify-self-center"/>
         <div>
           <h1>{{ author.name }}</h1>
           <p v-if="author.role" class="editorial-meta">{{ author.role }}</p>
@@ -41,8 +41,8 @@ watch(author, value => {
       <AuthorPublications :key="id" :id="id"/>
     </template>
     <PageStatus v-else-if="status === 'missing'" title="Профиль не найден" variant="reader" embedded/>
-    <header v-else-if="status === 'loading'" class="reader-heading author-heading" aria-hidden="true">
-      <span class="author-heading__avatar editorial-shimmer"/>
+    <header v-else-if="status === 'loading'" class="reader-heading author-heading tw:grid tw:grid-cols-1 tw:gap-column tw:items-start tw:content:grid-cols-catalog" aria-hidden="true">
+      <span class="author-heading__avatar editorial-shimmer tw:w-author-avatar tw:aspect-cover-square tw:rounded-card tw:content:justify-self-center"/>
       <div class="editorial-skeleton__copy">
         <span class="editorial-skeleton__line"/>
         <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
@@ -53,24 +53,9 @@ watch(author, value => {
 </template>
 
 <style scoped>
-.author-page .author-heading {
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--column-gap);
-}
-
+/* Widen the specialized author header beyond the shared reader-heading measure. */
+.author-heading { width: 100%; }
 @media (min-width: 768px) {
-  .author-page .author-heading {
-    grid-template-columns: repeat(var(--catalog-columns), minmax(0, 1fr));
-  }
-
-  .author-heading__avatar {
-    justify-self: center;
-  }
-
-  .author-heading > div {
-    grid-column: span 2;
-  }
+  .author-heading > div { grid-column: span 2; }
 }
 </style>

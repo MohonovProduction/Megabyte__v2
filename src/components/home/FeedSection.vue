@@ -19,7 +19,7 @@ useGridPagination(section, store.selectSize)
 </script>
 
 <template>
-  <section ref="section" class="editorial-section paged-section" aria-labelledby="feed-title">
+  <section ref="section" class="editorial-section paged-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="feed-title">
     <div class="section-bar">
       <AnchorHeading id="feed-title" class="editorial-section__heading">Статьи</AnchorHeading>
       <div class="editorial-filters" role="group" aria-label="Фильтр по темам">

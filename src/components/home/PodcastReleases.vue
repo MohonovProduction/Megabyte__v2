@@ -37,7 +37,7 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
 </script>
 
 <template>
-  <div class="episodes">
+  <div class="episodes tw:grid tw:grid-cols-1 tw:content:grid-cols-page tw:gap-column tw:items-center">
     <LatestReleaseHero id="latest-podcast" v-model:index="selected" format="podcast" label="Подкасты"
       :releases="episodes" :status="stage" :caption-below="catalog"
       catalog-label="К подкастам" :catalog-to="catalog ? undefined : { name: 'podcasts' }">
@@ -69,17 +69,10 @@ watch(episodes, items => chart.loadDurations(items), { immediate: true })
 </template>
 
 <style scoped>
-.episodes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--column-gap);
-  align-items: center;
-}
 .series-link { justify-self: start; transition: color var(--motion-feedback) var(--motion-easing); }
 .series-link:hover { color: var(--surface-accent); text-decoration: underline; }
 .timeline { width: min(100%, 24rem); }
 @media (min-width: 768px) {
-  .episodes { grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr)); }
   .episodes > * { grid-column: span 4; }
 }
 @media (min-width: 1200px) {

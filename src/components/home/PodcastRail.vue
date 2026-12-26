@@ -43,7 +43,7 @@ function showMore() {
 </script>
 
 <template>
-  <section ref="section" class="editorial-section" aria-labelledby="podcasts-title">
+  <section ref="section" class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="podcasts-title">
     <div class="section-bar">
       <AnchorHeading id="podcasts-title" class="editorial-section__heading">Подкасты</AnchorHeading>
       <SegmentedControl v-model="showSeries" label="Подкасты" :options="[{value:false,label:'Свежие выпуски'}, {value:true,label:'Серии'}]"/>
@@ -51,7 +51,7 @@ function showMore() {
     <MotionSwap :state="showSeries">
       <PodcastReleases/>
       <template #alternate>
-        <div class="editorial-subsection">
+        <div class="editorial-subsection tw:grid tw:gap-3">
           <EditorialList id="series-list" grid-class="series-grid" variant="series" :loading="series.loading.value" :placeholders="series.loading.value && !series.items.value.length ? pageSize : 0">
             <SeriesCard v-for="item in visibleItems" :key="item.id" :item="item"/>
           </EditorialList>

@@ -32,19 +32,19 @@ void loadMore()
 </script>
 
 <template>
-  <section class="split-hero" aria-label="Последние материалы">
+  <section class="split-hero tw:grid tw:grid-cols-page tw:gap-y-10 tw:gap-x-20 tw:items-start" aria-label="Последние материалы">
     <ArticleCard v-if="lead" :item="lead" variant="featured" heading-level="h1" heading-id="featured-title"
                  :show-topic="false" :show-date="false"/>
     <EditorialSkeleton v-else-if="loading" variant="featured"/>
     <ContentStatus v-else :loading="false" :error="error" empty @load="loadMore"/>
 
-    <div class="side">
+    <div class="side tw:grid tw:grid-cols-1 tw:gap-4">
       <div class="editorial-filters" role="group" aria-label="Выбор материалов">
         <BaseChip v-for="(label, key) in tabs" :key="key" :label="label"
                   :active="selected === key" @select="selected = key"/>
       </div>
       <MotionSwap :state="selected" aria-live="polite">
-        <div :key="selected" class="selection">
+        <div :key="selected" class="selection tw:grid tw:grid-cols-1 tw:gap-8">
           <template v-if="selected === 'articles'">
             <EditorialSkeleton v-if="loading" variant="article"/>
             <ArticleCard v-for="article in items.slice(1, 4)" :key="article.id" :item="article"
@@ -55,12 +55,12 @@ void loadMore()
                          :title="story.title" :cover="story.image" :href="story.href"/>
           </template>
           <template v-else>
-            <article v-if="episode" class="episode">
+            <article v-if="episode" class="episode tw:grid tw:grid-cols-1 tw:gap-4">
               <RouterLink class="editorial-card tw:grid tw:gap-3 tw:min-w-0 tw:content-start" :to="{ name: 'podcast', params: { id: episode.seriesId } }">
                 <h2 class="editorial-card__title">{{ episode.title }}</h2>
               </RouterLink>
               <p v-if="episode.description">{{ episode.description }}</p>
-              <div class="controls">
+              <div class="controls tw:grid tw:items-center tw:gap-4">
                 <PodcastPlayButton :status="active ? player.status : 'idle'" :episode-title="episode.title"
                                    @toggle="player.toggle(episode)"/>
                 <PodcastTimeline :duration="(active && player.duration) || chart.durations.get(episode.source)"
@@ -79,13 +79,6 @@ void loadMore()
 </template>
 
 <style scoped>
-.split-hero {
-  display: grid;
-  grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr));
-  gap: var(--space-10) var(--space-20);
-  align-items: start;
-}
-
 .split-hero > * {
   grid-column: 1 / -1;
   min-width: 0;
@@ -97,21 +90,8 @@ void loadMore()
   font: var(--type-body)
 }
 
-.side, .selection, .episode {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4)
-}
-
-.selection {
-  gap: var(--space-8)
-}
-
 .controls {
-  display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: center
 }
 
 .editorial-filters button:focus-visible {
