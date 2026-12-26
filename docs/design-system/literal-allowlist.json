@@ -240,7 +240,7 @@
   {
     "file": "components/molecules/MultiSelect.vue",
     "prop": "max-height",
-    "value": "min(40dvh,calc(var(--space-20) * 4))",
+    "value": "min(40dvh, calc(var(--space-20) * 4))",
     "count": 1,
     "reason": "Viewport/character-relative sizing and responsive layout mechanics."
   },
