@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { siTelegram, siVk, siYoutube } from 'simple-icons'
+import AppIcon, { type IconSize } from './AppIcon.vue'
 
 export type SocialNetwork = 'vk' | 'youtube' | 'telegram'
-const props = withDefaults(defineProps<{ name: SocialNetwork; size?: number }>(), { size: 18 })
-const icons = { vk: siVk, youtube: siYoutube, telegram: siTelegram }
-const icon = computed(() => icons[props.name])
+withDefaults(defineProps<{ name: SocialNetwork; size?: IconSize }>(), { size: 'nav' })
+
+// Material Symbols has no brand-specific icons for these networks.
+// Use semantic symbols; SocialLinks supplies the network's accessible name.
+const icons: Record<SocialNetwork, string> = { vk: 'groups', youtube: 'play_circle', telegram: 'send' }
 </script>
 
 <template>
-  <svg class="social-icon" :width="size" :height="size" viewBox="0 0 24 24" aria-hidden="true">
-    <path :d="icon.path" fill="currentColor" />
-  </svg>
+  <AppIcon :name="icons[name]" :size="size"/>
 </template>

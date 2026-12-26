@@ -42,7 +42,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       example('EditorialSkeleton', 'layout', 'Скелетоны в редакционной раскладке.'),
       example('IconButton', 'atoms', 'Круглая кнопка с иконкой для каруселей и плеера.'),
       embedded('PdfSheet', 'Рендер локальной страницы PDF, состояние загрузки и ошибки.', 'pdf-reader-demo'),
-      embedded('SocialIcon', 'Иконки внутри SocialLinks и подвала.', 'layout'),
+      embedded('SocialIcon', 'Семантические Material Symbols внутри SocialLinks в шапке; названия сетей доступны по ссылкам.', 'layout'),
     ],
   },
   {
@@ -72,7 +72,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       example('PdfDownloadButton', 'pdf-reader-demo', 'Скачивание локального PDF и ошибка.'),
       example('PdfReader', 'pdf-reader-demo', 'Открытие локального файла и ошибка.'),
       example('SeriesCard', 'podcast-cards', 'Обложка, название и описание серии.'),
-      embedded('SocialLinks', 'Ссылки подвала.', 'layout'),
+      embedded('SocialLinks', 'Иконки шапки и текстовые ссылки подвала.', 'layout'),
     ],
   },
   {
