@@ -29,13 +29,6 @@ async function loadTeam() {
 void loadTeam()
 onScopeDispose(() => controller.abort())
 
-const sections = [
-  {id: 'formats', title: 'Что мы делаем'},
-  {id: 'team', title: 'Кто делает «Мегабайт»'},
-  {id: 'projects', title: 'Проекты'},
-  {id: 'contacts', title: 'Контакты редакции'},
-  {id: 'official', title: 'Официальная информация'},
-] as const
 </script>
 
 <template>
@@ -49,14 +42,6 @@ const sections = [
           Связаться с редакцией
         </BaseButton>
       </header>
-
-      <nav class="about-contents" aria-label="На этой странице">
-        <ul>
-          <li v-for="section in sections" :key="section.id">
-            <RouterLink :to="{ name: 'about', hash: '#' + section.id }">{{ section.title }}</RouterLink>
-          </li>
-        </ul>
-      </nav>
 
       <section class="editorial-section" aria-labelledby="formats">
         <AnchorHeading id="formats" class="about-heading" in-gutter>Что мы делаем</AnchorHeading>
@@ -182,22 +167,6 @@ const sections = [
   justify-self: start;
 }
 
-.about-contents ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--column-gap);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font: var(--type-compact);
-}
-
-.about-contents a {
-  display: inline-flex;
-  min-block-size: var(--size-tap);
-  align-items: center;
-}
-
 .about-grid {
   display: grid;
   grid-template-columns: repeat(var(--about-columns, 1), minmax(0, 1fr));
@@ -221,8 +190,7 @@ const sections = [
 
 .about-panel p,
 .about-contact dt,
-.about-official dt,
-.about-team__role {
+.about-official dt {
   color: var(--color-muted);
 }
 
@@ -259,7 +227,6 @@ const sections = [
   font-weight: var(--weight-emphasis);
 }
 
-.about-contents a:is(:hover, :focus-visible),
 .about-link:is(:hover, :focus-visible),
 .about-contact a:is(:hover, :focus-visible) {
   color: var(--color-accent);

@@ -39,3 +39,25 @@ test('home shows two adaptive rows of podcast series, with no duplicates across 
   await expect(section.getByRole('button', { name: 'Показать ещё' })).toHaveCount(0)
   expect(railOffsets).toEqual([0, 4, 8])
 })
+
+test('About page keeps all content sections and direct anchors without the table of contents', async ({ page }) => {
+  await page.route('https://mbradio.ru/api/**', route =>
+    route.fulfill({ json: [], headers: { 'Access-Control-Allow-Origin': '*' } }))
+  await page.goto('/about#official')
+  await expect(page.getByRole('heading', { name: 'О нас', exact: true })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'На этой странице' })).toHaveCount(0)
+  for (const [id, label] of [
+    ['formats', 'Что мы делаем'],
+    ['team', 'Кто делает «Мегабайт»'],
+    ['projects', 'Проекты'],
+    ['contacts', 'Контакты редакции'],
+    ['official', 'Официальная информация'],
+  ]) {
+    await expect(page.locator(`#${id}`)).toHaveText(new RegExp(label))
+  }
+  await expect(page.locator('section[aria-labelledby="official"]')).toContainText('ЭЛ № ФС 77-61140')
+  await expect(page.locator('section[aria-labelledby="contacts"]')).toContainText('news@mbradio.ru')
+  await page.getByRole('link', { name: 'Связаться с редакцией' }).click()
+  await expect(page).toHaveURL(/#contacts$/)
+  await expect(page.locator('#contacts')).toBeInViewport()
+})
