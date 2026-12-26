@@ -1,8 +1,9 @@
 import type { Topic } from '@/types/content'
 import { apiClient } from './client'
 import { fetchPage } from './content'
-import type { Article, ArticleBlock, ArticleImage, ArticlePreview, Author, Contributor } from '@/types/article'
+import type { Article, ArticleBlock, ArticleBodyContent, ArticleImage, ArticlePreview, Author, Contributor } from '@/types/article'
 import { formatEditorialDate, webUrl } from '@/utils/editorialContent'
+import { parseLegacyArticle } from '@/utils/legacyArticle'
 
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -88,6 +89,13 @@ export async function fetchArticle(id: string, signal?: AbortSignal): Promise<Ar
   const rawBlocks = record(data.body).blocks
   const blocks = Array.isArray(rawBlocks) && Number(data.generation) === 2 ? rawBlocks : null
   const normalized = blocks?.map(articleBlock).filter((block): block is ArticleBlock => Boolean(block))
+  let body: ArticleBodyContent = { kind: 'unavailable' }
+  if (normalized && (normalized.length || blocks?.length === 0)) {
+    body = { kind: 'blocks', blocks: normalized, hasOmittedContent: normalized.length !== blocks?.length }
+  } else if (Number(data.generation) === 1 && typeof data.body === 'string') {
+    const legacy = parseLegacyArticle(data.body, Number(data.id))
+    if (legacy.hasContent) body = { kind: 'legacy', nodes: legacy.nodes, hasOmittedContent: legacy.hasOmittedContent }
+  }
   const minutes = Number(data.reading_time)
   return {
     id: Number(data.id),
@@ -96,8 +104,7 @@ export async function fetchArticle(id: string, signal?: AbortSignal): Promise<Ar
     description: string(data.description) || undefined,
     publishedAt: string(data.published_date) || undefined,
     minutes: Number.isInteger(minutes) && minutes > 0 ? minutes : undefined,
-    blocks: normalized?.length || blocks?.length === 0 ? normalized ?? [] : null,
-    hasUnknownBlocks: Boolean(normalized && normalized.length !== blocks?.length),
+    body,
     tags: [...new Set(array(data.tag).map(string).filter(Boolean))],
     authors: array(data.authors).map(contributor).filter((person) => person.name),
   }

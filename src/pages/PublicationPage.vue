@@ -9,6 +9,7 @@ import AppIcon from '@/components/atoms/AppIcon.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import ArticleContents from '@/components/article/ArticleContents.vue'
 import ArticleBody from '@/components/article/ArticleBody.vue'
+import LegacyArticleBody from '@/components/article/LegacyArticleBody.vue'
 import ArticleRecommendations from '@/components/article/ArticleRecommendations.vue'
 import ArticleByline from '@/components/molecules/ArticleByline.vue'
 import PageStatus from '@/components/molecules/PageStatus.vue'
@@ -58,7 +59,7 @@ watch(article, () => {
   coverFailed.value = false
 })
 watch(article, (value) => {
-  if (!countViews || recorded || !value || value.blocks === null || String(value.id) !== props.id) return
+  if (!countViews || recorded || !value || value.body.kind === 'unavailable' || String(value.id) !== props.id) return
   recorded = true
   void recordArticleView(props.id).catch(() => undefined)
 }, {flush: 'post'})
@@ -103,10 +104,11 @@ watch(article, (value) => {
           </template>
         </div>
         <ArticleByline :authors="article.authors" :published-at="article.publishedAt"/>
-        <ArticleContents v-if="article.blocks"/>
-        <ArticleBody v-if="article.blocks" :blocks="article.blocks"/>
-        <div v-if="article.blocks === null || article.hasUnknownBlocks" class="reader-prose">
-          <p v-if="article.blocks === null">Этот формат статьи доступен на действующем сайте.</p>
+        <ArticleContents v-if="article.body.kind !== 'unavailable'"/>
+        <ArticleBody v-if="article.body.kind === 'blocks'" :blocks="article.body.blocks"/>
+        <LegacyArticleBody v-else-if="article.body.kind === 'legacy'" :nodes="article.body.nodes"/>
+        <div v-if="article.body.kind === 'unavailable' || article.body.hasOmittedContent" class="reader-prose">
+          <p v-if="article.body.kind === 'unavailable'">Этот формат статьи доступен на действующем сайте.</p>
           <a :href="`https://mbradio.ru/publication/${id}`">Читать оригинал статьи</a>
         </div>
       </article>

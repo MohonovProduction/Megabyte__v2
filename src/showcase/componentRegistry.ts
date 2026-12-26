@@ -79,6 +79,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     id: 'organisms',
     title: 'Организмы',
     rows: [
+      routeTested('LegacyArticleBody', 'Интеграционный тест /publication/:id: безопасное дерево архивной статьи.'),
       example('ArticleBody', 'article-body-demo', 'Заголовок, текст, цитата, изображение и галерея.'),
       routeTested('ArticleContents', 'Интеграционный тест /publication/:id: оглавление и фокус назначения.'),
       example('ArticleRecommendations', 'article-body-demo', 'Рекомендации из изолированного API.'),

@@ -1,4 +1,5 @@
 import type {Preview, Publication} from './content'
+import type {LegacyNode} from '@/utils/legacyArticle'
 
 export type ArticlePreview = Preview & Partial<Publication>
 
@@ -23,11 +24,15 @@ export interface Contributor {
     role: string
 }
 
+export type ArticleBodyContent =
+    | { kind: 'blocks'; blocks: ArticleBlock[]; hasOmittedContent: boolean }
+    | { kind: 'legacy'; nodes: LegacyNode[]; hasOmittedContent: boolean }
+    | { kind: 'unavailable' }
+
 export interface Article extends Preview {
     description?: string
     tags: string[]
-    blocks: ArticleBlock[] | null
-    hasUnknownBlocks: boolean
+    body: ArticleBodyContent
     publishedAt?: string
     minutes?: number
     authors: Contributor[]
