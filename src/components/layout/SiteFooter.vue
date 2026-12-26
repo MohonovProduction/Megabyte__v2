@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/atoms/BrandLogo.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
-import { about, mediaRegistration } from '@/content/about'
+import {about, mediaRegistration} from '@/content/about'
 
 const sections = [
-  { to: '/', label: 'Статьи' },
-  { to: '/newspapers?type=newspaper', label: 'Газета' },
-  { to: '/newspapers?type=newton', label: 'Журнал NewTone' },
-  { to: '/podcasts', label: 'Подкасты' },
-  { to: '/stories', label: 'Большие истории' },
+  {to: '/', label: 'Статьи'},
+  {to: '/newspapers?type=newspaper', label: 'Газета'},
+  {to: '/newspapers?type=newton', label: 'Журнал NewTone'},
+  {to: '/podcasts', label: 'Подкасты'},
+  {to: '/stories', label: 'Большие истории'},
 ] as const
 </script>
 
@@ -30,7 +30,7 @@ const sections = [
         </nav>
         <nav class="footer__group tw:grid tw:content-start tw:justify-items-start tw:min-w-0" aria-labelledby="footer-social">
           <h2 id="footer-social">Соцсети</h2>
-          <SocialLinks variant="text" />
+          <SocialLinks variant="text"/>
         </nav>
       </div>
       <div class="footer__legal tw:flex tw:items-center tw:flex-wrap tw:mt-5 tw:pt-3 tw:gap-y-1 tw:gap-x-6 tw:text-footer-caption tw:type-meta">
@@ -47,9 +47,36 @@ const sections = [
 <style scoped>
 /* Heading typography and child links override the global article typography,
    including the text variant of SocialLinks. */
-.footer__group h2 { width: 100%; margin: 0 0 var(--space-2); padding-block-end: var(--space-2); color: var(--color-footer-muted); font: var(--type-badge); }
-.footer__group :deep(a) { display: flex; align-items: center; min-block-size: var(--size-tap); overflow-wrap: anywhere; }
-.footer__legal a { display: block; min-block-size: auto; padding-block: var(--space-2); overflow-wrap: anywhere; }
-.footer :deep(a:is(:hover, :focus-visible)) { color: var(--color-footer-text); text-decoration: underline; text-underline-offset: var(--space-1); }
-.footer :deep(a:focus-visible) { outline: var(--focus-width) solid var(--color-footer-text); outline-offset: var(--space-1); }
+.footer__group h2 {
+  width: 100%;
+  margin: 0 0 var(--space-2);
+  padding-block-end: var(--space-2);
+  color: var(--color-footer-muted);
+  font: var(--type-badge);
+}
+
+.footer__group :deep(a) {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--size-tap);
+  overflow-wrap: anywhere;
+}
+
+.footer__legal a {
+  display: block;
+  min-block-size: auto;
+  padding-block: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.footer :deep(a:is(:hover, :focus-visible)) {
+  color: var(--color-footer-text);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+.footer :deep(a:focus-visible) {
+  outline: var(--focus-width) solid var(--color-footer-text);
+  outline-offset: var(--space-1);
+}
 </style>

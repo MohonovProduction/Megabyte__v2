@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import BaseButton from '@/components/atoms/BaseButton.vue'
-import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
-import { getDocument, GlobalWorkerOptions, type PDFDocumentLoadingTask, type PDFDocumentProxy } from 'pdfjs-dist'
+import {computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch} from 'vue'
+import {getDocument, GlobalWorkerOptions, type PDFDocumentLoadingTask, type PDFDocumentProxy} from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import PdfSheet from '@/components/atoms/PdfSheet.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
-import { paperCover } from '@/utils/responsiveImage'
+import {paperCover} from '@/utils/responsiveImage'
 import IconButton from '@/components/atoms/IconButton.vue'
 import SegmentedControl from '@/components/molecules/SegmentedControl.vue'
-import { adjacentPage, bufferedGroups, groupIndex, pageGroups, type ReaderMode } from '@/utils/pdfReader'
-import { contentCompactQuery } from '@/utils/breakpoints'
+import {adjacentPage, bufferedGroups, groupIndex, pageGroups, type ReaderMode} from '@/utils/pdfReader'
+import {contentCompactQuery} from '@/utils/breakpoints'
 
 GlobalWorkerOptions.workerSrc = worker
 const props = defineProps<{ url: string; cover?: string; coverRetry?: boolean }>()
@@ -20,7 +20,7 @@ const initialRatio = ref<number>()
 const coverFailed = ref(false)
 const retry = ref(false)
 const coverPreview = computed(() => props.cover && !props.coverRetry && !retry.value
-  ? paperCover(props.cover, 'reader') : undefined)
+    ? paperCover(props.cover, 'reader') : undefined)
 watch(() => props.cover, () => {
   coverFailed.value = false
   retry.value = false
@@ -35,6 +35,7 @@ function failCover() {
   coverFailed.value = true
   emit('coverError')
 }
+
 let loadingTask: PDFDocumentLoadingTask | undefined
 
 const reader = ref<HTMLElement>()
@@ -52,18 +53,18 @@ const turnBusy = ref(false)
 const bookBase = computed(() => turn.value?.to ?? activeGroup.value)
 const reducedMotion = ref(false)
 const soloPages = computed(() => new Set(pageGroups(pdf.value?.numPages ?? 0, true)
-  .filter(group => group.length === 1).flat()))
+    .filter(group => group.length === 1).flat()))
 const pageLabel = computed(() => {
   const group = groups.value[activeGroup.value] ?? [1]
   return group.length === 2
-    ? `Страницы ${group[0]}–${group[1]} из ${pdf.value?.numPages ?? 0}`
-    : `Страница ${group[0]} из ${pdf.value?.numPages ?? 0}`
+      ? `Страницы ${group[0]}–${group[1]} из ${pdf.value?.numPages ?? 0}`
+      : `Страница ${group[0]} из ${pdf.value?.numPages ?? 0}`
 })
 
 const modes: { value: ReaderMode; label: string }[] = [
-  { value: 'single', label: 'Одна страница' },
-  { value: 'spread', label: 'Две страницы' },
-  { value: 'flip', label: 'Перелистывание' },
+  {value: 'single', label: 'Одна страница'},
+  {value: 'spread', label: 'Две страницы'},
+  {value: 'flip', label: 'Перелистывание'},
 ]
 
 let frame = 0
@@ -114,7 +115,10 @@ function updatePosition() {
 
 function schedulePosition() {
   if (frame) return
-  frame = requestAnimationFrame(() => { frame = 0; updatePosition() })
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    updatePosition()
+  })
 }
 
 function readingOffset() {
@@ -135,7 +139,7 @@ async function restorePosition(page: number, offset = 0, scroll = true) {
       // The toolbar moves into its sticky position when scrolling to a distant
       // page; use its final offset, not its current pre-stick viewport rect.
       const stickyBottom = parseFloat(getComputedStyle(toolbar.value).top) + toolbar.value.offsetHeight
-      window.scrollBy({ top: sheet.top - stickyBottom + offset * sheet.height, behavior: 'instant' })
+      window.scrollBy({top: sheet.top - stickyBottom + offset * sheet.height, behavior: 'instant'})
     }
   }
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -213,7 +217,7 @@ function waitForBufferedGroup(index: number) {
     readyObserver = new MutationObserver(() => {
       if (!buffer.querySelector('[aria-busy="true"]')) cancelWait()
     })
-    readyObserver.observe(buffer, { subtree: true, attributes: true, attributeFilter: ['aria-busy'] })
+    readyObserver.observe(buffer, {subtree: true, attributes: true, attributeFilter: ['aria-busy']})
     readyTimer = window.setTimeout(cancelWait, 800)
   })
 }
@@ -234,7 +238,7 @@ async function turnBook(page: number, direction: -1 | 1) {
     await restorePosition(page)
     return
   }
-  turn.value = { from: activeGroup.value, to: target, page, direction }
+  turn.value = {from: activeGroup.value, to: target, page, direction}
   await nextTick()
   if (request !== turnRevision) return
   // Animation end is authoritative. A timeout is a fallback if the browser
@@ -262,7 +266,7 @@ function navigate(direction: -1 | 1) {
 
 function beginSwipe(event: PointerEvent) {
   if (event.pointerType === 'mouse' || !event.isPrimary || turnBusy.value) return
-  gesture = { id: event.pointerId, x: event.clientX, y: event.clientY }
+  gesture = {id: event.pointerId, x: event.clientX, y: event.clientY}
 }
 
 function finishSwipe(event: PointerEvent) {
@@ -292,7 +296,7 @@ async function load() {
   status.value = 'loading'
   activePage.value = 1
   initialRatio.value = undefined
-  const task = getDocument({ url: props.url })
+  const task = getDocument({url: props.url})
   loadingTask = task
   try {
     const document = await task.promise
@@ -302,7 +306,7 @@ async function load() {
     const first = await document.getPage(1).catch(() => undefined)
     if (task !== loadingTask) return
     if (first) {
-      const { width, height } = first.getViewport({ scale: 1 })
+      const {width, height} = first.getViewport({scale: 1})
       if (width > 0 && height > 0) initialRatio.value = width / height
     }
     pdf.value = document
@@ -321,8 +325,8 @@ onMounted(() => {
   motionMedia.addEventListener('change', changeMotion)
   lastWidth = window.innerWidth
   lastHeight = window.innerHeight
-  window.addEventListener('resize', resizeReader, { passive: true })
-  window.addEventListener('scroll', schedulePosition, { passive: true })
+  window.addEventListener('resize', resizeReader, {passive: true})
+  window.addEventListener('scroll', schedulePosition, {passive: true})
   void load()
 })
 onScopeDispose(() => {
@@ -349,43 +353,44 @@ onScopeDispose(() => {
       <p v-if="mode === 'spread' && compact" class="pdf-reader__hint">
         На узком экране страницы показаны по одной. Поверните устройство для разворота.
       </p>
-      <p v-if="mode === 'flip'" class="pdf-reader__hint">Листайте кнопками, стрелками клавиатуры или горизонтальным жестом.</p>
+      <p v-if="mode === 'flip'" class="pdf-reader__hint">Листайте кнопками, стрелками клавиатуры или горизонтальным
+        жестом.</p>
     </div>
     <div v-if="mode === 'flip'" ref="pages" class="pdf-book tw:relative tw:min-w-0 tw:isolate tw:overflow-clip" role="region" aria-label="Перелистывание выпуска"
-      tabindex="0" :aria-busy="turnBusy" :data-turning="turn ? String(turn.direction) : undefined"
-      @pointerdown="beginSwipe" @pointerup="finishSwipe" @pointercancel="gesture = undefined">
+         tabindex="0" :aria-busy="turnBusy" :data-turning="turn ? String(turn.direction) : undefined"
+         @pointerdown="beginSwipe" @pointerup="finishSwipe" @pointercancel="gesture = undefined">
       <div v-for="group in bookGroups" :key="group.index" class="pdf-reader__pages pdf-book__spread tw:grid tw:min-w-0 tw:gap-3"
-        :data-pdf-group="group.index" :aria-hidden="group.index !== bookBase" :inert="group.index !== bookBase"
-        :class="{
+           :data-pdf-group="group.index" :aria-hidden="group.index !== bookBase" :inert="group.index !== bookBase"
+           :class="{
           'pdf-reader__pages--spread tw:grid-cols-2 tw:items-start': paired,
           'pdf-book__spread--base': group.index === bookBase,
           'pdf-book__spread--outgoing': turn?.from === group.index,
           'pdf-book__spread--buffer': group.index !== bookBase && turn?.from !== group.index,
         }">
         <PdfSheet v-for="page in group.pages" :key="page" :pdf="pdf" :page="page" :initial-ratio="initialRatio"
-          :data-pdf-page="page" :class="{
+                  :data-pdf-page="page" :class="{
             'pdf-reader__sheet--solo': paired && soloPages.has(page),
             'pdf-book__sheet--turn': isTurningSheet(group.index, page, group.pages),
             'pdf-book__sheet--forward': isTurningSheet(group.index, page, group.pages) && turn?.direction === 1,
             'pdf-book__sheet--backward': isTurningSheet(group.index, page, group.pages) && turn?.direction === -1,
           }" :cover="page === 1 && !coverFailed ? cover : undefined" :cover-retry="coverRetry || retry"
-          @cover-fallback="fallBackCover" @cover-error="failCover" @animationend="onTurnEnd"/>
+                  @cover-fallback="fallBackCover" @cover-error="failCover" @animationend="onTurnEnd"/>
       </div>
     </div>
     <div v-else ref="pages" class="pdf-reader__pages tw:grid tw:min-w-0 tw:gap-3" :class="{ 'pdf-reader__pages--spread tw:grid-cols-2 tw:items-start': paired }">
       <PdfSheet v-for="page in pdf.numPages" :key="page" :pdf="pdf" :page="page" :initial-ratio="initialRatio"
-        :data-pdf-page="page" :class="{ 'pdf-reader__sheet--solo': paired && soloPages.has(page) }"
-        :cover="page === 1 && !coverFailed ? cover : undefined" :cover-retry="coverRetry || retry"
-        @cover-fallback="fallBackCover" @cover-error="failCover"/>
+                :data-pdf-page="page" :class="{ 'pdf-reader__sheet--solo': paired && soloPages.has(page) }"
+                :cover="page === 1 && !coverFailed ? cover : undefined" :cover-retry="coverRetry || retry"
+                @cover-fallback="fallBackCover" @cover-error="failCover"/>
     </div>
   </section>
   <template v-else>
     <div v-if="(cover && !coverFailed) || status === 'loading'" class="pdf-sheet pdf-sheet--preview"
-      :class="{ 'editorial-shimmer': !cover || coverFailed }">
+         :class="{ 'editorial-shimmer': !cover || coverFailed }">
       <DecodedImage v-if="cover && !coverFailed" :src="coverPreview?.src ?? cover"
-        :srcset="coverPreview?.srcset" :sizes="coverPreview?.sizes" :fallback-src="coverPreview ? cover : undefined"
-        alt="Обложка выпуска" fetchpriority="high"
-        @load="emit('coverLoad', $event)" @fallback="fallBackCover" @error="failCover"/>
+                    :srcset="coverPreview?.srcset" :sizes="coverPreview?.sizes" :fallback-src="coverPreview ? cover : undefined"
+                    alt="Обложка выпуска" fetchpriority="high"
+                    @load="emit('coverLoad', $event)" @fallback="fallBackCover" @error="failCover"/>
     </div>
     <p v-if="status === 'loading'" class="sr-only" role="status">Загружаем страницы выпуска</p>
     <div v-else class="pdf-reader__error">
@@ -400,12 +405,21 @@ onScopeDispose(() => {
 .pdf-reader__toolbar {
   top: calc(var(--header-top) + var(--header-height) + var(--space-2));
 }
+
 .pdf-reader__counter, .pdf-reader__hint {
   color: var(--text-muted);
   font: var(--type-meta);
 }
-.pdf-reader__counter { text-align: center; }
-.pdf-reader__hint { flex-basis: 100%; margin: 0; }
+
+.pdf-reader__counter {
+  text-align: center;
+}
+
+.pdf-reader__hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .pdf-reader__sheet--solo {
   grid-column: 1 / -1;
   inline-size: calc((100% - var(--space-3)) / 2);
@@ -416,20 +430,30 @@ onScopeDispose(() => {
   --pdf-turn-layer: 1;
   touch-action: pan-y pinch-zoom;
 }
+
 .pdf-book__spread {
   perspective: var(--cover-tilt-depth);
   transform-style: preserve-3d;
 }
+
 .pdf-book__spread--buffer, .pdf-book__spread--outgoing {
   position: absolute;
   inset: 0 0 auto;
   pointer-events: none;
 }
-.pdf-book__spread--buffer { visibility: hidden; }
-.pdf-book__spread--outgoing { z-index: var(--pdf-turn-layer); }
+
+.pdf-book__spread--buffer {
+  visibility: hidden;
+}
+
+.pdf-book__spread--outgoing {
+  z-index: var(--pdf-turn-layer);
+}
+
 .pdf-book__spread--outgoing .pdf-sheet:not(.pdf-book__sheet--turn) {
   animation: pdf-page-reveal var(--motion-flip) var(--motion-symmetric) both;
 }
+
 .pdf-book__sheet--turn {
   backface-visibility: hidden;
   box-shadow: var(--shadow-paper);
@@ -437,24 +461,41 @@ onScopeDispose(() => {
   animation-timing-function: var(--motion-symmetric);
   animation-fill-mode: both;
 }
+
 .pdf-book__sheet--forward {
   transform-origin: left center;
   animation-name: pdf-page-turn-forward;
 }
+
 .pdf-book__sheet--backward {
   transform-origin: right center;
   animation-name: pdf-page-turn-backward;
 }
+
 @keyframes pdf-page-turn-forward {
-  from { transform: rotateY(0); }
-  to { transform: rotateY(-180deg); }
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(-180deg);
+  }
 }
+
 @keyframes pdf-page-turn-backward {
-  from { transform: rotateY(0); }
-  to { transform: rotateY(180deg); }
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(180deg);
+  }
 }
+
 @keyframes pdf-page-reveal {
-  0%, 45% { opacity: 1; }
-  100% { opacity: 0; }
+  0%, 45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 </style>

@@ -1,16 +1,23 @@
 <script setup lang="ts">
-import { articleCover, paperCover } from '@/utils/responsiveImage'
-import { computed, ref, watch } from 'vue'
+import {articleCover, paperCover} from '@/utils/responsiveImage'
+import {computed, ref, watch} from 'vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
-import { coverTokens } from '@/utils/articleAccent'
-import { vCoverTilt } from '@/directives/coverTilt'
+import {coverTokens} from '@/utils/articleAccent'
+import {vCoverTilt} from '@/directives/coverTilt'
 
-const props = defineProps<{ src?: string; paper?: boolean; article?: 'card' | 'featured'; aspect?: 'landscape' | 'square'; eager?: boolean; onAccent?: (tokens: ReturnType<typeof coverTokens>) => void }>()
+const props = defineProps<{
+  src?: string;
+  paper?: boolean;
+  article?: 'card' | 'featured';
+  aspect?: 'landscape' | 'square';
+  eager?: boolean;
+  onAccent?: (tokens: ReturnType<typeof coverTokens>) => void
+}>()
 const failed = ref(false)
 const retry = ref(false)
 const preview = computed(() => props.src && !retry.value
-  ? props.paper ? paperCover(props.src, 'card') : props.article ? articleCover(props.src, props.article) : undefined
-  : undefined)
+    ? props.paper ? paperCover(props.src, 'card') : props.article ? articleCover(props.src, props.article) : undefined
+    : undefined)
 watch(() => props.src, () => {
   failed.value = false
   retry.value = false
@@ -33,8 +40,8 @@ function onError() {
   <div v-cover-tilt class="editorial-cover tw:relative tw:rounded-card" :class="[aspect === 'square' ? 'tw:aspect-cover-square' : 'tw:aspect-cover-landscape', { 'editorial-cover--empty': !src || failed }]">
     <div class="editorial-cover__surface cover-tilt__surface tw:absolute tw:inset-0 tw:overflow-hidden tw:rounded-inherit">
       <DecodedImage class="tw:w-full tw:h-full tw:object-cover" v-if="src && !failed" :key="String(retry)" :crossorigin="onAccent && !retry ? 'anonymous' : undefined"
-                    :sizes="preview?.sizes" :srcset="preview?.srcset" :src="preview?.src ?? src" alt="" :loading="eager ? 'eager' : 'lazy'" @load="onLoad" @error="onError" />
-      <slot />
+                    :sizes="preview?.sizes" :srcset="preview?.srcset" :src="preview?.src ?? src" alt="" :loading="eager ? 'eager' : 'lazy'" @load="onLoad" @error="onError"/>
+      <slot/>
     </div>
   </div>
 </template>

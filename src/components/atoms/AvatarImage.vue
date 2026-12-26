@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { avatarImage, type AvatarSize } from '@/utils/responsiveImage'
+import {computed, ref, watch} from 'vue'
+import {avatarImage, type AvatarSize} from '@/utils/responsiveImage'
 import DecodedImage from './DecodedImage.vue'
 import AppIcon from './AppIcon.vue'
 
@@ -10,10 +10,12 @@ const sizeClasses: Record<AvatarSize, string> = {
   portrait: 'tw:w-12 tw:rounded-pill', profile: 'tw:w-author-avatar tw:rounded-card',
 }
 const state = ref<'preview' | 'original' | 'failed'>('preview')
-watch(() => props.src, () => { state.value = 'preview' })
+watch(() => props.src, () => {
+  state.value = 'preview'
+})
 const preview = computed(() => props.src && state.value === 'preview'
-  ? avatarImage(props.src, props.size)
-  : undefined)
+    ? avatarImage(props.src, props.size)
+    : undefined)
 </script>
 
 <template>

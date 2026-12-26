@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import EditorialCover from '@/components/atoms/EditorialCover.vue'
-import { topicLabels } from '@/stores/publications'
-import type { Preview, Publication } from '@/types/content'
+import {topicLabels} from '@/stores/publications'
+import type {Preview, Publication} from '@/types/content'
 
 withDefaults(defineProps<{
   item: Preview & Partial<Publication>
@@ -11,7 +11,7 @@ withDefaults(defineProps<{
   showTopic?: boolean
   showDate?: boolean
   showExcerpt?: boolean
-}>(), { variant: 'default', showTopic: true, showDate: true, showExcerpt: true })
+}>(), {variant: 'default', showTopic: true, showDate: true, showExcerpt: true})
 </script>
 
 <template>
@@ -20,7 +20,9 @@ withDefaults(defineProps<{
       <span v-if="showTopic && item.topic" class="editorial-badge">{{ topicLabels[item.topic] }}</span>
     </EditorialCover>
     <div class="editorial-card__copy tw:grid tw:min-w-0" :class="variant === 'featured' ? 'tw:gap-4' : 'tw:gap-2'">
-      <component :is="headingLevel ?? (variant === 'featured' ? 'h2' : 'h3')" :id="headingId" class="editorial-card__title">{{ item.title }}</component>
+      <component :is="headingLevel ?? (variant === 'featured' ? 'h2' : 'h3')" :id="headingId" class="editorial-card__title">
+        {{ item.title }}
+      </component>
       <p v-if="showExcerpt && item.excerpt">{{ item.excerpt }}</p>
       <span v-if="showDate && item.date" class="editorial-meta">{{ item.date }}</span>
     </div>
@@ -28,6 +30,13 @@ withDefaults(defineProps<{
 </template>
 
 <style scoped>
-.editorial-card--featured .editorial-card__copy p { margin: 0; font: var(--type-reader); }
-.editorial-card--text .editorial-card__copy p { margin: 0; font: var(--type-body); }
+.editorial-card--featured .editorial-card__copy p {
+  margin: 0;
+  font: var(--type-reader);
+}
+
+.editorial-card--text .editorial-card__copy p {
+  margin: 0;
+  font: var(--type-body);
+}
 </style>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { episodeCount } from '@/utils/editorialContent'
-import type { PodcastSeries } from '@/types/content'
+import {episodeCount} from '@/utils/editorialContent'
+import type {PodcastSeries} from '@/types/content'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
+
 defineProps<{ item: PodcastSeries }>()
 </script>
 <template>

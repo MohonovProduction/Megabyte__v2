@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import {computed} from 'vue'
+
 export type IconSize = 'sm' | 'nav' | 'md' | 'search' | 'lg' | 'xl' | number
-const props = withDefaults(defineProps<{ name: string; size?: IconSize; filled?: boolean }>(), { size: 'md', filled: false })
+const props = withDefaults(defineProps<{ name: string; size?: IconSize; filled?: boolean }>(), {
+  size: 'md',
+  filled: false
+})
 // Numeric sizes remain a documented escape hatch for exceptional geometry.
 const sizes = {
   sm: 'var(--icon-size-sm)', nav: 'var(--icon-size-nav)', md: 'var(--icon-size-md)',
@@ -25,9 +29,14 @@ const path = computed(() => outlinePaths[props.name])
     <path v-if="path" :d="path" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     <path v-else d="M6 5.5a1 1 0 0 1 1.6-.8l10 6.5a1 1 0 0 1 0 1.6l-10 6.5A1 1 0 0 1 6 18.5zM19 5h2v14h-2z" fill="currentColor"/>
   </svg>
-  <span v-else class="material-symbols-rounded app-icon tw:overflow-hidden tw:whitespace-nowrap tw:flex-none" :class="{ 'app-icon--filled': filled }" :style="{ fontSize: iconSize }" aria-hidden="true">{{ name }}</span>
+  <span v-else class="material-symbols-rounded app-icon tw:overflow-hidden tw:whitespace-nowrap tw:flex-none" :class="{ 'app-icon--filled': filled }" :style="{ fontSize: iconSize }" aria-hidden="true">{{
+      name
+    }}</span>
 </template>
 
 <style scoped>
-.app-icon { inline-size: 1em; block-size: 1em; }
+.app-icon {
+  inline-size: 1em;
+  block-size: 1em;
+}
 </style>

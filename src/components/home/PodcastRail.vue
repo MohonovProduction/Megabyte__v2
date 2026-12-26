@@ -18,17 +18,19 @@ const pageSize = computed(() => seriesColumns.value * 2)
 const pages = ref(1)
 const targetCount = computed(() => pageSize.value * pages.value)
 const series = usePagedContent(
-  (offset) => fetchPodcastSeries(offset, Math.max(1, targetCount.value - offset)),
-  (item) => item.id,
+    (offset) => fetchPodcastSeries(offset, Math.max(1, targetCount.value - offset)),
+    (item) => item.id,
 )
 const visibleItems = computed(() => series.items.value.slice(0, targetCount.value))
 const hasMore = computed(() => visibleItems.value.length < series.items.value.length || series.nextOffset.value !== null)
 const needsItems = computed(() => series.items.value.length < targetCount.value &&
-  series.nextOffset.value !== null && !series.loading.value && !series.error.value)
+    series.nextOffset.value !== null && !series.loading.value && !series.error.value)
 
 // Reuse already fetched items when the grid shrinks, and fill the new rows from
 // the next offset when it grows. Never reload the first page on resize.
-onMounted(() => { void series.loadMore() })
+onMounted(() => {
+  void series.loadMore()
+})
 watch(needsItems, needed => {
   if (needed) void series.loadMore()
 })

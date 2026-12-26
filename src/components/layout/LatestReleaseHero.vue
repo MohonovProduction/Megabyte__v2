@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import {computed, ref, watch} from 'vue'
 import type {RouteLocationRaw} from 'vue-router'
 import MotionSwap from '@/components/atoms/MotionSwap.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
@@ -24,7 +24,7 @@ const props = defineProps<{
   catalogLabel?: string
   catalogTo?: RouteLocationRaw
 }>()
-const index = defineModel<number>('index', { default: 0 })
+const index = defineModel<number>('index', {default: 0})
 const items = computed(() => props.releases ?? (props.release ? [props.release] : []))
 const outgoing = ref<number>()
 const direction = ref(1)
@@ -37,7 +37,7 @@ const cards = computed(() => {
   return (count ? offsets : [0]).map(offset => {
     const key = count ? (index.value + offset + count) % count : 0
     const src = webUrl(items.value[key]?.cover)
-    return { key, offset, src, preview: src && props.format !== 'podcast' ? paperCover(src, 'hero') : undefined }
+    return {key, offset, src, preview: src && props.format !== 'podcast' ? paperCover(src, 'hero') : undefined}
   })
 })
 
@@ -71,6 +71,7 @@ function tilt(event: PointerEvent) {
   stack.style.setProperty('--yaw', ((event.clientX - rect.left) / rect.width - .5) * yaw + 'deg')
   stack.style.setProperty('--pitch', (.5 - (event.clientY - rect.top) / rect.height) * pitch + 'deg')
 }
+
 function resetTilt(event: PointerEvent) {
   const stack = event.currentTarget as HTMLElement
   stack.style.removeProperty('--yaw')
@@ -86,7 +87,9 @@ function resetTilt(event: PointerEvent) {
         <MotionSwap :state="current ? index : status">
           <div :key="current ? index : status">
             <p>{{ current?.title ?? 'Последний выпуск' }}</p>
-            <p v-if="current"><slot name="subtitle">{{ current.series || date }}</slot></p>
+            <p v-if="current">
+              <slot name="subtitle">{{ current.series || date }}</slot>
+            </p>
           </div>
         </MotionSwap>
       </div>
@@ -115,7 +118,9 @@ function resetTilt(event: PointerEvent) {
 
     <p v-if="current?.series && !captionBelow" :key="date" class="meta motion-reveal">{{ date }}</p>
     <p v-else-if="!current" class="meta" role="status">
-      {{ status === 'loading' ? 'Загружаем выпуск…' : status === 'error' ? 'Не удалось загрузить выпуск.' : 'Опубликованных выпусков пока нет.' }}
+      {{
+        status === 'loading' ? 'Загружаем выпуск…' : status === 'error' ? 'Не удалось загрузить выпуск.' : 'Опубликованных выпусков пока нет.'
+      }}
     </p>
     <slot v-if="current" name="timeline"/>
     <div class="actions">
@@ -146,27 +151,65 @@ function resetTilt(event: PointerEvent) {
   color: var(--text-primary);
   overflow: clip;
 }
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
-.release-hero--newspaper { --ratio: var(--paper-ratio); }
-.release-hero--newton .stack { width: min(64.7%, (100% - 8rem) * 1.06); }
-.release-hero--podcast { --ratio: var(--cover-square); }
-.release-hero--caption-below .release-hero__art { grid-row: 1; }
-.release-hero--caption-below header { font: var(--type-card); letter-spacing: normal; }
-.release-hero--caption-below header p + p { margin-top: var(--space-2); font: var(--type-body); }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.release-hero--newspaper {
+  --ratio: var(--paper-ratio);
+}
+
+.release-hero--newton .stack {
+  width: min(64.7%, (100% - 8rem) * 1.06);
+}
+
+.release-hero--podcast {
+  --ratio: var(--cover-square);
+}
+
+.release-hero--caption-below .release-hero__art {
+  grid-row: 1;
+}
+
+.release-hero--caption-below header {
+  font: var(--type-card);
+  letter-spacing: normal;
+}
+
+.release-hero--caption-below header p + p {
+  margin-top: var(--space-2);
+  font: var(--type-body);
+}
+
 header {
   max-width: min(94%, 38rem);
   overflow-wrap: anywhere;
   font: var(--type-release-title);
   letter-spacing: var(--tracking-release-title);
 }
-p, h2 { margin: 0; }
-header p + p, .meta { color: var(--text-muted); }
-.meta { font: var(--type-meta); }
+
+p, h2 {
+  margin: 0;
+}
+
+header p + p, .meta {
+  color: var(--text-muted);
+}
+
+.meta {
+  font: var(--type-meta);
+}
+
 .release-hero__art {
   position: relative;
   width: min(var(--release-art-width, 25rem), 100%);
   padding-block: var(--space-5);
 }
+
 .stack {
   width: min(61%, calc(100% - 8rem));
   margin: auto;
@@ -174,6 +217,7 @@ header p + p, .meta { color: var(--text-muted); }
   aspect-ratio: var(--ratio);
   perspective: var(--release-perspective);
 }
+
 .card {
   position: absolute;
   inset: 0;
@@ -183,15 +227,23 @@ header p + p, .meta { color: var(--text-muted); }
   background: var(--color-cover-placeholder);
   box-shadow: var(--shadow-paper);
   z-index: calc(3 - var(--depth));
-  transform: translateX(calc(var(--side) * var(--release-stack-offset))) rotate(calc(var(--side) * var(--release-stack-angle)))
-    scale(calc(1 - var(--depth) * var(--release-stack-scale-step)));
+  transform: translateX(calc(var(--side) * var(--release-stack-offset))) rotate(calc(var(--side) * var(--release-stack-angle))) scale(calc(1 - var(--depth) * var(--release-stack-scale-step)));
 }
-.cover-link { position: absolute; inset: 0; }
+
+.cover-link {
+  position: absolute;
+  inset: 0;
+}
+
 .card:has(.cover-link:focus-visible) {
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--space-1);
 }
-.release-hero--podcast .card { border-radius: 6% / 4.5%; }
+
+.release-hero--podcast .card {
+  border-radius: 6% / 4.5%;
+}
+
 .card > :is(img, .podcast-cover) {
   width: 100%;
   height: 100%;
@@ -199,26 +251,48 @@ header p + p, .meta { color: var(--text-muted); }
   object-fit: cover;
   border-radius: inherit;
 }
+
 .release-hero__art button {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
 }
-.release-hero__art button:first-of-type { left: 0; }
-.release-hero__art button:last-of-type { right: 0; }
+
+.release-hero__art button:first-of-type {
+  left: 0;
+}
+
+.release-hero__art button:last-of-type {
+  right: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .card { transition: transform var(--motion-panel) var(--motion-easing); }
+  .card {
+    transition: transform var(--motion-panel) var(--motion-easing);
+  }
+
   @media (hover: hover) and (pointer: fine) {
-  .stack:hover .card:first-child {
-    transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg)) scale(var(--release-hover-scale));
-    transition-duration: var(--motion-feedback);
+    .stack:hover .card:first-child {
+      transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg)) scale(var(--release-hover-scale));
+      transition-duration: var(--motion-feedback);
+    }
   }
+  .card.leaving {
+    animation: flip var(--motion-flip) var(--motion-symmetric);
   }
-  .card.leaving { animation: flip var(--motion-flip) var(--motion-symmetric); }
+
   @keyframes flip {
-    0% { transform: none; z-index: 4; }
-    48% { transform: translateX(calc(var(--release-flip-distance) * var(--direction))) rotateY(calc(var(--release-flip-angle) * var(--direction))); z-index: 4; }
-    50% { z-index: 1; }
+    0% {
+      transform: none;
+      z-index: 4;
+    }
+    48% {
+      transform: translateX(calc(var(--release-flip-distance) * var(--direction))) rotateY(calc(var(--release-flip-angle) * var(--direction)));
+      z-index: 4;
+    }
+    50% {
+      z-index: 1;
+    }
   }
 }
 </style>

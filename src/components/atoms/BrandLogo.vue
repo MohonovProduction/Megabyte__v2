@@ -1,5 +1,5 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ alt: string; tone?: 'dark' | 'light' }>(), { tone: 'dark' })
+withDefaults(defineProps<{ alt: string; tone?: 'dark' | 'light' }>(), {tone: 'dark'})
 const logo = import.meta.env.BASE_URL + 'mb-logo.svg'
 </script>
 

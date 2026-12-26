@@ -1,12 +1,19 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import {computed} from 'vue'
 import IconButton from './IconButton.vue'
 import BaseButton from './BaseButton.vue'
 import AppIcon from './AppIcon.vue'
-import { playbackAction } from '@/utils/playbackAction'
-import type { PlaybackStatus } from '@/types/content'
+import {playbackAction} from '@/utils/playbackAction'
+import type {PlaybackStatus} from '@/types/content'
 
-const props = defineProps<{ status: PlaybackStatus; episodeTitle: string; disabled?: boolean; variant?: 'plain'; presentation?: 'text' | 'icon'; idleText?: string }>()
+const props = defineProps<{
+  status: PlaybackStatus;
+  episodeTitle: string;
+  disabled?: boolean;
+  variant?: 'plain';
+  presentation?: 'text' | 'icon';
+  idleText?: string
+}>()
 defineEmits<{ toggle: [] }>()
 
 const action = computed(() => playbackAction(props.status, props.idleText))
@@ -14,16 +21,17 @@ const action = computed(() => playbackAction(props.status, props.idleText))
 
 <template>
   <BaseButton v-if="presentation === 'text'" variant="primary" :disabled="disabled"
-    :aria-label="`${action.text}: ${episodeTitle}`" @click="$emit('toggle')">
-    <AppIcon :name="action.icon"/>{{ action.text }}
+              :aria-label="`${action.text}: ${episodeTitle}`" @click="$emit('toggle')">
+    <AppIcon :name="action.icon"/>
+    {{ action.text }}
   </BaseButton>
   <IconButton v-else
-    class="podcast-play-button"
-    :class="{ 'podcast-play-button--plain': variant === 'plain' }"
-    :icon="action.icon"
-    :label="`${action.label}: ${episodeTitle}`"
-    :disabled="disabled"
-    @click="$emit('toggle')"
+              class="podcast-play-button"
+              :class="{ 'podcast-play-button--plain': variant === 'plain' }"
+              :icon="action.icon"
+              :label="`${action.label}: ${episodeTitle}`"
+              :disabled="disabled"
+              @click="$emit('toggle')"
   />
 </template>
 
@@ -34,11 +42,23 @@ const action = computed(() => playbackAction(props.status, props.idleText))
   color: var(--text-on-accent);
   background: var(--surface-accent);
 }
-.podcast-play-button.ds-button:hover:not(:disabled) { background: var(--surface-accent-hover); }
-.podcast-play-button.podcast-play-button--plain { color: var(--text-primary); background: transparent; }
+
+.podcast-play-button.ds-button:hover:not(:disabled) {
+  background: var(--surface-accent-hover);
+}
+
+.podcast-play-button.podcast-play-button--plain {
+  color: var(--text-primary);
+  background: transparent;
+}
+
 .podcast-play-button.podcast-play-button--plain:is(:hover, :focus-visible):not(:disabled) {
   color: var(--text-on-selected);
   background: var(--surface-selected);
 }
-.podcast-play-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+
+.podcast-play-button:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
 </style>

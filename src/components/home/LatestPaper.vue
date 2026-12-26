@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BaseButton from '@/components/atoms/BaseButton.vue'
-import type { Paper } from '@/types/content'
+import type {Paper} from '@/types/content'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/atoms/BrandLogo.vue'
-import { onMounted, onUnmounted, ref, watch} from 'vue'
+import {onMounted, onUnmounted, ref, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
@@ -17,12 +17,14 @@ const menuOpen = ref(false)
 const query = ref('')
 const searchInput = ref<InstanceType<typeof SearchInput> | null>(null)
 let restoreSearchFocus = false
+
 function afterSwap() {
   if (!searchOpen.value && restoreSearchFocus) {
-    header.value?.querySelector<HTMLButtonElement>('[aria-label="Открыть поиск"]')?.focus({ preventScroll: true })
+    header.value?.querySelector<HTMLButtonElement>('[aria-label="Открыть поиск"]')?.focus({preventScroll: true})
     restoreSearchFocus = false
   }
 }
+
 const scrollThreshold = 12
 let scrollAnchor = 0
 
@@ -66,7 +68,7 @@ function openSearch() {
   searchOpen.value = true
 }
 
-watch(searchInput, input => input?.focus(), { flush: 'post' })
+watch(searchInput, input => input?.focus(), {flush: 'post'})
 
 function closeSearch(restoreFocus = true) {
   restoreSearchFocus = restoreFocus
@@ -84,7 +86,7 @@ function submitSearch() {
 
 <template>
   <header ref="header" class="header tw:sticky tw:block tw:mx-auto tw:px-3 tw:py-2 tw:overflow-hidden tw:layer-header tw:no-border tw:rounded-pill tw:bg-page tw:shadow-header"
-    :class="{ 'header--search': searchOpen, 'header--scroll-hidden': hiddenOnScroll && !searchOpen && !menuOpen }">
+          :class="{ 'header--search': searchOpen, 'header--scroll-hidden': hiddenOnScroll && !searchOpen && !menuOpen }">
     <Transition name="header-swap" mode="out-in" @after-enter="afterSwap">
       <form v-if="searchOpen" key="search" class="header-search tw:w-full tw:h-full tw:grid tw:items-center tw:gap-2" role="search" @submit.prevent="submitSearch">
         <SearchInput ref="searchInput" v-model="query" variant="header" label="Поиск по статьям" @keydown.esc="closeSearch()"/>

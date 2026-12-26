@@ -2,7 +2,7 @@
 import {computed, onMounted, ref} from 'vue'
 import {fetchTopicArticles} from '@/api/articles'
 import {stories} from '@/api/mocks/home'
-import type { Story } from '@/types/content'
+import type {Story} from '@/types/content'
 import {usePagedContent} from '@/composables/usePagedContent'
 import {usePodcastChartStore} from '@/stores/podcastChart'
 import {usePlayerStore} from '@/stores/player'

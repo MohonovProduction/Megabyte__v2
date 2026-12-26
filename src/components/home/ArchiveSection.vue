@@ -30,7 +30,7 @@ const {items, page, total, pageCount, loading, error, requestedSize, selectPage,
 
 useGridPagination(section, selectSize)
 onScopeDispose(() => controller?.abort())
-defineExpose({ retry })
+defineExpose({retry})
 </script>
 
 <template>

@@ -8,7 +8,9 @@ const root = ref<HTMLElement>()
 const panelId = useId()
 const reasonId = useId()
 const open = ref(false)
-watch(() => props.unavailable, unavailable => { if (unavailable) open.value = false })
+watch(() => props.unavailable, unavailable => {
+  if (unavailable) open.value = false
+})
 
 function close() {
   open.value = false
@@ -65,7 +67,9 @@ onUnmounted(() => {
   gap: var(--space-2)
 }
 
-.filter-unavailable { margin-block: var(--space-1) 0; }
+.filter-unavailable {
+  margin-block: var(--space-1) 0;
+}
 
 button.filter-trigger[aria-expanded=true] {
   background: var(--surface-selected);

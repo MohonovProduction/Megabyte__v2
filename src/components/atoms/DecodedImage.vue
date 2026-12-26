@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import {computed, ref, watch} from 'vue'
 
 const props = defineProps<{ src: string; sizes?: string; srcset?: string; fallbackSrc?: string }>()
 const emit = defineEmits<{ error: []; fallback: [] }>()
@@ -8,8 +8,12 @@ const retry = ref(false)
 const resolvedSrc = computed(() => retry.value && props.fallbackSrc ? props.fallbackSrc : props.src)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 
-watch(() => props.src, () => { retry.value = false })
-watch(resolvedSrc, () => { state.value = 'loading' }, { flush: 'sync' })
+watch(() => props.src, () => {
+  retry.value = false
+})
+watch(resolvedSrc, () => {
+  state.value = 'loading'
+}, {flush: 'sync'})
 
 function fail() {
   if (!retry.value && props.fallbackSrc && props.fallbackSrc !== props.src) {
@@ -35,5 +39,5 @@ async function show(event: Event) {
 
 <template>
   <img :key="resolvedSrc" ref="element" :sizes="retry ? undefined : sizes" :srcset="retry ? undefined : srcset" :src="resolvedSrc" decoding="async"
-    :class="{ 'decoded-image--loading': state === 'loading', 'decoded-image--ready': state === 'ready' }" @load="show" @error="fail" />
+       :class="{ 'decoded-image--loading': state === 'loading', 'decoded-image--ready': state === 'ready' }" @load="show" @error="fail"/>
 </template>

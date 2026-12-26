@@ -2,7 +2,7 @@
 import AvatarImage from '@/components/atoms/AvatarImage.vue'
 import {computed, onMounted, onUnmounted, ref} from 'vue'
 import type {CatalogFilters, FilterOption} from '@/utils/catalog'
-import { contentCompactQuery } from '@/utils/breakpoints'
+import {contentCompactQuery} from '@/utils/breakpoints'
 import SearchInput from './SearchInput.vue'
 import MultiSelect from './MultiSelect.vue'
 import BottomSheet from './BottomSheet.vue'
@@ -18,6 +18,7 @@ const media = window.matchMedia(contentCompactQuery)
 const mobile = ref(media.matches)
 const sheet = ref('')
 const opener = ref<HTMLElement>()
+
 function showSheet(label: string, event: MouseEvent) {
   opener.value = event.currentTarget as HTMLElement
   sheet.value = label
@@ -58,7 +59,9 @@ const selectedTags = computed(() => props.tags?.filter(tag => filters.value.tags
         <div v-if="people.length" class="switches chosen people">
           <BaseChip v-for="person in people" :key="person.id" removable :label="person.name" :remove-label="'Убрать автора ' + person.name"
                     @select="filters.authors = filters.authors.filter(id => id !== person.id)">
-            <template #leading><AvatarImage :src="person.avatar" size="chip"/></template>
+            <template #leading>
+              <AvatarImage :src="person.avatar" size="chip"/>
+            </template>
           </BaseChip>
         </div>
         <div v-if="selectedTags.length" class="switches chosen">

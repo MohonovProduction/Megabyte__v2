@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import BaseButton from '@/components/atoms/BaseButton.vue'
-import { onScopeDispose, ref, watch } from 'vue'
+import {onScopeDispose, ref, watch} from 'vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
-import { saveIssuePdf } from '@/utils/pdfDownload'
+import {saveIssuePdf} from '@/utils/pdfDownload'
 
 const props = defineProps<{ url: string; issueId: string }>()
 const loading = ref(false)
@@ -13,6 +13,7 @@ function cancel() {
   request?.abort()
   request = undefined
 }
+
 watch(() => props.url, () => {
   cancel()
   loading.value = false
@@ -42,11 +43,12 @@ async function download() {
 <template>
   <div class="pdf-download tw:grid tw:justify-items-start tw:gap-2">
     <BaseButton class="pdf-download__button" type="button"
-      :busy="loading" @click="download">
+                :busy="loading" @click="download">
       <AppIcon name="download"/>
       {{ loading ? 'Подготовка PDF…' : 'Скачать PDF' }}
     </BaseButton>
-    <p v-if="failed" class="pdf-download__error editorial-meta tw:m-0" role="alert">Не удалось скачать PDF. Попробуйте ещё раз.</p>
+    <p v-if="failed" class="pdf-download__error editorial-meta tw:m-0" role="alert">Не удалось скачать PDF. Попробуйте
+      ещё раз.</p>
     <span class="sr-only" role="status">{{ loading ? 'Готовим файл к скачиванию' : '' }}</span>
   </div>
 </template>
