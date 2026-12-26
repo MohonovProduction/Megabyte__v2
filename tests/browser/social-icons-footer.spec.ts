@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test'
+import { siVk, siYoutube, siTelegram } from 'simple-icons'
 
 const socials = [
-  { label: 'Мегабайт во ВКонтакте', href: 'https://vk.com/mb.news', symbol: 'groups', text: 'ВКонтакте' },
-  { label: 'Мегабайт на YouTube', href: 'https://www.youtube.com/channel/UCegddXXdbb8UqwLtjkjCTxA', symbol: 'play_circle', text: 'YouTube' },
-  { label: 'Мегабайт в Telegram', href: 'https://t.me/megabyte_media', symbol: 'send', text: 'Telegram' },
+  { label: 'Мегабайт во ВКонтакте', href: 'https://vk.com/mb.news', path: siVk.path, text: 'ВКонтакте' },
+  { label: 'Мегабайт на YouTube', href: 'https://www.youtube.com/channel/UCegddXXdbb8UqwLtjkjCTxA', path: siYoutube.path, text: 'YouTube' },
+  { label: 'Мегабайт в Telegram', href: 'https://t.me/megabyte_media', path: siTelegram.path, text: 'Telegram' },
 ]
 
 async function mockApi(page: import('@playwright/test').Page) {
@@ -11,28 +12,23 @@ async function mockApi(page: import('@playwright/test').Page) {
     route.fulfill({ json: { count: 0, results: [], next: null }, headers: { 'Access-Control-Allow-Origin': '*' } }))
 }
 
-test('social links use local Material Symbols and retain network names and targets', async ({ page }) => {
+test('social links use the original Simple Icons brand marks and retain network names and targets', async ({ page }) => {
   await mockApi(page)
   // The navigation intentionally hides social icons at compact widths.
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/articles')
-  for (const { label, href, symbol, text } of socials) {
+  for (const { label, href, path, text } of socials) {
     const link = page.locator('.header').getByRole('link', { name: label })
     await expect(link).toBeVisible()
     await expect(link).toHaveAttribute('href', href)
-    const icon = link.locator('.app-icon.material-symbols-rounded')
-    await expect(icon).toHaveText(symbol)
+    const icon = link.locator('svg.social-icon')
+    await expect(icon).toBeVisible()
     await expect(icon).toHaveAttribute('aria-hidden', 'true')
-    // A ligature unavailable in a subset would show clipped plain text.
-    const shapedWidth = await icon.evaluate(async element => {
-      await document.fonts.ready
-      const style = getComputedStyle(element)
-      const context = document.createElement('canvas').getContext('2d')!
-      context.font = `${style.fontSize} ${style.fontFamily}`
-      return context.measureText(element.textContent ?? '').width / parseFloat(style.fontSize)
-    })
-    expect(shapedWidth).toBeGreaterThan(0.7)
-    expect(shapedWidth).toBeLessThan(1.3)
+    await expect(icon).toHaveAttribute('viewBox', '0 0 24 24')
+    await expect(icon.locator('path')).toHaveAttribute('d', path)
+    await expect(icon.locator('path')).toHaveAttribute('fill', 'currentColor')
+    await expect(icon).toHaveCSS('inline-size', '18px')
+    await expect(icon).toHaveCSS('block-size', '18px')
     await expect(page.locator('.footer').getByRole('link', { name: text, exact: true })).toHaveAttribute('href', href)
   }
   await page.setViewportSize({ width: 390, height: 844 })

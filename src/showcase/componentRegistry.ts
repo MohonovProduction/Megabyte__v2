@@ -42,7 +42,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       example('EditorialSkeleton', 'layout', 'Скелетоны в редакционной раскладке.'),
       example('IconButton', 'atoms', 'Круглая кнопка с иконкой для каруселей и плеера.'),
       embedded('PdfSheet', 'Рендер локальной страницы PDF, состояние загрузки и ошибки.', 'pdf-reader-demo'),
-      embedded('SocialIcon', 'Семантические Material Symbols внутри SocialLinks в шапке; названия сетей доступны по ссылкам.', 'layout'),
+      embedded('SocialIcon', 'Фирменные SVG-иконки соцсетей Simple Icons внутри SocialLinks; названия сетей доступны по ссылкам.', 'layout'),
     ],
   },
   {
