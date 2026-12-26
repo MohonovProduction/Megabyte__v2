@@ -5,7 +5,7 @@ import type { FilterOption } from '@/utils/catalog'
 import FilterPopover from './FilterPopover.vue'
 import SearchInput from './SearchInput.vue'
 import AppIcon from '../atoms/AppIcon.vue'
-const props = defineProps<{ label: string; icon: string; options: FilterOption[]; people?: boolean }>()
+const props = defineProps<{ label: string; icon: string; options: FilterOption[]; people?: boolean; unavailable?: string }>()
 const selected = defineModel<string[]>({ required: true })
 const search = ref('')
 const choices = computed(() => props.options.filter(item =>
@@ -16,7 +16,7 @@ function toggle(id: string) {
 }
 </script>
 <template>
-  <FilterPopover :label="label" :icon="icon">
+  <FilterPopover :label="label" :icon="icon" :unavailable="unavailable">
     <SearchInput v-model="search" :label="people ? 'Поиск по авторам' : 'Поиск по тегам'"/>
     <div class="options" role="group" :aria-label="label">
       <button v-for="item in choices" :key="item.id" type="button" :aria-pressed="selected.includes(item.id)" @click="toggle(item.id)">

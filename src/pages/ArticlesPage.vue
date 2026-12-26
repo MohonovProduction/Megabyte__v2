@@ -30,7 +30,6 @@ let observer: IntersectionObserver
 let source: ReturnType<typeof catalogSource>
 let timer: number | undefined
 
-// Tags are deliberately omitted until the archive exposes a real tag filter.
 async function more() {
   if (busy.value || offset.value === null) return
   const {signal} = request

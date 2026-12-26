@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import {onMounted, onUnmounted, ref, useId} from 'vue'
+import {onMounted, onUnmounted, ref, useId, watch} from 'vue'
 import BaseButton from '../atoms/BaseButton.vue'
 import AppIcon from '../atoms/AppIcon.vue'
 
-defineProps<{ label: string; icon: string }>()
+const props = defineProps<{ label: string; icon: string; unavailable?: string }>()
 const root = ref<HTMLElement>()
 const panelId = useId()
+const reasonId = useId()
 const open = ref(false)
+watch(() => props.unavailable, unavailable => { if (unavailable) open.value = false })
 
 function close() {
   open.value = false
@@ -36,14 +38,17 @@ onUnmounted(() => {
 <template>
   <div ref="root" class="filter-pop" @keydown.esc="onEscape">
     <div class="switches">
-      <BaseButton data-filter-trigger class="filter-trigger" :aria-expanded="open" :aria-controls="open ? panelId : undefined" @click="open = !open">
+      <BaseButton data-filter-trigger class="filter-trigger" :disabled="Boolean(unavailable)"
+                  :aria-describedby="unavailable ? reasonId : undefined"
+                  :aria-expanded="unavailable ? undefined : open" :aria-controls="open ? panelId : undefined" @click="open = !open">
         <AppIcon :name="icon"/>
         {{ label }}
         <AppIcon name="expand_more"/>
       </BaseButton>
     </div>
+    <p v-if="unavailable" :id="reasonId" class="editorial-meta filter-unavailable">{{ unavailable }}</p>
     <Transition name="filter">
-      <div v-if="open" :id="panelId" class="filter-panel" data-lenis-prevent>
+      <div v-if="open && !unavailable" :id="panelId" class="filter-panel" data-lenis-prevent>
         <slot :close="close"/>
       </div>
     </Transition>
@@ -64,6 +69,8 @@ onUnmounted(() => {
   justify-content: center;
   gap: var(--space-2)
 }
+
+.filter-unavailable { margin-block: var(--space-1) 0; }
 
 button.filter-trigger[aria-expanded=true] {
   background: var(--surface-selected);

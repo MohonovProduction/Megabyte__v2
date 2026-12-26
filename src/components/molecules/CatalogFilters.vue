@@ -31,6 +31,7 @@ function resize() {
 onMounted(() => media.addEventListener('change', resize))
 onUnmounted(() => media.removeEventListener('change', resize))
 const people = computed(() => props.authors.filter(a => filters.value.authors.includes(a.id)))
+const selectedTags = computed(() => props.tags?.filter(tag => filters.value.tags.includes(tag.id)) ?? [])
 </script>
 
 <template>
@@ -48,10 +49,11 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
     <component :is="mobile ? BottomSheet : 'div'" v-if="!mobile || sheet" :label="sheet" :opener="mobile ? opener : undefined" @close="sheet = ''">
       <div v-if="!mobile || sheet === 'Фильтрация'" class="fields">
         <SearchInput v-model="filters.query" label="Поиск по статьям"/>
-        <div class="selectors" :class="{ 'selectors--no-tags': !tags?.length }">
+        <div class="selectors">
           <MultiSelect v-model="filters.authors" :options="authors" label="Авторы" icon="person" people/>
           <DatePicker v-model="filters.day"/>
-          <MultiSelect v-if="tags?.length" v-model="filters.tags" :options="tags" label="Теги" icon="tag"/>
+          <MultiSelect v-model="filters.tags" :options="tags ?? []" label="Теги" icon="tag"
+                       :unavailable="tags === undefined ? 'Фильтр по тегам пока недоступен' : undefined"/>
         </div>
         <div v-if="people.length" class="switches chosen people">
           <BaseChip v-for="person in people" :key="person.id" removable :label="person.name" :remove-label="'Убрать автора ' + person.name"
@@ -59,9 +61,9 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
             <template #leading><AvatarImage :src="person.avatar" size="chip"/></template>
           </BaseChip>
         </div>
-        <div v-if="tags?.length && filters.tags.length" class="switches chosen">
-          <BaseChip v-for="tag in filters.tags" :key="tag" removable :label="tag" :aria-label="'Убрать тег ' + tag"
-                    @select="filters.tags = filters.tags.filter(id => id !== tag)"/>
+        <div v-if="selectedTags.length" class="switches chosen">
+          <BaseChip v-for="tag in selectedTags" :key="tag.id" removable :label="tag.name" :remove-label="'Убрать тег ' + tag.name"
+                    @select="filters.tags = filters.tags.filter(id => id !== tag.id)"/>
         </div>
       </div>
       <SegmentedControl v-if="!mobile || sheet === 'Сортировка'" v-model="filters.oldest" class="order"
@@ -80,7 +82,6 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
   gap: var(--column-gap)
 }
 
-.selectors--no-tags { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .order {
   width: fit-content;
@@ -118,7 +119,7 @@ const people = computed(() => props.authors.filter(a => filters.value.authors.in
 }
 
 @media (width < 768px) {
-  .selectors, .selectors--no-tags {
+  .selectors {
     grid-template-columns:1fr;
     gap: var(--space-2)
   }

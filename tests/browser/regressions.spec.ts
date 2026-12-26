@@ -9,7 +9,7 @@ test('display title keeps its intended weight at the desktop breakpoint', async 
   }
 })
 
-test('article listing keeps visible keyboard focus and does not offer unimplemented tags', async ({ page }) => {
+test('article listing keeps visible keyboard focus and explains unavailable tag filtering', async ({ page }) => {
   await page.route('https://mbradio.ru/api/**', route => {
     const url = new URL(route.request().url())
     const body = url.pathname.includes('/authors') ? [] : { count: 1, results: [{ id: 1, title: 'Проверочная статья', description: 'Текст для проверки', published_date: '2026-12-01', topic: 'science' }] }
@@ -23,7 +23,12 @@ test('article listing keeps visible keyboard focus and does not offer unimplemen
   if (await page.getByRole('button', { name: 'Фильтрация' }).isVisible()) {
     await page.getByRole('button', { name: 'Фильтрация' }).click()
   }
-  await expect(page.getByRole('button', { name: 'Теги' })).toHaveCount(0)
+  const tags = page.getByRole('button', { name: 'Теги' })
+  await expect(tags).toBeVisible()
+  await expect(tags).toBeDisabled()
+  await expect(tags).toHaveAccessibleDescription('Фильтр по тегам пока недоступен')
+  await expect(page.getByText('Фильтр по тегам пока недоступен')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Авторы' })).toBeEnabled()
 })
 
 test('semantic accent follows a scoped theme, and filter breakpoint changes at 768px', async ({ page }) => {
