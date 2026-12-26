@@ -31,7 +31,7 @@ function close() {
 
 <template>
   <Transition name="mini-player">
-    <aside v-if="player.track" ref="panel" class="mini-player" :class="{ 'mini-player--inline': inline }" aria-label="Плеер">
+    <aside v-if="player.track" ref="panel" class="mini-player tw:fixed tw:layer-player tw:mx-auto tw:box-border tw:grid tw:items-center tw:gap-4 tw:p-player-padding tw:text-primary tw:bg-paper tw:rounded-card tw:shadow-floating-panel tw:type-body" :class="{ 'mini-player--inline': inline }" aria-label="Плеер">
       <PodcastPlayButton class="mini-player__toggle" :status="player.status" :episode-title="player.track.title"
                          @toggle="player.track && player.toggle(player.track)"/>
       <IconButton class="mini-player__next" icon="skip_next" label="Следующий выпуск"

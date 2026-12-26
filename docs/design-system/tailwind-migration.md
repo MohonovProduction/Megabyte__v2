@@ -50,3 +50,11 @@ Header и footer применяют token utilities; остаток header-speci
 ### Этап 6 — композиции страниц
 
 Home, Article/Story/Topic, Author, About, Podcasts и Newspaper переведены на общие utilities секций, сеток, отступов и размеров. Сохранены вложенные scoped overrides заголовков печатного каталога. Контент About не изменён. 43 unit, static gates и 36 browser regression tests, после восстановления контекстного правила заголовков повторены ещё 6 route/showcase tests. 36 снимков: 28 exact, 0,023% mean / 0,17% max (тот же diff, что на пилоте).
+
+### Этап 7 — сложные области CSS и границы владения
+
+Reader page/article, статическая раскладка PDF reader/toolbar/spreads и mini-player используют общие utilities; алгоритмы просмотра, загрузки, перелистывания, reduced motion и управления плеером не менялись. Устранён конфликт имён spacing/container, который мог ограничить ширину About до высоты reader; alias высоты называется reader-min-height, ширины — reader. Тест PDF showcase ждёт реальные листы внутри готового reader, а не временный preview узел, устраняя гонку загрузки.
+
+`catalog.css` удалён: `editorial-controls.css` отвечает за общие переключатели, пагинацию, print pairs и контекстные editorial overrides; `podcasts.css` за каталог серий и chart; `reader-controls.css` за обложку выпуска, PDF fallback и TOC; `player.css` за fixed/inline player, responsive layout, safe-area и его переходы. Mobile menu перенесён из motion.css в header.css. Сохранены точные исключения literal allowlist с новыми путями, не добавлены blanket exemptions.
+
+Проверено: 43 unit, 76 Chromium desktop/mobile, обе production/showcase сборки, lint/typecheck/scanner без ошибок; 36 снимков дают ровно тот же diff, что на этапе 3.

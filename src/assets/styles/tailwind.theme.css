@@ -58,6 +58,8 @@
   --spacing-icon-xl: var(--icon-size-xl);
   --spacing-header-layout: var(--header-layout-gap);
   --spacing-player-clearance: var(--player-menu-clearance);
+  --spacing-reader-min-height: var(--reader-min-height);
+  --spacing-player-padding: var(--player-padding);
   --spacing-pagination-gap: var(--pagination-gap-width);
 
   --radius-*: initial;
@@ -135,3 +137,5 @@
 @utility layer-sticky { z-index: var(--layer-sticky); }
 @utility break-anywhere { overflow-wrap: anywhere; }
 @utility grid-cols-card-compact { grid-template-columns: var(--compact-cover) minmax(0, 1fr); }
+
+@utility layer-player { z-index: var(--layer-player); }

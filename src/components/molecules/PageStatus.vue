@@ -6,7 +6,7 @@ withDefaults(defineProps<{ title: string; caption?: string; description?: string
 const titleId = useId()
 </script>
 <template>
-  <div :class="embedded ? undefined : variant === 'reader' ? 'reader-page' : 'editorial-home tw:grid tw:grid-cols-1 tw:gap-section tw:page-container tw:mx-auto tw:pt-8 tw:pb-section'">
+  <div :class="embedded ? undefined : variant === 'reader' ? 'reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section' : 'editorial-home tw:grid tw:grid-cols-1 tw:gap-section tw:page-container tw:mx-auto tw:pt-8 tw:pb-section'">
     <section class="editorial-section page-status tw:grid tw:gap-content tw:min-w-0" :class="{ 'page-status--embedded': embedded, 'reader-heading': variant === 'reader' }" :aria-labelledby="titleId">
       <p v-if="caption" class="editorial-meta">{{ caption }}</p>
       <h1 :id="titleId">{{ title }}</h1>

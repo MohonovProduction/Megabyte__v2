@@ -32,7 +32,7 @@ onScopeDispose(() => controller.abort())
 </script>
 
 <template>
-  <div class="reader-page about-page">
+  <div class="reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section about-page">
     <div class="about-column tw:grid tw:gap-section tw:w-full tw:max-w-reader tw:min-w-0 tw:mx-auto tw:type-reader tw:text-left tw:break-anywhere">
       <header class="editorial-section about-intro tw:grid tw:gap-content tw:min-w-0">
         <h1 class="about-intro__title">О нас</h1>

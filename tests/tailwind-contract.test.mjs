@@ -57,6 +57,9 @@ test('Tailwind bridge keeps one token source and no default palette, arbitrary s
   assert.match(theme, /--breakpoint-content: 768px/)
   assert.match(theme, /--breakpoint-editorial: 960px/)
   assert.match(theme, /--breakpoint-wide: 1200px/)
+  assert.match(theme, /--spacing-reader-min-height: var\(--reader-min-height\)/)
+  assert.match(theme, /--container-reader: var\(--reader-measure\)/)
+  assert.doesNotMatch(theme, /--spacing-reader:/, 'Spacing alias must not shadow the reader width container')
   // Every bridge declaration maps to a canonical value, except resets, zero and named media boundaries.
   for (const match of theme.matchAll(/^ {2}(--[\w*-]+): ([^;]+);/gm)) {
     const [, name, value] = match

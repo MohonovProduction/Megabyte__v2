@@ -10,4 +10,7 @@
 
 @import './editorial.css';
 @import './reader.css';
-@import './catalog.css';
+@import './editorial-controls.css';
+@import './podcasts.css';
+@import './reader-controls.css';
+@import './player.css';

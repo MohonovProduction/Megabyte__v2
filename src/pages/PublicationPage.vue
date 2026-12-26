@@ -66,9 +66,9 @@ watch(article, (value) => {
 </script>
 
 <template>
-  <div class="reader-page" :style="accent" :aria-busy="status === 'loading'">
+  <div class="reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section" :style="accent" :aria-busy="status === 'loading'">
     <template v-if="article">
-      <article :key="id" class="reader-article">
+      <article :key="id" class="reader-article tw:grid tw:min-w-0 tw:gap-8">
         <template v-if="editorialLayout">
           <header class="reader-heading reader-editorial-heading">
             <h1>{{ article.title }}</h1>
@@ -114,7 +114,7 @@ watch(article, (value) => {
       </article>
       <ArticleRecommendations :key="id" :id="id"/>
     </template>
-    <div v-else-if="status === 'loading'" class="reader-article" aria-hidden="true">
+    <div v-else-if="status === 'loading'" class="reader-article tw:grid tw:min-w-0 tw:gap-8" aria-hidden="true">
       <template v-if="editorialLayout">
         <div class="reader-heading reader-editorial-heading">
           <span class="editorial-skeleton__line editorial-shimmer"/>

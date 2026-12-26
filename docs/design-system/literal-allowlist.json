@@ -1,80 +1,17 @@
 [
   {
-    "file": "assets/styles/catalog.css",
+    "file": "assets/styles/editorial-controls.css",
     "prop": "width",
     "value": "1px",
     "count": 1,
     "reason": "Visually hidden or intersection-observer sentinel; intrinsic accessibility geometry."
   },
   {
-    "file": "assets/styles/catalog.css",
+    "file": "assets/styles/editorial-controls.css",
     "prop": "height",
     "value": "1px",
     "count": 1,
     "reason": "Visually hidden or intersection-observer sentinel; intrinsic accessibility geometry."
-  },
-  {
-    "file": "assets/styles/catalog.css",
-    "prop": "grid-template-columns",
-    "value": "var(--size-tap) var(--size-tap) minmax(0, 1fr) minmax(12rem, 1.4fr) var(--size-tap)",
-    "count": 1,
-    "reason": "Intrinsic grid tracks for time measures and player metadata; component layout rather than spacing."
-  },
-  {
-    "file": "assets/styles/catalog.css",
-    "prop": "max-block-size",
-    "value": "calc(100dvh - var(--player-viewport-space) - env(safe-area-inset-top) - var(--space-4))",
-    "count": 1,
-    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
-  },
-  {
-    "file": "assets/styles/catalog.css",
-    "prop": "z-index",
-    "value": "1",
-    "count": 2,
-    "reason": "Local stacking context or overlay order within the owning component; not a global layer."
-  },
-  {
-    "file": "assets/styles/catalog.css",
-    "prop": "max-height",
-    "value": "60svh",
-    "count": 1,
-    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
-  },
-  {
-    "file": "assets/styles/catalog.css",
-    "prop": "max-width",
-    "value": "min(calc(var(--toc-width) + var(--space-12)), 36vw)",
-    "count": 1,
-    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
-  },
-  {
-    "file": "assets/styles/catalog.css",
-    "prop": "max-block-size",
-    "value": "min(var(--sheet-height), calc(100dvh - var(--toc-sheet-edge) - max(var(--space-4), env(safe-area-inset-top))))",
-    "count": 1,
-    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
-  },
-  {
-    "file": "assets/styles/catalog.css",
-    "prop": "max-block-size",
-    "value": "40svh",
-    "count": 1,
-    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
-  },
-  {
-    "file": "assets/styles/catalog.css",
-    "prop": "grid-template-columns",
-    "value": "var(--size-tap) var(--episode-cover) minmax(0, 1fr) 8ch",
-    "count": 1,
-    "reason": "Intrinsic grid tracks for time measures and player metadata; component layout rather than spacing."
-  },
-  {
-    "file": "assets/styles/catalog.css",
-    "prop": "grid-template-columns",
-    "value": "var(--size-tap) var(--episode-cover) minmax(0, 2fr) minmax(0, 1fr) 8ch",
-    "count": 1,
-    "reason": "Intrinsic grid tracks for time measures and player metadata; component layout rather than spacing."
   },
   {
     "file": "assets/styles/editorial.css",
@@ -119,16 +56,79 @@
     "reason": "Header-specific legacy geometry, local stacking or translucent surface; preserve until cleanup."
   },
   {
-    "file": "assets/styles/motion.css",
+    "file": "assets/styles/header.css",
     "prop": "inline-size",
     "value": "min(var(--mobile-menu-width), calc(100vw - var(--space-8)))",
     "count": 1,
     "reason": "Viewport bound keeps menu inside screen; its maximum width now uses a component token."
   },
   {
-    "file": "assets/styles/motion.css",
+    "file": "assets/styles/header.css",
     "prop": "max-block-size",
     "value": "calc(100dvh - var(--menu-edge) - var(--menu-size) - var(--space-8))",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/player.css",
+    "prop": "grid-template-columns",
+    "value": "var(--size-tap) var(--size-tap) minmax(0, 1fr) minmax(12rem, 1.4fr) var(--size-tap)",
+    "count": 1,
+    "reason": "Intrinsic grid tracks for time measures and player metadata; component layout rather than spacing."
+  },
+  {
+    "file": "assets/styles/player.css",
+    "prop": "max-block-size",
+    "value": "calc(100dvh - var(--player-viewport-space) - env(safe-area-inset-top) - var(--space-4))",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/podcasts.css",
+    "prop": "grid-template-columns",
+    "value": "var(--size-tap) var(--episode-cover) minmax(0, 1fr) 8ch",
+    "count": 1,
+    "reason": "Intrinsic grid tracks for time measures and player metadata; component layout rather than spacing."
+  },
+  {
+    "file": "assets/styles/podcasts.css",
+    "prop": "grid-template-columns",
+    "value": "var(--size-tap) var(--episode-cover) minmax(0, 2fr) minmax(0, 1fr) 8ch",
+    "count": 1,
+    "reason": "Intrinsic grid tracks for time measures and player metadata; component layout rather than spacing."
+  },
+  {
+    "file": "assets/styles/reader-controls.css",
+    "prop": "z-index",
+    "value": "1",
+    "count": 2,
+    "reason": "Local stacking context or overlay order within the owning component; not a global layer."
+  },
+  {
+    "file": "assets/styles/reader-controls.css",
+    "prop": "max-height",
+    "value": "60svh",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/reader-controls.css",
+    "prop": "max-width",
+    "value": "min(calc(var(--toc-width) + var(--space-12)), 36vw)",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/reader-controls.css",
+    "prop": "max-block-size",
+    "value": "min(var(--sheet-height), calc(100dvh - var(--toc-sheet-edge) - max(var(--space-4), env(safe-area-inset-top))))",
+    "count": 1,
+    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
+  },
+  {
+    "file": "assets/styles/reader-controls.css",
+    "prop": "max-block-size",
+    "value": "40svh",
     "count": 1,
     "reason": "Viewport/character-relative sizing and responsive layout mechanics."
   },

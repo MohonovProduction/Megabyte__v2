@@ -1,0 +1,267 @@
+.toc-sheet button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--size-tap);
+    height: var(--size-tap);
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.issue {
+    width: min(100%, var(--reader-cover-width));
+    margin: auto;
+    display: grid;
+    gap: var(--space-3);
+}
+
+.issue img {
+    width: 100%;
+}
+
+.pdf-sheet {
+    position: relative;
+    aspect-ratio: var(--paper-ratio);
+    width: 100%;
+}
+
+.pdf-sheet :is(canvas,img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.pdf-sheet--preview {
+    aspect-ratio: var(--issue-preview-ratio, var(--paper-ratio));
+}
+
+.issue__download-placeholder {
+    block-size: var(--size-tap);
+    inline-size: min(100%, var(--author-avatar-size));
+}
+
+.pdf-sheet__cover {
+    z-index: 1;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .pdf-cover-leave-active {
+        transition: opacity var(--motion-feedback) var(--motion-easing);
+    }
+
+    .pdf-cover-leave-to {
+        opacity: 0;
+    }
+}
+
+.pdf-reader__error, .pdf-sheet__error {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    background: var(--color-surface);
+}
+
+.pdf-sheet__error {
+    position: absolute;
+    inset: auto var(--space-2) var(--space-2);
+}
+
+.pdf-reader__error :is(p,a), .pdf-sheet__error p {
+    margin: 0;
+}
+
+.toc, .toc-trigger {
+    position: fixed;
+    right: var(--space-4);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: var(--layer-toc);
+}
+
+.toc {
+    --toc-motion: var(--motion-list) var(--motion-easing);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: max-content;
+    max-height: 60svh;
+    max-width: var(--size-tap);
+    min-width: var(--size-tap);
+    overflow: hidden auto;
+    scrollbar-width: none;
+    padding: var(--space-2);
+    border-radius: var(--radius-small);
+    transition: max-width var(--toc-motion), padding-inline-start var(--toc-motion),
+    background-color var(--toc-motion), box-shadow var(--toc-motion);
+}
+
+.toc.expanded {
+    max-width: min(calc(var(--toc-width) + var(--space-12)), 36vw);
+    padding-inline-start: var(--space-5);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-paper);
+}
+
+.toc a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--space-6);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    height: var(--toc-collapsed-item);
+    min-width: 0;
+    color: var(--text-muted);
+    font: var(--type-meta);
+    transition: height var(--toc-motion), color var(--motion-feedback) var(--motion-easing);
+}
+
+.toc.expanded a {
+    height: var(--space-6);
+}
+
+.toc:not(.expanded) a {
+    pointer-events: none;
+}
+
+.toc:not(.expanded) a:focus-visible {
+    outline: none;
+}
+
+.toc:not(.expanded) a:focus-visible i {
+    outline: var(--focus-width) solid var(--focus-color);
+    outline-offset: var(--space-1);
+}
+
+.toc a span {
+    padding-inline-end: var(--space-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transform: translateX(var(--space-1));
+    transition: opacity var(--motion-feedback) var(--motion-easing),
+    transform var(--motion-feedback) var(--motion-easing);
+}
+
+.toc.expanded a span {
+    opacity: 1;
+    transform: none;
+}
+
+.toc-trigger {
+    display: none;
+}
+
+.toc i, .toc-trigger i {
+    display: block;
+    width: var(--space-3);
+    height: var(--toc-line-height);
+    border-radius: var(--radius-pill);
+    background: var(--color-muted);
+    justify-self: end;
+    transition: width var(--motion-feedback) var(--motion-easing),
+    background-color var(--motion-feedback) var(--motion-easing);
+}
+
+.toc [aria-current] i, .toc-trigger i.active {
+    width: var(--space-6);
+    background: var(--surface-accent);
+}
+
+.toc [aria-current], .toc-sheet [aria-current] {
+    color: var(--text-accent);
+}
+
+.toc-sheet {
+    --toc-sheet-edge: var(--player-edge);
+    position: fixed;
+    inset: auto max(var(--space-4), env(safe-area-inset-right)) var(--toc-sheet-edge) max(var(--space-4), env(safe-area-inset-left));
+    inline-size: auto;
+    max-inline-size: var(--player-width);
+    max-block-size: min(var(--sheet-height), calc(100dvh - var(--toc-sheet-edge) - max(var(--space-4), env(safe-area-inset-top))));
+    margin: 0 auto;
+    border: 0;
+    padding: 0;
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-floating-panel);
+    background: var(--color-surface);
+    color: var(--text-primary);
+    overscroll-behavior: contain;
+}
+
+.site-shell:has(.mini-player:not(.mini-player--inline)) .toc-sheet {
+    --toc-sheet-edge: var(--player-viewport-space);
+}
+
+.toc-sheet::backdrop {
+    background: var(--overlay-backdrop-toc);
+}
+
+.toc-sheet {
+    --toc-sheet-gutter: var(--space-5);
+    scroll-padding-block-start: calc(var(--size-tap) + var(--space-5));
+}
+
+.toc-sheet header {
+    position: sticky;
+    inset-block-start: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--size-tap);
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--toc-sheet-gutter) var(--space-2);
+    background: var(--color-surface);
+    font: var(--type-card);
+    z-index: 1;
+}
+
+.toc-sheet__links {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--toc-sheet-gutter) var(--toc-sheet-gutter);
+}
+
+.toc-sheet a {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--size-tap);
+    padding-block: var(--space-2);
+    overflow-wrap: anywhere;
+    font: var(--type-body);
+}
+
+@media (max-width: 960px), (hover: none) {
+    .toc {
+        display: none;
+    }
+
+    .toc-trigger {
+        display: grid;
+        grid-auto-rows: var(--toc-line-height);
+        align-content: center;
+        justify-items: end;
+        gap: var(--toc-line-gap);
+        inline-size: var(--size-tap);
+        min-block-size: var(--size-tap);
+        max-block-size: 40svh;
+        overflow: hidden;
+        inset-inline-end: env(safe-area-inset-right, 0px);
+        padding: var(--space-2);
+        background: transparent;
+        border: 0;
+    }
+
+    .reader-article:has(.toc-trigger) .reader-prose {
+        padding-inline-end: var(--space-8);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .switches > *, .tag-row > *, .toc, .toc a, .toc a span, .toc i, .toc-trigger i {
+        transition: none;
+    }
+}

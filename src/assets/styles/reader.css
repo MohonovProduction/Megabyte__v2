@@ -3,22 +3,6 @@
   animation: none;
 }
 
-.reader-page {
-  display: grid;
-  align-content: start;
-  gap: var(--section-gap);
-  width: min(var(--container-max), calc(100% - var(--page-gutter) * 2));
-  min-height: var(--reader-min-height);
-  margin-inline: auto;
-  padding-block: var(--space-12) var(--section-gap);
-}
-
-.reader-article {
-  display: grid;
-  gap: var(--space-8);
-  min-width: 0;
-}
-
 .reader-heading,
 .reader-prose {
   width: min(100%, var(--reader-measure));

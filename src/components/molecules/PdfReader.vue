@@ -338,10 +338,10 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <section v-if="pdf && status === 'ready'" ref="reader" class="pdf-reader" aria-label="Просмотр выпуска" @keydown="onKeydown">
-    <div ref="toolbar" class="pdf-reader__toolbar">
+  <section v-if="pdf && status === 'ready'" ref="reader" class="pdf-reader tw:grid tw:min-w-0 tw:gap-3" aria-label="Просмотр выпуска" @keydown="onKeydown">
+    <div ref="toolbar" class="pdf-reader__toolbar tw:sticky tw:layer-sticky tw:flex tw:flex-wrap tw:justify-between tw:items-center tw:gap-2 tw:p-2 tw:rounded-card tw:bg-paper tw:shadow-header">
       <SegmentedControl v-model="mode" label="Режим просмотра" :options="modes"/>
-      <div class="pdf-reader__navigation" role="group" aria-label="Навигация по страницам">
+      <div class="pdf-reader__navigation tw:flex tw:items-center tw:gap-2" role="group" aria-label="Навигация по страницам">
         <IconButton icon="chevron_left" label="Предыдущая страница" :disabled="activeGroup === 0" :busy="turnBusy" @click="navigate(-1)"/>
         <output class="pdf-reader__counter" :aria-live="mode === 'flip' ? 'polite' : 'off'">{{ pageLabel }}</output>
         <IconButton icon="chevron_right" label="Следующая страница" :disabled="activeGroup === groups.length - 1" :busy="turnBusy" @click="navigate(1)"/>
@@ -351,13 +351,13 @@ onScopeDispose(() => {
       </p>
       <p v-if="mode === 'flip'" class="pdf-reader__hint">Листайте кнопками, стрелками клавиатуры или горизонтальным жестом.</p>
     </div>
-    <div v-if="mode === 'flip'" ref="pages" class="pdf-book" role="region" aria-label="Перелистывание выпуска"
+    <div v-if="mode === 'flip'" ref="pages" class="pdf-book tw:relative tw:min-w-0 tw:isolate tw:overflow-clip" role="region" aria-label="Перелистывание выпуска"
       tabindex="0" :aria-busy="turnBusy" :data-turning="turn ? String(turn.direction) : undefined"
       @pointerdown="beginSwipe" @pointerup="finishSwipe" @pointercancel="gesture = undefined">
-      <div v-for="group in bookGroups" :key="group.index" class="pdf-reader__pages pdf-book__spread"
+      <div v-for="group in bookGroups" :key="group.index" class="pdf-reader__pages pdf-book__spread tw:grid tw:min-w-0 tw:gap-3"
         :data-pdf-group="group.index" :aria-hidden="group.index !== bookBase" :inert="group.index !== bookBase"
         :class="{
-          'pdf-reader__pages--spread': paired,
+          'pdf-reader__pages--spread tw:grid-cols-2 tw:items-start': paired,
           'pdf-book__spread--base': group.index === bookBase,
           'pdf-book__spread--outgoing': turn?.from === group.index,
           'pdf-book__spread--buffer': group.index !== bookBase && turn?.from !== group.index,
@@ -372,7 +372,7 @@ onScopeDispose(() => {
           @cover-fallback="fallBackCover" @cover-error="failCover" @animationend="onTurnEnd"/>
       </div>
     </div>
-    <div v-else ref="pages" class="pdf-reader__pages" :class="{ 'pdf-reader__pages--spread': paired }">
+    <div v-else ref="pages" class="pdf-reader__pages tw:grid tw:min-w-0 tw:gap-3" :class="{ 'pdf-reader__pages--spread tw:grid-cols-2 tw:items-start': paired }">
       <PdfSheet v-for="page in pdf.numPages" :key="page" :pdf="pdf" :page="page" :initial-ratio="initialRatio"
         :data-pdf-page="page" :class="{ 'pdf-reader__sheet--solo': paired && soloPages.has(page) }"
         :cover="page === 1 && !coverFailed ? cover : undefined" :cover-retry="coverRetry || retry"
@@ -397,29 +397,8 @@ onScopeDispose(() => {
 </template>
 
 <style scoped>
-.pdf-reader, .pdf-reader__pages {
-  display: grid;
-  min-inline-size: 0;
-  gap: var(--space-3);
-}
 .pdf-reader__toolbar {
-  position: sticky;
   top: calc(var(--header-top) + var(--header-height) + var(--space-2));
-  z-index: var(--layer-sticky);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-header);
-}
-.pdf-reader__navigation {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 .pdf-reader__counter, .pdf-reader__hint {
   color: var(--text-muted);
@@ -427,10 +406,6 @@ onScopeDispose(() => {
 }
 .pdf-reader__counter { text-align: center; }
 .pdf-reader__hint { flex-basis: 100%; margin: 0; }
-.pdf-reader__pages--spread {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-}
 .pdf-reader__sheet--solo {
   grid-column: 1 / -1;
   inline-size: calc((100% - var(--space-3)) / 2);
@@ -439,10 +414,6 @@ onScopeDispose(() => {
 
 .pdf-book {
   --pdf-turn-layer: 1;
-  position: relative;
-  min-inline-size: 0;
-  isolation: isolate;
-  overflow: clip;
   touch-action: pan-y pinch-zoom;
 }
 .pdf-book__spread {

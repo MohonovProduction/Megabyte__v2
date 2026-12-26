@@ -41,7 +41,7 @@ watch(() => props.id, () => {
 })
 </script>
 <template>
-  <div class="reader-page" :aria-busy="status === 'loading'">
+  <div class="reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section" :aria-busy="status === 'loading'">
     <RouterLink class="reader-link" :to="{ name: 'newspapers', query: { type: data?.type } }">К архиву</RouterLink>
     <template v-if="data">
       <header class="reader-heading"><h1>{{ data.title }}</h1>
