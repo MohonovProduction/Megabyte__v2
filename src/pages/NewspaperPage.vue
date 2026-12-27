@@ -8,6 +8,8 @@ import {formatEditorialDate} from '@/utils/editorialContent'
 import PageStatus from '@/components/molecules/PageStatus.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import PdfDownloadButton from '@/components/molecules/PdfDownloadButton.vue'
+import BaseButton from '@/components/atoms/BaseButton.vue'
+import AppIcon from '@/components/atoms/AppIcon.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import {paperCover} from '@/utils/responsiveImage'
 import {paperCatalogPath, paperIssuePath, paperType} from '@/utils/paperRoutes'
@@ -51,13 +53,19 @@ watch(() => props.id, () => {
 </script>
 <template>
   <div class="reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section" :aria-busy="status === 'loading'">
-    <RouterLink class="reader-link" :to="archivePath">К архиву</RouterLink>
+    <BaseButton class="tw:justify-self-start tw:gap-2" :to="archivePath">
+      <AppIcon name="chevron_left"/>
+      К архиву
+    </BaseButton>
     <template v-if="data">
-      <header class="reader-heading"><h1>{{ data.title }}</h1>
-        <time v-if="data.date" :datetime="data.date">{{ formatEditorialDate(data.date) }}</time>
+      <header class="reader-heading tw:flex tw:flex-col tw:gap-3 tw:items-start tw:content:flex-row tw:content:justify-between">
+        <div class="tw:min-w-0 tw:content:flex-1">
+          <h1>{{ data.title }}</h1>
+          <time v-if="data.date" :datetime="data.date">{{ formatEditorialDate(data.date) }}</time>
+        </div>
+        <PdfDownloadButton v-if="data.pdf" :key="'download-' + id" :url="data.pdf" :issue-id="id" class="tw:content:flex-none"/>
       </header>
       <div class="issue" :style="{ '--issue-preview-ratio': previewRatio }">
-        <PdfDownloadButton v-if="data.pdf" :key="'download-' + id" :url="data.pdf" :issue-id="id"/>
         <div v-if="!readerMounted && (data.cover || data.pdf)" class="pdf-sheet pdf-sheet--preview" :class="{ 'editorial-shimmer': !data.cover || coverFailed }">
           <DecodedImage v-if="data.cover && !coverFailed" :src="coverPreview?.src ?? data.cover"
                         :srcset="coverPreview?.srcset" :sizes="coverPreview?.sizes" :fallback-src="coverPreview ? data.cover : undefined"
@@ -70,12 +78,14 @@ watch(() => props.id, () => {
       </div>
     </template>
     <template v-else-if="status === 'loading'">
-      <div class="reader-heading editorial-skeleton__copy" aria-hidden="true">
-        <span class="editorial-skeleton__line"/>
-        <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
+      <div class="reader-heading tw:flex tw:flex-col tw:gap-3 tw:items-start tw:content:flex-row tw:content:justify-between" aria-hidden="true">
+        <div class="editorial-skeleton__copy tw:w-full tw:min-w-0 tw:content:flex-1">
+          <span class="editorial-skeleton__line"/>
+          <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
+        </div>
+        <span class="editorial-skeleton__line issue__download-placeholder tw:content:flex-none"/>
       </div>
       <div class="issue" aria-hidden="true">
-        <span class="editorial-skeleton__line editorial-skeleton__line--short issue__download-placeholder"/>
         <div class="pdf-sheet pdf-sheet--preview editorial-shimmer"/>
       </div>
     </template>
