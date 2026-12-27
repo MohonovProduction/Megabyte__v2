@@ -12,15 +12,14 @@ const magazine = computed(() => route.meta.paperType === 'newton')
 <template>
   <div class="editorial-home print-catalog tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-section">
     <header>
-      <h1 class="editorial-section__heading">На бумаге</h1>
-      <nav class="switches" aria-label="Тип издания">
+      <nav class="switches tw:justify-center" aria-label="Тип издания">
         <BaseButton variant="segment" :to="paperCatalogPath('newspaper')" :aria-current="!magazine ? 'page' : undefined">Газета</BaseButton>
         <BaseButton variant="segment" :to="paperCatalogPath('newton')" :aria-current="magazine ? 'page' : undefined">NewTone</BaseButton>
       </nav>
     </header>
     <MotionSwap :state="magazine">
-      <PaperSection v-if="magazine" key="magazine" id="magazine" title="Журнал NewTone" type="newton"/>
-      <PaperSection v-else key="newspapers" id="newspapers" title="Газета" type="newspaper"/>
+      <PaperSection v-if="magazine" key="magazine" id="magazine" title="Журнал NewTone" type="newton" page-heading/>
+      <PaperSection v-else key="newspapers" id="newspapers" title="Газета" type="newspaper" page-heading/>
     </MotionSwap>
   </div>
 </template>
@@ -31,9 +30,5 @@ const magazine = computed(() => route.meta.paperType === 'newton')
   max-inline-size: 100%;
   text-align: center;
   text-wrap: balance;
-}
-
-.switches {
-  justify-content: center;
 }
 </style>

@@ -23,6 +23,9 @@ test('canonical paper categories and production URLs resolve to the right archiv
     await expect(page).toHaveURL(new RegExp(canonical + '$'))
     await expect(page.getByRole('link', {name: new RegExp(title)})).toBeVisible()
     await expect(page.locator('.switches [aria-current="page"]')).toHaveCount(1)
+    await expect(page.locator('main h1')).toHaveCount(1)
+    await expect(page.locator('main h1')).toHaveText(canonical.endsWith('/newtone') ? 'Журнал NewTone' : 'Газета')
+    await expect(page.locator('main').getByRole('heading', {name: 'На бумаге', exact: true})).toHaveCount(0)
     await expect(page.locator('.header .nav a[href="/paper-materials"]')).toHaveClass(/router-link-active/)
   }
   await page.getByRole('link', {name: 'Газета', exact: true}).first().click()

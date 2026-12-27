@@ -9,9 +9,9 @@ const pages = [
   ['/', 'Проверочный материал'], ['/articles', 'Статьи'], ['/topics/science', 'Наука'],
   ['/publication/1', 'Проверочный материал'], ['/authors/1', 'Анна Редактор'],
   ['/podcasts', 'Подкасты'], ['/podcasts/1', 'Проверочная серия'],
-  ['/paper-materials', 'На бумаге'], ['/paper-materials/newspaper', 'На бумаге'], ['/paper-materials/newtone', 'На бумаге'],
+  ['/paper-materials', 'Газета'], ['/paper-materials/newspaper', 'Газета'], ['/paper-materials/newtone', 'Журнал NewTone'],
   ['/paper-materials/newspaper/1', 'Проверочная газета'], ['/paper-materials/newtone/2', 'Проверочный журнал'],
-  ['/newspapers?tab=newtone', 'На бумаге'], ['/newspapers/1', 'Проверочная газета'], ['/newspapers/2', 'Проверочный журнал'],
+  ['/newspapers?tab=newtone', 'Журнал NewTone'], ['/newspapers/1', 'Проверочная газета'], ['/newspapers/2', 'Проверочный журнал'],
   ['/stories', 'Большие истории'], ['/about', 'О нас'], ['/search', 'Статьи'],
   ['/publication/999', 'Статья не найдена'], ['/no-such-route', 'Страница не найдена'],
 ] as const
