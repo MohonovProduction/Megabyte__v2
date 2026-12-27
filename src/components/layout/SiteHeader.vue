@@ -59,7 +59,7 @@ watch(() => route.fullPath, () => {
 const links: MobileNavLink[] = [
   {to: '/articles', label: 'Статьи', icon: 'article'},
   {to: '/podcasts', label: 'Подкасты', icon: 'podcasts'},
-  {to: '/newspapers', label: 'На бумаге', icon: 'newspaper'},
+  {to: '/paper-materials', label: 'На бумаге', icon: 'newspaper'},
   {to: '/stories', label: 'Большие истории', icon: 'auto_stories'},
   {to: '/about', label: 'О нас', icon: 'info'},
 ]

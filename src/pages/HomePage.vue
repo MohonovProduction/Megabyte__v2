@@ -11,6 +11,7 @@ import {useHomePapers} from '@/composables/useHomePapers'
 import PodcastRail from '@/components/home/PodcastRail.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
 import LatestReleaseHero, {type ReleaseHeroStage} from '@/components/layout/LatestReleaseHero.vue'
+import {paperCatalogPath, paperIssuePath} from '@/utils/paperRoutes'
 
 const route = useRoute()
 const {papers, retryPaper} = useHomePapers()
@@ -20,7 +21,7 @@ const formats = [
 ] as const
 
 function issueRoute(type: 'newspaper' | 'newton', index: number) {
-  return {name: 'newspaper', params: {id: papers[type].releases[index].id}}
+  return paperIssuePath(type, papers[type].releases[index].id)
 }
 
 function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
@@ -41,7 +42,7 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
           <LatestReleaseHero :id="format.id" :format="format.type" :label="format.label"
                              :cover-to="index => issueRoute(format.type, index)"
                              :releases="papers[format.type].releases" :status="paperStatus(format.type)"
-                             :catalog-label="format.catalog" :catalog-to="{ name: 'newspapers', query: { type: format.type } }">
+                             :catalog-label="format.catalog" :catalog-to="paperCatalogPath(format.type)">
             <template #action="{ index }">
               <BaseButton
                           :to="issueRoute(format.type, index)" variant="primary">Читать

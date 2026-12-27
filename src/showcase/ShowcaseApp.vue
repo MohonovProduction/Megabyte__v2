@@ -192,7 +192,7 @@ const samplePaper = { title: 'Как студенческая редакция �
               </div>
               <LatestReleaseHero id="release-paper-demo" format="newspaper" label="Газета «Мегабайт»"
                                  :release="releaseState === 'ready' ? samplePaper : undefined" :status="releaseState"
-                                 catalog-label="К выпускам газеты" :catalog-to="{ name: 'newspapers', query: { type: 'newspaper' } }">
+                                 catalog-label="К выпускам газеты" :catalog-to="'/paper-materials/newspaper'">
                 <template #action><BaseButton type="button" variant="primary">Читать выпуск</BaseButton></template>
               </LatestReleaseHero>
               <LatestReleaseHero id="release-podcast-demo" format="podcast" label="Подкасты"

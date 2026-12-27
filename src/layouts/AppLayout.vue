@@ -6,8 +6,8 @@ import { useRoute } from 'vue-router'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 const route = useRoute()
-const reader = new Set(['publication', 'newspaper'])
-const theme = computed(() => reader.has(String(route.name)) ? 'reader' : 'editorial')
+const reader = new Set(['publication'])
+const theme = computed(() => (reader.has(String(route.name)) || route.meta.paperIssue) ? 'reader' : 'editorial')
 watch(() => route.path, path => {
   updateMetadata(path, route.name === 'not-found' ? { title: 'Страница не найдена' } : undefined)
 }, { immediate: true })
@@ -19,7 +19,7 @@ watch(() => route.path, path => {
     <main>
       <RouterView v-slot="{ Component, route: page }">
         <Transition name="route-page" mode="out-in">
-          <component :is="Component" :key="page.path" />
+          <component :is="Component" :key="page.meta.paperIssue ? 'paper-issue-' + page.params.id : page.path" />
         </Transition>
       </RouterView>
     </main>

@@ -2,13 +2,16 @@ import { expect, test } from '@playwright/test'
 
 const article = { id: 1, title: 'Проверочный материал', description: 'Проверка редакционного интерфейса', published_date: '2026-12-01', topic: 'science' }
 const paper = { id: 1, title: 'Проверочная газета', date: '2026-12-01', type: 'newspaper' }
+const journal = {...paper, id: 2, title: 'Проверочный журнал', type: 'newton'}
 const series = { id: 1, title: 'Проверочная серия', description: 'Проверка подкастов', episodes_count: 2 }
 const author = { id: 1, name: 'Редактор Анна', description: 'Проверочный автор', role: 'Редактор', socials: [] }
 const pages = [
   ['/', 'Проверочный материал'], ['/articles', 'Статьи'], ['/topics/science', 'Наука'],
   ['/publication/1', 'Проверочный материал'], ['/authors/1', 'Анна Редактор'],
   ['/podcasts', 'Подкасты'], ['/podcasts/1', 'Проверочная серия'],
-  ['/newspapers', 'На бумаге'], ['/newspapers?type=newton', 'На бумаге'], ['/newspapers/1', 'Проверочная газета'],
+  ['/paper-materials', 'На бумаге'], ['/paper-materials/newspaper', 'На бумаге'], ['/paper-materials/newtone', 'На бумаге'],
+  ['/paper-materials/newspaper/1', 'Проверочная газета'], ['/paper-materials/newtone/2', 'Проверочный журнал'],
+  ['/newspapers?tab=newtone', 'На бумаге'], ['/newspapers/1', 'Проверочная газета'], ['/newspapers/2', 'Проверочный журнал'],
   ['/stories', 'Большие истории'], ['/about', 'О нас'], ['/search', 'Статьи'],
   ['/publication/999', 'Статья не найдена'], ['/no-such-route', 'Страница не найдена'],
 ] as const
@@ -37,6 +40,8 @@ test('all application routes render fixture data without page exceptions or hori
       { id: 2, title: 'Второй выпуск', releaseDate: '2026-11-01', source: 'https://fixture.invalid/episode-2.mp3' },
     ] }
     else if (path === '/api/papers/1') json = paper
+    else if (path === '/api/papers/2') json = journal
+    else if (path.startsWith('/api/papers/newton/')) json = list([journal])
     else if (path.startsWith('/api/papers/')) json = list([paper])
     return route.fulfill({ json, status, headers: { 'Access-Control-Allow-Origin': '*' } })
   })

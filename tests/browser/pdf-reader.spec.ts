@@ -32,7 +32,7 @@ async function openIssue(page: Page, type: 'newspaper' | 'newton') {
   await page.route('https://mbradio.ru/fixture-reader.pdf', route => route.fulfill({
     body: fixturePdf(), contentType: 'application/pdf', headers: { 'Access-Control-Allow-Origin': '*' },
   }))
-  await page.goto('/newspapers/1')
+  await page.goto('/paper-materials/' + (type === 'newton' ? 'newtone' : 'newspaper') + '/1')
   await expect(page.getByRole('group', { name: 'Режим просмотра' })).toBeVisible()
 }
 

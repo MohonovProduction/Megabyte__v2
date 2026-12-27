@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {useRoute} from 'vue-router'
+import {useRoute, useRouter} from 'vue-router'
 import {updateMetadata} from '@/utils/pageMetadata'
 import {computed, ref, watch, toRef, defineAsyncComponent} from 'vue'
 import {useRouteResource} from '@/composables/useRouteResource'
@@ -10,15 +10,24 @@ import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import PdfDownloadButton from '@/components/molecules/PdfDownloadButton.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import {paperCover} from '@/utils/responsiveImage'
+import {paperCatalogPath, paperIssuePath, paperType} from '@/utils/paperRoutes'
 
 const PdfReader = defineAsyncComponent(() => import('@/components/molecules/PdfReader.vue'))
 const readerMounted = ref(false)
 const props = defineProps<{ id: string }>()
 const {data, status, load} = useRouteResource(toRef(props, 'id'), fetchIssue)
 const route = useRoute()
-const pagePath = route.path
-watch(data, value => {
-  if (value && route.path === pagePath) updateMetadata(pagePath, value)
+const router = useRouter()
+const archivePath = computed(() => paperCatalogPath(paperType(data.value?.type) ?? paperType(route.meta.paperType)))
+watch([data, () => route.path], ([value]) => {
+  if (!value || !route.meta.paperIssue || String(route.params.id) !== props.id) return
+  const type = paperType(value.type)
+  if (type && (route.name === 'legacy-paper-issue' || route.meta.paperType !== type)) {
+    // Resolve the production URL from the API, rather than guessing the edition.
+    void router.replace({path: paperIssuePath(type, props.id), query: route.query, hash: route.hash})
+    return
+  }
+  updateMetadata(route.path, value)
 }, {immediate: true})
 const coverRatio = ref<number>()
 const coverRetry = ref(false)
@@ -42,7 +51,7 @@ watch(() => props.id, () => {
 </script>
 <template>
   <div class="reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section" :aria-busy="status === 'loading'">
-    <RouterLink class="reader-link" :to="{ name: 'newspapers', query: { type: data?.type } }">К архиву</RouterLink>
+    <RouterLink class="reader-link" :to="archivePath">К архиву</RouterLink>
     <template v-if="data">
       <header class="reader-heading"><h1>{{ data.title }}</h1>
         <time v-if="data.date" :datetime="data.date">{{ formatEditorialDate(data.date) }}</time>
@@ -70,7 +79,7 @@ watch(() => props.id, () => {
         <div class="pdf-sheet pdf-sheet--preview editorial-shimmer"/>
       </div>
     </template>
-    <PageStatus v-else-if="status === 'missing'" title="Выпуск не найден" variant="reader" embedded back-to="/newspapers" back-label="К архиву"/>
+    <PageStatus v-else-if="status === 'missing'" title="Выпуск не найден" variant="reader" embedded :back-to="archivePath" back-label="К архиву"/>
     <ContentStatus v-else :loading="false" error :empty="false" @load="load"/>
   </div>
 </template>

@@ -102,7 +102,7 @@ const formats = [
 
     <div id="hero-print" class="paper-pair">
       <div v-for="{ type, label } in formats" :key="type">
-        <LatestPaper :issue="papers[type].first" :label="label" :loading="papers[type].loading"
+        <LatestPaper :type="type" :issue="papers[type].first" :label="label" :loading="papers[type].loading"
                      :error="papers[type].error" @retry="$emit('retryPaper', type)"/>
       </div>
     </div>

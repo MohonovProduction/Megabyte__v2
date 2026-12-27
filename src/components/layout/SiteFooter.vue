@@ -5,8 +5,8 @@ import {about, mediaRegistration} from '@/content/about'
 
 const sections = [
   {to: '/', label: 'Статьи'},
-  {to: '/newspapers?type=newspaper', label: 'Газета'},
-  {to: '/newspapers?type=newton', label: 'Журнал NewTone'},
+  {to: '/paper-materials/newspaper', label: 'Газета'},
+  {to: '/paper-materials/newtone', label: 'Журнал NewTone'},
   {to: '/podcasts', label: 'Подкасты'},
   {to: '/stories', label: 'Большие истории'},
 ] as const
