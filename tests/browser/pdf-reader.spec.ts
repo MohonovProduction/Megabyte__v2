@@ -65,7 +65,7 @@ for (const type of ['newspaper', 'newton'] as const) {
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.locator('.pdf-reader__pages')).not.toHaveClass(/--spread/)
     await expect(counter).toContainText('Страница 2 из 6')
-    await expect(page.getByText('На узком экране страницы показаны по одной.', { exact: false })).toBeVisible()
+    await expect(page.locator('.pdf-reader__hint')).toHaveCount(0)
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
   })
 }
@@ -83,6 +83,7 @@ test('book mode rotates a real rendered PDF sheet, reveals the next spread and b
   await expect(prev).toBeDisabled()
   await next.click()
   await expect(book).toHaveAttribute('data-turning', '1')
+  await expect(page.locator('.pdf-reader__hint')).toHaveCount(0)
   const leaf = book.locator('.pdf-book__sheet--turn')
   await expect(leaf).toBeAttached()
   const canvas = leaf.locator('canvas')
@@ -146,6 +147,8 @@ test('reader toolbar is in flow; local Material Symbols and toggle states use th
   const modes = page.getByRole('group', { name: 'Режим просмотра' })
   const buttons = modes.getByRole('button')
   await expect(toolbar).toHaveCSS('position', 'static')
+  await expect(toolbar).toHaveCSS('box-shadow', 'none')
+  await expect(toolbar.locator('.pdf-reader__hint')).toHaveCount(0)
   await expect(buttons).toHaveCount(3)
   for (const button of await buttons.all()) {
     await expect(button).toHaveCSS('width', '44px')

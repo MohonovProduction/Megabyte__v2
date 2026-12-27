@@ -363,7 +363,7 @@ onScopeDispose(() => {
 
 <template>
   <section v-if="pdf && status === 'ready'" ref="reader" class="pdf-reader tw:grid tw:min-w-0 tw:gap-3" aria-label="Просмотр выпуска" @keydown="onKeydown">
-    <div ref="toolbar" class="pdf-reader__toolbar tw:flex tw:flex-wrap tw:justify-between tw:items-center tw:gap-2 tw:p-2 tw:rounded-card tw:bg-paper tw:shadow-header">
+    <div ref="toolbar" class="pdf-reader__toolbar tw:flex tw:flex-wrap tw:justify-between tw:items-center tw:gap-2 tw:p-2 tw:rounded-card tw:bg-paper">
       <div class="pdf-reader__modes tw:flex tw:flex-wrap tw:items-center tw:gap-2" role="group" aria-label="Режим просмотра">
         <IconButton v-for="option in modes" :key="option.value" :icon="option.icon" :label="option.label"
                     :title="option.label" variant="segment" :pressed="mode === option.value" @click="mode = option.value"/>
@@ -373,11 +373,6 @@ onScopeDispose(() => {
         <output class="pdf-reader__counter" :aria-live="mode === 'flip' ? 'polite' : 'off'">{{ pageLabel }}</output>
         <IconButton icon="chevron_right" label="Следующая страница" :disabled="activeGroup === groups.length - 1" :busy="turnBusy" @click="navigate(1)"/>
       </div>
-      <p v-if="mode === 'spread' && compact" class="pdf-reader__hint">
-        На узком экране страницы показаны по одной. Поверните устройство для разворота.
-      </p>
-      <p v-if="mode === 'flip'" class="pdf-reader__hint">Листайте кнопками, стрелками клавиатуры или горизонтальным
-        жестом.</p>
     </div>
     <div v-if="mode === 'flip'" ref="pages" class="pdf-book tw:relative tw:min-w-0 tw:isolate tw:overflow-clip" role="region" aria-label="Перелистывание выпуска"
          tabindex="0" :aria-busy="turnBusy" :data-turning="turn ? String(turn.direction) : undefined"
@@ -425,18 +420,10 @@ onScopeDispose(() => {
 </template>
 
 <style scoped>
-.pdf-reader__counter, .pdf-reader__hint {
+.pdf-reader__counter {
   color: var(--text-muted);
   font: var(--type-meta);
-}
-
-.pdf-reader__counter {
   text-align: center;
-}
-
-.pdf-reader__hint {
-  flex-basis: 100%;
-  margin: 0;
 }
 
 .pdf-reader__sheet--solo {
