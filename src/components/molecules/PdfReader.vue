@@ -7,9 +7,9 @@ import PdfSheet from '@/components/atoms/PdfSheet.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import {paperCover} from '@/utils/responsiveImage'
 import IconButton from '@/components/atoms/IconButton.vue'
-import SegmentedControl from '@/components/molecules/SegmentedControl.vue'
 import {adjacentPage, bufferedGroups, groupIndex, pageGroups, type ReaderMode} from '@/utils/pdfReader'
 import {contentCompactQuery} from '@/utils/breakpoints'
+import {cancelWheelInertia} from '@/utils/wheelScroll'
 
 GlobalWorkerOptions.workerSrc = worker
 const props = defineProps<{ url: string; cover?: string; coverRetry?: boolean }>()
@@ -61,10 +61,10 @@ const pageLabel = computed(() => {
       : `Страница ${group[0]} из ${pdf.value?.numPages ?? 0}`
 })
 
-const modes: { value: ReaderMode; label: string }[] = [
-  {value: 'single', label: 'Одна страница'},
-  {value: 'spread', label: 'Две страницы'},
-  {value: 'flip', label: 'Перелистывание'},
+const modes: { value: ReaderMode; label: string; icon: string }[] = [
+  {value: 'single', label: 'Одна страница', icon: 'article'},
+  {value: 'spread', label: 'Две страницы', icon: 'menu_book'},
+  {value: 'flip', label: 'Перелистывание', icon: 'auto_stories'},
 ]
 
 let frame = 0
@@ -86,8 +86,11 @@ function sheetFor(page: number) {
 }
 
 function readingLine() {
-  // The line just below the sticky toolbar is the current reading position.
-  return Math.max(0, toolbar.value?.getBoundingClientRect().bottom ?? 0)
+  // Only the site header may cover document content now. Use its stable
+  // inset, rather than its animated (hide-on-scroll) bounding rectangle.
+  const header = reader.value?.closest('.site-shell')?.querySelector<HTMLElement>('.header')
+  if (!header) return 0
+  return Math.max(0, (parseFloat(getComputedStyle(header).top) || 0) + header.offsetHeight)
 }
 
 function readerOnscreen() {
@@ -131,20 +134,37 @@ async function restorePosition(page: number, offset = 0, scroll = true) {
   const request = ++revision
   restoring = true
   activePage.value = page
+  const controls = toolbar.value?.getBoundingClientRect()
+  const controlsVisible = controls && controls.top >= readingLine() && controls.bottom < window.innerHeight
   await nextTick()
   if (request !== revision) return
-  if (scroll) {
+  const align = () => {
     const sheet = sheetFor(page)?.getBoundingClientRect()
-    if (sheet && toolbar.value) {
-      // The toolbar moves into its sticky position when scrolling to a distant
-      // page; use its final offset, not its current pre-stick viewport rect.
-      const stickyBottom = parseFloat(getComputedStyle(toolbar.value).top) + toolbar.value.offsetHeight
-      window.scrollBy({top: sheet.top - stickyBottom + offset * sheet.height, behavior: 'instant'})
+    if (!scroll || !sheet) return
+    // In book mode every turn takes place in the same slot. Do not scroll
+    // the in-flow toolbar away when a reader is operating it at the top.
+    if (controlsVisible && (mode.value === 'flip' || page === 1) && offset === 0 && sheet.top >= readingLine()) return
+    const delta = sheet.top - readingLine() + offset * sheet.height
+    if (Math.abs(delta) >= 1) {
+      cancelWheelInertia()
+      window.scrollBy({top: delta, behavior: 'instant'})
     }
   }
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (request === revision) restoring = false
-  }))
+  align()
+  // The layout can shift when Vue swaps the page tree or the browser adjusts
+  // its scroll anchor. Re-align to the intended page before reading scroll
+  // events again, not to the previous toolbar's position.
+  requestAnimationFrame(() => {
+    if (request !== revision) return
+    align()
+    requestAnimationFrame(() => {
+      if (request !== revision) return
+      align()
+      requestAnimationFrame(() => {
+        if (request === revision) restoring = false
+      })
+    })
+  })
 }
 
 watch(mode, () => {
@@ -343,8 +363,11 @@ onScopeDispose(() => {
 
 <template>
   <section v-if="pdf && status === 'ready'" ref="reader" class="pdf-reader tw:grid tw:min-w-0 tw:gap-3" aria-label="Просмотр выпуска" @keydown="onKeydown">
-    <div ref="toolbar" class="pdf-reader__toolbar tw:sticky tw:layer-sticky tw:flex tw:flex-wrap tw:justify-between tw:items-center tw:gap-2 tw:p-2 tw:rounded-card tw:bg-paper tw:shadow-header">
-      <SegmentedControl v-model="mode" label="Режим просмотра" :options="modes"/>
+    <div ref="toolbar" class="pdf-reader__toolbar tw:flex tw:flex-wrap tw:justify-between tw:items-center tw:gap-2 tw:p-2 tw:rounded-card tw:bg-paper tw:shadow-header">
+      <div class="pdf-reader__modes tw:flex tw:flex-wrap tw:items-center tw:gap-2" role="group" aria-label="Режим просмотра">
+        <IconButton v-for="option in modes" :key="option.value" :icon="option.icon" :label="option.label"
+                    :title="option.label" variant="segment" :pressed="mode === option.value" @click="mode = option.value"/>
+      </div>
       <div class="pdf-reader__navigation tw:flex tw:items-center tw:gap-2" role="group" aria-label="Навигация по страницам">
         <IconButton icon="chevron_left" label="Предыдущая страница" :disabled="activeGroup === 0" :busy="turnBusy" @click="navigate(-1)"/>
         <output class="pdf-reader__counter" :aria-live="mode === 'flip' ? 'polite' : 'off'">{{ pageLabel }}</output>
@@ -402,10 +425,6 @@ onScopeDispose(() => {
 </template>
 
 <style scoped>
-.pdf-reader__toolbar {
-  top: calc(var(--header-top) + var(--header-height) + var(--space-2));
-}
-
 .pdf-reader__counter, .pdf-reader__hint {
   color: var(--text-muted);
   font: var(--type-meta);

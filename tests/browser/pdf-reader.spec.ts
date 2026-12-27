@@ -1,15 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
 
 // Original six-page fixture: ASCII offsets are also exact byte offsets.
-function fixturePdf(count = 6) {
+function fixturePdf(count = 6, mixed = false) {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     `<< /Type /Pages /Kids [${Array.from({ length: count }, (_, i) => `${3 + i * 2} 0 R`).join(' ')}] /Count ${count} >>`,
   ]
   for (let i = 0; i < count; i++) {
     const page = 3 + i * 2
-    const stream = `0.9 0.9 0.9 rg 0 0 300 420 re f\n0.${i + 1} 0.3 0.7 rg 24 ${30 + 40 * i} 252 54 re f\n`
-    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 420] /Contents ${page + 1} 0 R >>`,
+    const height = mixed ? [420, 560, 390, 600, 370, 420][i % 6] : 420
+    const stream = `0.9 0.9 0.9 rg 0 0 300 ${height} re f\n0.${i + 1} 0.3 0.7 rg 24 ${30 + 40 * i} 252 54 re f\n`
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 ${height}] /Contents ${page + 1} 0 R >>`,
       `<< /Length ${stream.length} >>\nstream\n${stream}endstream`)
   }
   let pdf = '%PDF-1.4\n'
@@ -24,13 +25,13 @@ function fixturePdf(count = 6) {
   return pdf + `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
 }
 
-async function openIssue(page: Page, type: 'newspaper' | 'newton') {
+async function openIssue(page: Page, type: 'newspaper' | 'newton', mixed = false) {
   await page.route('https://mbradio.ru/api/papers/1', route => route.fulfill({
     json: { id: 1, title: 'Проверочный выпуск', date: '2026-12-01', type, pdf: 'https://mbradio.ru/fixture-reader.pdf' },
     headers: { 'Access-Control-Allow-Origin': '*' },
   }))
   await page.route('https://mbradio.ru/fixture-reader.pdf', route => route.fulfill({
-    body: fixturePdf(), contentType: 'application/pdf', headers: { 'Access-Control-Allow-Origin': '*' },
+    body: fixturePdf(6, mixed), contentType: 'application/pdf', headers: { 'Access-Control-Allow-Origin': '*' },
   }))
   await page.goto('/paper-materials/' + (type === 'newton' ? 'newtone' : 'newspaper') + '/1')
   await expect(page.getByRole('group', { name: 'Режим просмотра' })).toBeVisible()
@@ -55,9 +56,11 @@ for (const type of ['newspaper', 'newton'] as const) {
     await page.getByRole('button', { name: 'Следующая страница' }).click()
     await expect(counter).toContainText('2–3 из 6')
     await expect(sheet(3)).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
-    await page.getByRole('button', { name: 'Одна страница' }).click()
+    // A real click now scrolls the in-flow toolbar back into view. Trigger
+    // the mode change directly to isolate its position-preservation contract.
+    await page.getByRole('button', { name: 'Одна страница' }).evaluate((el: HTMLButtonElement) => el.click())
     await expect(counter).toContainText('Страница 2 из 6')
-    await page.getByRole('button', { name: 'Две страницы' }).click()
+    await page.getByRole('button', { name: 'Две страницы' }).evaluate((el: HTMLButtonElement) => el.click())
     await expect(counter).toContainText('2–3 из 6')
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.locator('.pdf-reader__pages')).not.toHaveClass(/--spread/)
@@ -132,4 +135,82 @@ test('showcase offers a local multipage issue for the three reading modes', asyn
   await expect(demo.getByRole('region', { name: 'Перелистывание выпуска' })).toBeVisible()
   await demo.getByRole('button', { name: 'Следующая страница' }).click()
   await expect(demo.locator('.pdf-reader__counter')).toContainText('2–3 из 6')
+})
+
+
+test('reader toolbar is in flow; local Material Symbols and toggle states use the shared icon button', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openIssue(page, 'newspaper')
+  const toolbar = page.locator('.pdf-reader__toolbar')
+  const modes = page.getByRole('group', { name: 'Режим просмотра' })
+  const buttons = modes.getByRole('button')
+  await expect(toolbar).toHaveCSS('position', 'static')
+  await expect(buttons).toHaveCount(3)
+  for (const button of await buttons.all()) {
+    await expect(button).toHaveCSS('width', '44px')
+    await expect(button).toHaveCSS('height', '44px')
+    await expect(button.locator('.material-symbols-rounded')).toHaveCount(1)
+    expect(await button.evaluate(el => el.innerText.trim())).toBeTruthy()
+  }
+  // Every symbol must be a loaded ligature, not clipped fallback text.
+  const ligatures = await modes.locator('.material-symbols-rounded').evaluateAll(async icons => {
+    await document.fonts.ready
+    const canvas = document.createElement('canvas').getContext('2d')!
+    return icons.map(el => {
+      const style = getComputedStyle(el)
+      canvas.font = `${style.fontSize} ${style.fontFamily}`
+      return document.fonts.check(canvas.font, el.textContent ?? '') &&
+        Math.abs(canvas.measureText(el.textContent ?? '').width - parseFloat(style.fontSize)) < 1
+    })
+  })
+  expect(ligatures).toEqual([true, true, true])
+  const single = modes.getByRole('button', { name: 'Одна страница' })
+  const spread = modes.getByRole('button', { name: 'Две страницы' })
+  await expect(single).toHaveAttribute('aria-pressed', 'true')
+  const selectedColor = await single.evaluate(el => getComputedStyle(el).backgroundColor)
+  const unselectedColor = await spread.evaluate(el => getComputedStyle(el).backgroundColor)
+  expect(selectedColor).not.toBe(unselectedColor)
+  await spread.focus()
+  await page.keyboard.press('Enter')
+  await expect(spread).toHaveAttribute('aria-pressed', 'true')
+  await expect(single).toHaveAttribute('aria-pressed', 'false')
+  await expect(spread).toHaveCSS('background-color', selectedColor)
+  await expect(single).toHaveCSS('background-color', unselectedColor)
+  const before = await toolbar.boundingBox()
+  await page.getByRole('button', { name: 'Следующая страница' }).click()
+  await expect(page.locator('.pdf-reader__counter')).toContainText('2–3 из 6')
+  await expect.poll(async () => (await toolbar.boundingBox())!.y).toBeLessThan(before!.y)
+  await expect.poll(async () => {
+    const bounds = (await toolbar.boundingBox())!
+    return bounds.y + bounds.height
+  }).toBeLessThan(0)
+})
+
+test('mixed-page spread 4–5 survives flip › single › spread without returning to the earlier row', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openIssue(page, 'newton', true)
+  const counter = page.locator('.pdf-reader__counter')
+  const mode = (name: string) => page.getByRole('button', { name }).evaluate((el: HTMLButtonElement) => el.click())
+  const sheet = (n: number) => page.locator(`[data-pdf-page="${n}"]`)
+  await page.getByRole('button', { name: 'Две страницы' }).click()
+  await page.getByRole('button', { name: 'Следующая страница' }).click()
+  await expect(counter).toContainText('2–3 из 6')
+  await page.getByRole('button', { name: 'Следующая страница' }).evaluate((el: HTMLButtonElement) => el.click())
+  await expect(counter).toContainText('4–5 из 6')
+  await expect(sheet(4)).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
+  await expect(sheet(5)).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
+  await expect(counter).toContainText('4–5 из 6')
+  await mode('Перелистывание')
+  const book = page.getByRole('region', { name: 'Перелистывание выпуска' })
+  await expect(book.locator('.pdf-book__spread--base [data-pdf-page="4"]')).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
+  await expect(counter).toContainText('4–5 из 6')
+  await mode('Одна страница')
+  await expect(sheet(4)).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
+  await expect(counter).toContainText('Страница 4 из 6')
+  await mode('Две страницы')
+  await expect(sheet(4)).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
+  await expect(sheet(5)).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
+  await expect(counter).toContainText('4–5 из 6')
 })
