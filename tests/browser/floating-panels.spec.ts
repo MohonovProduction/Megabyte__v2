@@ -153,3 +153,40 @@ test('solo hot bar stays centered on narrow and wide screens without crossing th
         })).toBe(true)
     }
 })
+
+test.describe('unacknowledged cookie notice',()=>{
+  test.use({storageState:{cookies:[],origins:[]}})
+  test('notice clears the real player and PDF stack, and hides in fullscreen',async({page})=>{
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await fixture(page)
+    await page.goto('/podcasts/1')
+    const banner=page.locator('.cookie-banner')
+    await expect(banner).toBeVisible()
+    await page.getByRole('button',{name:'Слушать последний выпуск: Проверочный подкаст'}).click()
+    const stack=page.locator('.floating-panel-stack')
+    await expect(stack).toHaveClass(/floating-panel-stack--has-player/)
+    const clears=()=>page.evaluate(()=>{
+      const banner=document.querySelector('.cookie-banner')!.getBoundingClientRect()
+      const stack=document.querySelector('.floating-panel-stack')!
+      const player=stack.querySelector('.floating-panel-stack__player')!.getBoundingClientRect()
+      const reader=stack.querySelector('.floating-panel-stack__reader')!.getBoundingClientRect()
+      const top=stack.classList.contains('floating-panel-stack--reader-visible')?Math.min(player.top,reader.top):player.top
+      return banner.bottom<=top+1
+    })
+    await expect.poll(clears).toBe(true)
+    await navigate(page,'На бумаге')
+    await page.getByRole('link',{name:/Проверочный выпуск/}).click()
+    await expect(page.getByRole('group',{name:'Режим просмотра'})).toBeVisible()
+    await page.locator('.pdf-reader__toolbar').scrollIntoViewIfNeeded()
+    await expect(stack).toHaveClass(/floating-panel-stack--shared/)
+    await expect.poll(clears).toBe(true)
+    await page.getByRole('button',{name:'Показать навигацию по PDF'}).click()
+    await expect(stack).toHaveAttribute('data-front','reader')
+    await expect.poll(clears).toBe(true)
+    await page.getByRole('button',{name:'На весь экран'}).click()
+    await expect(banner).toHaveCount(0)
+    await page.getByRole('button',{name:'Выйти из полноэкранного режима'}).click()
+    await expect(banner).toBeVisible()
+    await expect.poll(clears).toBe(true)
+  })
+})

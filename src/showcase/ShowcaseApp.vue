@@ -18,6 +18,7 @@ import EditorialExamples from './EditorialExamples.vue'
 import LatestReleaseHero, { type ReleaseHeroStage } from '@/components/layout/LatestReleaseHero.vue'
 import samplePaperCover from './paper-cover.svg'
 import { demoEpisodes } from './podcastFixtures'
+import CookieBanner from '@/components/layout/CookieBanner.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 import MobileMenu from '@/components/layout/MobileMenu.vue'
@@ -35,6 +36,7 @@ const catalog = ref(emptyFilters())
 const sampleCard = { id: 1, title: 'Демонстрационная статья', excerpt: 'Текст редакционной карточки', cover: samplePaperCover, date: '25 декабря', topic: 'science' as const }
 const chipSelected = ref(false)
 const demoMenuOpen = ref(false)
+const cookieDemoVisible = ref(true)
 const demoNavLinks = [{ label: 'Статьи', icon: 'article', to: '/articles' }, { label: 'Подкасты', icon: 'podcasts', to: '/podcasts' }]
 function preventExternalNavigation(event: MouseEvent) {
   const link = (event.target as HTMLElement)?.closest<HTMLAnchorElement>('a[href]')
@@ -236,6 +238,11 @@ const samplePaper = { title: 'Как студенческая редакция �
               <h3>SiteFooter · тёмный подвал</h3>
               <p class="editorial-meta">Предпросмотр каркаса. Ссылки внутри примера неактивны.</p>
               <SiteFooter inert/>
+            </div>
+            <div id="cookie-notice-demo" class="showcase__sample">
+              <h3>CookieBanner · уведомление</h3>
+              <CookieBanner inline :visible="cookieDemoVisible" @dismiss="cookieDemoVisible = false"/>
+              <BaseButton v-if="!cookieDemoVisible" @click="cookieDemoVisible = true">Показать уведомление</BaseButton>
             </div>
             <PodcastExamples level="layout"/>
           </template>

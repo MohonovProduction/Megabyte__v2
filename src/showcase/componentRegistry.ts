@@ -102,6 +102,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     id: 'layout',
     title: 'Layout',
     rows: [
+      example('CookieBanner', 'cookie-notice-demo', 'Унифицированное уведомление, ссылка и подтверждение.'),
       example('MobileMenu', 'mobile-menu-demo', 'Открытие, закрытие, Escape и фокус.'),
       example('PodcastPlayer', 'podcast-player-demo', 'Мини-плеер с тем же треком, что у чарта.'),
       example('LatestReleaseHero', 'section-intro-demo', 'Обложка со слоями, последнее издание и состояния загрузки.'),

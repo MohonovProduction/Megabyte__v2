@@ -7,7 +7,7 @@ import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
-import {about, mediaRegistration} from '@/content/about'
+import {about, mediaRegistration, productionCookieNotice} from '@/content/about'
 
 const groups = ref<Awaited<ReturnType<typeof fetchTeam>>>([])
 const loading = ref(false)
@@ -133,6 +133,13 @@ onScopeDispose(() => controller.abort())
             <dd>{{ about.official.ageRating }}</dd>
           </div>
         </dl>
+        <section class="tw:grid tw:gap-3 tw:min-w-0" aria-labelledby="cookie-policy-title">
+          <h3 id="cookie-policy-title">{{ productionCookieNotice.title }}</h3>
+          <p>Информация из <a class="reader-link" :href="productionCookieNotice.source">действующей версии сайта</a>.</p>
+          <p v-for="paragraph in productionCookieNotice.paragraphs" :key="paragraph">{{ paragraph }}</p>
+          <p>{{ productionCookieNotice.optOutBefore }} <a class="reader-link" :href="productionCookieNotice.optOutUrl">блокировщик</a>{{ productionCookieNotice.optOutAfter }}</p>
+          <p>{{ productionCookieNotice.final }}</p>
+        </section>
       </section>
     </div>
   </div>

@@ -27,6 +27,7 @@
   --layer-toc: 15;
   --layer-header: 20;
   --layer-player: 40;
+  --layer-cookie: calc(var(--layer-player) - 1);
   --layer-mobile-menu: 49;
   --layer-mobile-toggle: 50;
   --layer-reader-fullscreen: calc(var(--layer-mobile-toggle) + 1);
