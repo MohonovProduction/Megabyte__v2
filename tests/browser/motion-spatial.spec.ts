@@ -324,7 +324,7 @@ test('TOC navigation releases the native modal synchronously, including without 
     headers:{'Access-Control-Allow-Origin':'*'}
   }))
   await page.goto('/publication/1')
-  const trigger=page.getByRole('button',{name:'Оглавление'})
+  const trigger=page.getByRole('button',{name:'Оглавление',exact:true})
   await trigger.click()
   const dialog=page.getByRole('dialog',{name:'Оглавление'})
   await expect(dialog).toBeVisible()
