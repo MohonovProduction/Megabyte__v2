@@ -19,7 +19,9 @@ test('issue header uses the shared back button and responsive PDF download place
   await expect(back).toHaveClass(/ds-button--secondary/)
   await expect(back.locator('.app-icon')).toHaveText('chevron_left')
   await expect(back).toHaveAttribute('href','/paper-materials/newtone')
-  await expect(page.locator('.pdf-reader__toolbar')).toBeVisible()
+  // The skeleton shares the toolbar class; wait for its replacement before measuring.
+  await expect(page.getByRole('group', {name:'Режим просмотра'})).toBeVisible()
+  await expect(page.locator('[data-pdf-toolbar-skeleton]')).toHaveCount(0)
   for (const width of [390,768,1440,1920]) {
     await page.setViewportSize({width,height:900})
     const titleBox = (await heading.boundingBox())!
