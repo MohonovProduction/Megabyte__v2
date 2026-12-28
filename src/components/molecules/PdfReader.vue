@@ -626,7 +626,7 @@ async function load() {
   status.value = 'loading'
   activePage.value = 1
   initialRatio.value = undefined
-  const task = getDocument({url: props.url})
+  const task = getDocument({url: props.url, wasmUrl: new URL(import.meta.env.BASE_URL + 'pdfjs/wasm/', window.location.href).href})
   loadingTask = task
   try {
     const document = await task.promise
