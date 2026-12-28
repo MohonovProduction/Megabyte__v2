@@ -138,6 +138,10 @@ onScopeDispose(() => playbackTimers.forEach(timer => clearTimeout(timer)))
           </div>
         </MotionSwap>
       </section>
+      <section class="motion-lab__example" aria-labelledby="motion-filter-title">
+        <h3 id="motion-filter-title">08 · Раскрытие фильтров</h3>
+        <p class="editorial-meta">В <a class="tw:underline" href="#catalog-filters">реальном компоненте фильтров</a> панель движется вниз с лёгким захлёстом и возвратом. Масштаб, высота мобильной раскладки, непрозрачность и закрытие не пружинят.</p>
+      </section>
     </div>
   </MotionConfig>
 </template>

@@ -62,7 +62,13 @@ export function readMotionTokens(read: TokenReader) {
     contentSwap: seconds(read, '--motion-content-swap'),
     spatialPanel: seconds(read, '--motion-spatial-panel'),
     spatialList: seconds(read, '--motion-spatial-list'),
+    spatialExit: seconds(read, '--motion-spatial-exit'),
     spatialEasing: spatialBezier(read),
+    filterReveal: {
+      duration: seconds(read, '--motion-filter-reveal-visual-duration'),
+      bounce: bounded(read, '--motion-filter-reveal-bounce', 0, .5),
+      offset: parseToken(read, '--motion-filter-reveal-offset', pxPattern),
+    },
   }
 }
 export type MotionTokens = ReturnType<typeof readMotionTokens>

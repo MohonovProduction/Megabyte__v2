@@ -205,6 +205,121 @@ test('filter popup keeps desktop overlay and animates mobile inline flow without
   }
 })
 
+test('filter entrance overshoots down without scaling, retains monotonic layout and settles on interruption', async ({page})=>{
+  await page.goto('/showcase.html')
+  const sample=page.locator('#catalog-filters')
+  const mobile=await sample.getByRole('button',{name:'Фильтрация'}).isVisible()
+  if(mobile) {
+    await sample.getByRole('button',{name:'Фильтрация'}).click()
+    await expect(sample.locator('dialog')).toHaveCSS('opacity','1')
+  }
+  const trigger=sample.getByRole('button',{name:'Авторы',exact:true})
+  await trigger.scrollIntoViewIfNeeded()
+  const pop=sample.locator('.filter-pop').first()
+  const flow=pop.locator('.filter-panel-flow')
+  const panel=flow.locator('.filter-panel')
+  const trace=await pop.evaluate(async el=>{
+    const root=el as HTMLElement
+    const trigger=root.querySelector<HTMLButtonElement>('[data-filter-trigger]')!
+    const flow=root.querySelector<HTMLElement>('.filter-panel-flow')!
+    const style=getComputedStyle(root)
+    const duration=style.getPropertyValue('--motion-filter-reveal-visual-duration').trim()
+    const bounce=style.getPropertyValue('--motion-filter-reveal-bounce').trim()
+    const offset=style.getPropertyValue('--motion-filter-reveal-offset').trim()
+    // Verify real defaults, then prolong only the local test scope to reliably
+    // capture the positive spring peak on slow software-rendered WebKit.
+    root.style.setProperty('--motion-filter-reveal-visual-duration','650ms')
+    root.style.setProperty('--motion-spatial-panel','850ms')
+    const samples:{y:number;scaleX:number;scaleY:number;height:number;opacity:number}[]=[]
+    trigger.click()
+    const start=performance.now()
+    while(performance.now()-start<2000) {
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+      const p=flow.querySelector<HTMLElement>('.filter-panel:not([inert])')
+      if(!p)continue
+      const cs=getComputedStyle(p),matrix=new DOMMatrix(cs.transform==='none'?undefined:cs.transform)
+      samples.push({y:matrix.m42,scaleX:matrix.a,scaleY:matrix.d,height:flow.getBoundingClientRect().height,opacity:Number(cs.opacity)})
+    }
+    root.style.removeProperty('--motion-filter-reveal-visual-duration')
+    root.style.removeProperty('--motion-spatial-panel')
+    return {duration,bounce,offset,samples}
+  })
+  expect(trace.duration).toBe('320ms')
+  expect(trace.bounce).toBe('.4')
+  expect(trace.offset).toBe('24px')
+  expect(trace.samples.length).toBeGreaterThan(5)
+  expect(trace.samples.some(frame=>frame.y<-3)).toBe(true)
+  expect(Math.max(...trace.samples.map(frame=>frame.y))).toBeGreaterThan(.8)
+  expect(Math.max(...trace.samples.map(frame=>frame.y))).toBeLessThan(4)
+  expect(trace.samples.every(frame=>Math.abs(frame.scaleX-1)<.001&&Math.abs(frame.scaleY-1)<.001)).toBe(true)
+  expect(trace.samples.at(-1)?.y).toBeCloseTo(0,0)
+  expect(trace.samples.every((frame,i)=>!i||frame.opacity>=trace.samples[i-1].opacity-.03)).toBe(true)
+  if(mobile) {
+    const final=trace.samples.at(-1)!.height
+    expect(final).toBeGreaterThan(30)
+    expect(trace.samples.every((frame,i)=>frame.height<=final+2&&(!i||frame.height>=trace.samples[i-1].height-2))).toBe(true)
+  }
+  await expect(flow).not.toHaveAttribute('data-spatial-resizing','')
+  await expect.poll(()=>panel.evaluate(el=>({transform:(el as HTMLElement).style.transform,opacity:(el as HTMLElement).style.opacity,active:el.getAnimations().length}))).toEqual({transform:'',opacity:'',active:0})
+  // Closing is monotone and ends inert, not a second spring.
+  const closing=await pop.evaluate(async el=>{
+    const root=el as HTMLElement
+    root.style.setProperty('--motion-spatial-list','700ms')
+    root.style.setProperty('--motion-spatial-exit','700ms')
+    root.querySelector<HTMLButtonElement>('[data-filter-trigger]')!.click()
+    const values:{y:number;opacity:number}[]=[]
+    let inert=true
+    const start=performance.now()
+    while(performance.now()-start<1000) {
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+      const p=root.querySelector<HTMLElement>('.filter-panel')
+      if(!p)break
+      inert &&= p.inert && p.getAttribute('aria-hidden')==='true'
+      const style=getComputedStyle(p)
+      values.push({y:new DOMMatrix(style.transform==='none'?undefined:style.transform).m42,opacity:Number(style.opacity)})
+    }
+    root.style.removeProperty('--motion-spatial-list')
+    root.style.removeProperty('--motion-spatial-exit')
+    return {inert,values}
+  })
+  expect(closing.inert).toBe(true)
+  const visible=closing.values.filter(frame=>frame.opacity>.01)
+  expect(visible.some(frame=>frame.y<-.5)).toBe(true)
+  expect(visible.every(({y},i)=>y<=.2&&y>=-8.2&&(!i||y<=visible[i-1].y+.3)),JSON.stringify(closing.values)).toBe(true)
+  expect(closing.values.every((frame,i)=>!i||frame.opacity<=closing.values[i-1].opacity+.03),JSON.stringify(closing.values)).toBe(true)
+  await expect(panel).toHaveCount(0)
+  // Interrupt a fresh opening, reopen, then toggle reduced motion live.
+  await trigger.evaluate(async el=>{
+    const button=el as HTMLButtonElement
+    button.click();await new Promise<void>(r=>requestAnimationFrame(()=>r()))
+    button.click();await new Promise<void>(r=>requestAnimationFrame(()=>r()))
+    button.click()
+  })
+  await expect(trigger).toHaveAttribute('aria-expanded','true')
+  await expect(flow.locator('.filter-panel:not([inert])')).toHaveCount(1)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(flow.locator('.filter-panel:not([inert])')).toHaveCSS('transform','none')
+  await expect(flow).not.toHaveAttribute('data-spatial-resizing','')
+  await trigger.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await expect(panel).toHaveCSS('transform','none')
+  await expect(panel).toHaveCSS('opacity','1')
+  const outside=sample.getByRole('searchbox',{name:'Поиск по статьям'})
+  if(mobile) await outside.focus()
+  else await outside.click()
+  await expect(panel).toHaveCount(0)
+  await expect(trigger).toHaveAttribute('aria-expanded','false')
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await trigger.click()
+  await expect(panel).toHaveCount(1)
+  // Compact/desktop changes remount the shell, so no old panel may survive.
+  await page.setViewportSize(mobile?{width:1280,height:900}:{width:390,height:844})
+  await expect(sample.locator('.filter-panel')).toHaveCount(0)
+  await expect(sample.locator('[data-spatial-resizing]')).toHaveCount(0)
+})
+
 test('search and mobile navigation leave inaccessible surfaces, restoring focus on Escape', async ({page})=>{
   await page.route('https://mbradio.ru/api/**',route=>route.fulfill({json:route.request().url().includes('/authors')?[]:{count:0,results:[],next:null},headers:{'Access-Control-Allow-Origin':'*'}}))
   await page.goto('/articles')

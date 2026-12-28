@@ -1,3 +1,4 @@
+import { spring } from 'motion-v'
 import type { MotionTokens } from './tokens'
 
 export type ControlPhase = 'idle' | 'hover' | 'press' | 'release'
@@ -46,4 +47,24 @@ export function spatialTransition(tokens: MotionTokens, role: SpatialRole, reduc
     duration: reduced ? 0 : role === 'panel' ? tokens.spatialPanel : tokens.spatialList,
     ease: tokens.spatialEasing,
   }
+}
+
+/** Sample the same Motion-v spring for native compositor keyframes. This
+ * avoids depending on CSS linear() support, and opacity/layout/closing stay
+ * independent monotonic tweens. The native engine interpolates between samples. */
+export function filterRevealFrames(tokens: MotionTokens, reduced = false) {
+  const transition = springTransition(tokens.filterReveal.duration, tokens.filterReveal.bounce, reduced)
+  if (transition.type !== 'spring') return {duration:0, progress:[1]}
+  const generator = spring({keyframes:[0, 1], visualDuration:transition.visualDuration, bounce:transition.bounce})
+  const step = 1000 / 60
+  const progress = [0]
+  let time = 0
+  while (time < 10_000) {
+    time += step
+    const frame = generator.next(time)
+    progress.push(frame.done ? 1 : frame.value)
+    if (frame.done) break
+  }
+  progress[progress.length - 1] = 1
+  return {duration:time, progress}
 }

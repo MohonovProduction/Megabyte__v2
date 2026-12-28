@@ -28,6 +28,10 @@
     --motion-spatial-list: var(--motion-list);
     --motion-spatial-exit: var(--motion-feedback);
     --motion-spatial-offset: var(--motion-list-offset);
+    /* Local positional spring only: never drive the surrounding layout with it. */
+    --motion-filter-reveal-visual-duration: var(--motion-list);
+    --motion-filter-reveal-bounce: .4;
+    --motion-filter-reveal-offset: var(--space-6);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -46,5 +50,7 @@
         --motion-resize-anticipation-duration: 0ms;
         --motion-resize-anticipation-ratio: 0;
         --motion-resize-anticipation-max: 0px;
+        --motion-filter-reveal-visual-duration: 0ms;
+        --motion-filter-reveal-bounce: 0;
     }
 }
