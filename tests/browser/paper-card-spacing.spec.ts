@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 const shortTitle = (type: 'newspaper' | 'newton') => type === 'newspaper' ? 'Газета № 1' : 'NewTone № 1'
 const longTitle = 'Очень длинное название печатного выпуска, которое должно полностью отображаться на нескольких строках даже в широком каталоге'
 const cover = 'https://storage.yandexcloud.net/megabyte-media/pdf_covers/spacing-fixture.jpg'
+const tallCover = 'https://storage.yandexcloud.net/megabyte-media/pdf_covers/spacing-tall.jpg'
 const headers = { 'Access-Control-Allow-Origin': '*' }
 
 async function mockPapers(page: Page) {
@@ -11,14 +12,17 @@ async function mockPapers(page: Page) {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url())
     if (url.hostname === '127.0.0.1') return route.continue()
-    if (url.pathname === '/_next/image' || url.href === cover) {
-      // A deliberately short cover leaves room inside the reserved paper frame.
-      // It should keep its full aspect ratio and touch the bottom of the frame.
-      return route.fulfill({ contentType: 'image/svg+xml', headers, body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200"><rect width="300" height="200" fill="#ddd"/></svg>' })
+    if (url.pathname === '/_next/image' || url.href === cover || url.href === tallCover) {
+      // A short and a tall cover respectively leave vertical and horizontal
+      // room inside the reserved frame. Both must remain uncropped.
+      const tall = (url.searchParams.get('url') ?? url.href) === tallCover
+      const width = Number(url.searchParams.get('w')) || (tall ? 240 : 300)
+      const height = width * (tall ? 2 : 2 / 3)
+      return route.fulfill({ contentType: 'image/svg+xml', headers, body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#ddd"/></svg>` })
     }
     if (url.hostname !== 'mbradio.ru' || !url.pathname.startsWith('/api/')) return route.abort()
     const type = url.pathname.includes('/newton/') ? 'newton' : 'newspaper'
-    const items = [shortTitle(type), longTitle].map((title, index) => ({ id: index + 1, title, type, cover, date: '2026-07-01' }))
+    const items = [shortTitle(type), longTitle].map((title, index) => ({ id: index + 1, title, type, cover: index === 1 ? tallCover : cover, date: '2026-07-01' }))
     if (url.pathname.startsWith('/api/papers/')) {
       await pending
       return route.fulfill({ json: { count: items.length, results: items, next: null }, headers })
@@ -42,6 +46,14 @@ async function captionGeometry(card: Locator, skeleton = false) {
     return {
       coverGap: titleBox.top - (imageBox?.bottom ?? frameBox.bottom),
       frameGap: titleBox.top - frameBox.bottom,
+      titleLeft: titleBox.left,
+      dateLeft: dateBox.left,
+      frameLeft: frameBox.left,
+      imageLeft: imageBox?.left ?? frameBox.left,
+      titleWidth: titleBox.width,
+      dateWidth: dateBox.width,
+      imageWidth: imageBox?.width ?? frameBox.width,
+      textAlign: getComputedStyle(title).textAlign,
       dateGap: dateBox.top - titleBox.bottom,
       titleHeight: titleBox.height,
       titleLine: parseFloat(getComputedStyle(title).lineHeight),
@@ -65,6 +77,9 @@ test('newspaper and NewTone captions use compact token gaps, match skeletons and
   expect(loading.frameGap).toBeCloseTo(loading.coverToken, 0)
   expect(loading.dateGap).toBeCloseTo(loading.dateToken, 0)
   expect(loading.titleHeight).toBeCloseTo(loading.titleLine, 0)
+  expect(loading.titleLeft).toBeCloseTo(loading.frameLeft, 0)
+  expect(loading.dateLeft).toBeCloseTo(loading.frameLeft, 0)
+  expect(loading.titleWidth).toBeCloseTo(loading.frameWidth, 0)
   release()
 
   for (const type of ['newspaper', 'newton'] as const) {
@@ -86,11 +101,46 @@ test('newspaper and NewTone captions use compact token gaps, match skeletons and
     expect(ready.imageHeight).toBeLessThan(ready.frameHeight)
 
     const long = cards.filter({ has: page.getByRole('heading', { name: longTitle, exact: true }) })
-    await expect(long).toBeVisible()
+    await long.locator('img').scrollIntoViewIfNeeded()
+    await expect(long.locator('img')).toHaveClass(/decoded-image--ready/)
     const wrapped = await captionGeometry(long)
     expect(wrapped.titleHeight).toBeGreaterThan(wrapped.titleLine)
     expect(wrapped.dateGap).toBeCloseTo(wrapped.dateToken, 0)
+    expect(wrapped.imageRatio).toBeCloseTo(.5, 2)
+    expect(wrapped.imageLeft).toBeGreaterThan(wrapped.frameLeft)
+    for (const candidate of [card, long]) {
+      await expect.poll(async () => {
+        const { titleLeft, dateLeft, imageLeft, titleWidth, dateWidth, imageWidth } = await captionGeometry(candidate)
+        return Math.max(Math.abs(titleLeft - imageLeft), Math.abs(dateLeft - imageLeft), Math.abs(titleWidth - imageWidth), Math.abs(dateWidth - imageWidth))
+      }).toBeLessThan(1)
+      const aligned = await captionGeometry(candidate)
+      expect(aligned.textAlign).toBe('left')
+      expect(aligned.coverGap).toBeCloseTo(aligned.coverToken, 0)
+      expect(aligned.dateGap).toBeCloseTo(aligned.dateToken, 0)
+    }
   }
+
+  // Check that observing the actual image also updates width after a resize
+  // without changing the route, card identities, or pagination manually.
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const tall = page.locator('.editorial-card--paper').filter({ has: page.getByRole('heading', { name: longTitle, exact: true }) })
+    await tall.locator('img').scrollIntoViewIfNeeded()
+    await expect(tall.locator('img')).toHaveClass(/decoded-image--ready/)
+    await expect.poll(async () => {
+      const { titleLeft, dateLeft, imageLeft, titleWidth, dateWidth, imageWidth } = await captionGeometry(tall)
+      return Math.max(Math.abs(titleLeft - imageLeft), Math.abs(dateLeft - imageLeft), Math.abs(titleWidth - imageWidth), Math.abs(dateWidth - imageWidth))
+    }).toBeLessThan(1)
+    const resized = await captionGeometry(tall)
+    expect(resized.imageLeft).toBeGreaterThan(resized.frameLeft)
+    expect(resized.coverGap).toBeCloseTo(resized.coverToken, 0)
+    expect(resized.dateGap).toBeCloseTo(resized.dateToken, 0)
+  }
+  await page.goto('/?hero=old')
+  const home = page.locator('#hero-print .editorial-card--paper').first()
+  await expect(home).toBeVisible()
+  expect(await home.locator('.editorial-card__copy').evaluate(el => getComputedStyle(el).textAlign)).toBe('center')
+  expect(await home.locator('.editorial-card__copy').getAttribute('style')).toBeNull()
 })
 
 test('non-paper archive cards retain their original spacing', async ({ page }) => {

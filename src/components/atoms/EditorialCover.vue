@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {articleCover, paperCover} from '@/utils/responsiveImage'
-import {computed, ref, watch} from 'vue'
+import {computed, onScopeDispose, ref, watch} from 'vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import {coverTokens} from '@/utils/articleAccent'
 import {vCoverTilt} from '@/directives/coverTilt'
@@ -12,24 +12,46 @@ const props = defineProps<{
   aspect?: 'landscape' | 'square';
   eager?: boolean;
   onAccent?: (tokens: ReturnType<typeof coverTokens>) => void
+  onImageWidth?: (width?: number) => void
 }>()
 const failed = ref(false)
 const retry = ref(false)
+let imageObserver: ResizeObserver | undefined
+
+function clearImageObserver() {
+  imageObserver?.disconnect()
+  imageObserver = undefined
+  props.onImageWidth?.(undefined)
+}
+
+onScopeDispose(() => imageObserver?.disconnect())
 const preview = computed(() => props.src && !retry.value
     ? props.paper ? paperCover(props.src, 'card') : props.article ? articleCover(props.src, props.article) : undefined
     : undefined)
 watch(() => props.src, () => {
   failed.value = false
   retry.value = false
+  clearImageObserver()
   props.onAccent?.(undefined)
 })
 
 function onLoad(event: Event) {
   const image = event.target as HTMLImageElement
   if (!retry.value && image.isConnected) props.onAccent?.(coverTokens(image))
+  if (props.onImageWidth && image.isConnected) {
+    imageObserver?.disconnect()
+    // Report layout width, not the transformed bounding box during cover tilt.
+    // The intrinsic image may be narrower than its reserved paper frame.
+    props.onImageWidth(parseFloat(getComputedStyle(image).width) || undefined)
+    imageObserver = new ResizeObserver(([entry]) => {
+      if (entry?.target === image && image.isConnected) props.onImageWidth?.(entry.contentRect.width || undefined)
+    })
+    imageObserver.observe(image)
+  }
 }
 
 function onError() {
+  clearImageObserver()
   // A cover may allow display but deny canvas access.
   if (preview.value || (props.onAccent && !retry.value)) retry.value = true
   else failed.value = true
