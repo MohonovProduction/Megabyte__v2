@@ -517,10 +517,28 @@ onScopeDispose(() => {
 .pdf-book__spread > .pdf-book__sheet--turn, .pdf-book__spread > .pdf-book__sheet--reverse {
   z-index: var(--pdf-turn-layer);
   backface-visibility: hidden;
-  box-shadow: var(--shadow-paper);
   animation-duration: var(--motion-flip);
   animation-timing-function: var(--motion-symmetric);
   animation-fill-mode: both;
+}
+
+/* Keep the leaf's lighting independent of its rotation. A transparent
+   shadow at both endpoints avoids a flash when either physical face is
+   mounted or removed; both faces share the same light envelope. */
+.pdf-book__spread > .pdf-book__sheet--turn::after,
+.pdf-book__spread > .pdf-book__sheet--reverse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: var(--shadow-paper);
+  opacity: 0;
+  animation: pdf-leaf-shadow var(--motion-flip) var(--motion-symmetric) both;
+}
+
+@keyframes pdf-leaf-shadow {
+  0%, 100% { opacity: 0; }
+  40%, 60% { opacity: 1; }
 }
 
 .pdf-book__sheet--turn.pdf-book__sheet--forward {
