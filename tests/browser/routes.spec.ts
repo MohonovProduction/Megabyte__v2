@@ -13,7 +13,7 @@ const pages = [
   ['/paper-materials/newspaper/1', 'Проверочная газета'], ['/paper-materials/newtone/2', 'Проверочный журнал'],
   ['/newspapers?tab=newtone', 'Журнал NewTone'], ['/newspapers/1', 'Проверочная газета'], ['/newspapers/2', 'Проверочный журнал'],
   ['/stories', 'Большие истории'], ['/about', 'О нас'], ['/search', 'Статьи'],
-  ['/publication/999', 'Статья не найдена'], ['/no-such-route', 'Страница не найдена'],
+  ['/publication/999', '404'], ['/no-such-route', '404'],
 ] as const
 
 async function assertGrid(page: Page, label: string) {
@@ -94,11 +94,9 @@ test('all application routes render fixture data without page exceptions or hori
       const grid = (await page.locator('.about-intro').boundingBox())!
       expect(Math.abs(button.x - grid.x), path).toBeLessThan(2)
     }
-    if (path === '/publication/999' || path === '/no-such-route') {
-      const status = page.locator('.page-status')
-      const button = (await status.locator('a.ds-button').boundingBox())!
-      const heading = (await status.getByRole('heading').boundingBox())!
-      expect(Math.abs(button.x - heading.x), path).toBeLessThan(2)
+    if(path === '/publication/999' || path === '/no-such-route') {
+      await expect(page.locator('.not-found-page')).toBeVisible()
+      await expect(page.locator('.not-found-page').getByRole('link')).toHaveCount(0)
     }
     if (/^\/(?:paper-materials\/(?:newspaper|newtone)|newspapers)\/\d+$/.test(path)) {
       const back = (await page.getByRole('link', {name:'К архиву'}).boundingBox())!

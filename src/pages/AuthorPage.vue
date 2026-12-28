@@ -5,7 +5,7 @@ import AuthorProfile from '@/components/author/AuthorProfile.vue'
 import {toRef, watch} from 'vue'
 import {fetchAuthor} from '@/api/articles'
 import AuthorPublications from '@/components/author/AuthorPublications.vue'
-import PageStatus from '@/components/molecules/PageStatus.vue'
+import NotFoundState from '@/components/molecules/NotFoundState.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import {useRouteResource} from '@/composables/useRouteResource'
 
@@ -23,12 +23,13 @@ watch(author, value => {
 </script>
 
 <template>
-  <div class="editorial-home editorial-home--front author-page tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-section" :aria-busy="status === 'loading'">
+  <NotFoundState v-if="status === 'missing'"/>
+  <div v-else class="editorial-home editorial-home--front author-page tw:grid tw:grid-cols-1 tw:page-container tw:mx-auto tw:pt-8 tw:pb-section tw:gap-section" :aria-busy="status === 'loading'">
     <template v-if="author">
       <AuthorProfile :author="author"/>
       <AuthorPublications :key="id" :id="id"/>
     </template>
-    <PageStatus v-else-if="status === 'missing'" title="Профиль не найден" variant="reader" embedded/>
+
     <AuthorProfile v-else-if="status === 'loading'"/>
     <ContentStatus v-else :loading="false" :error="status === 'error'" :empty="false" @load="load"/>
   </div>

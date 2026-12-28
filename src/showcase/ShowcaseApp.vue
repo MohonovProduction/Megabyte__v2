@@ -2,6 +2,7 @@
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { ref } from 'vue'
 import DialogSheet from '@/components/molecules/DialogSheet.vue'
+import NotFoundState from '@/components/molecules/NotFoundState.vue'
 import PageStatus from '@/components/molecules/PageStatus.vue'
 import AvatarImage from '@/components/atoms/AvatarImage.vue'
 import ArticleCard from '@/components/molecules/ArticleCard.vue'
@@ -243,6 +244,10 @@ const samplePaper = { title: 'Как студенческая редакция �
               <h3>CookieBanner · уведомление</h3>
               <CookieBanner inline :visible="cookieDemoVisible" @dismiss="cookieDemoVisible = false"/>
               <BaseButton v-if="!cookieDemoVisible" @click="cookieDemoVisible = true">Показать уведомление</BaseButton>
+            </div>
+            <div id="not-found-demo" class="showcase__sample">
+              <h3>NotFoundState · единая страница ошибки</h3>
+              <NotFoundState inline/>
             </div>
             <PodcastExamples level="layout"/>
           </template>

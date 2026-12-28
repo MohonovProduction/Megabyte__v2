@@ -12,7 +12,7 @@ import ArticleBody from '@/components/article/ArticleBody.vue'
 import LegacyArticleBody from '@/components/article/LegacyArticleBody.vue'
 import ArticleRecommendations from '@/components/article/ArticleRecommendations.vue'
 import ArticleByline from '@/components/molecules/ArticleByline.vue'
-import PageStatus from '@/components/molecules/PageStatus.vue'
+import NotFoundState from '@/components/molecules/NotFoundState.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import {useRouteResource} from '@/composables/useRouteResource'
 
@@ -66,7 +66,8 @@ watch(article, (value) => {
 </script>
 
 <template>
-  <div class="reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section" :style="accent" :aria-busy="status === 'loading'">
+  <NotFoundState v-if="status === 'missing'"/>
+  <div v-else class="reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section" :style="accent" :aria-busy="status === 'loading'">
     <template v-if="article">
       <article :key="id" class="reader-article tw:grid tw:min-w-0 tw:gap-8">
         <template v-if="editorialLayout">
@@ -133,7 +134,7 @@ watch(article, (value) => {
               :class="{ 'editorial-skeleton__line--short': line === 4 }"/>
       </div>
     </div>
-    <PageStatus v-else-if="status === 'missing'" title="Статья не найдена" variant="reader" embedded/>
+
     <ContentStatus v-else :loading="false" :error="status === 'error'" :empty="false" @load="load"/>
   </div>
 </template>

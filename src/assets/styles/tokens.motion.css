@@ -26,6 +26,7 @@
     --motion-progress: var(--motion-feedback);
     --motion-spatial-panel: var(--motion-panel);
     --motion-spatial-list: var(--motion-list);
+    --motion-ascii-frame: var(--motion-spatial-list);
     --motion-spatial-exit: var(--motion-feedback);
     --motion-spatial-offset: var(--motion-list-offset);
     /* Local positional spring only: never drive the surrounding layout with it. */
@@ -50,6 +51,7 @@
         --motion-resize-anticipation-duration: 0ms;
         --motion-resize-anticipation-ratio: 0;
         --motion-resize-anticipation-max: 0px;
+        --motion-ascii-frame: 0ms;
         --motion-filter-reveal-visual-duration: 0ms;
         --motion-filter-reveal-bounce: 0;
     }

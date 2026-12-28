@@ -5,6 +5,11 @@
   --weight-heading-fallback: 620;
   --viewport-min-width: 320px;
   --font-icon: 'Material Symbols Rounded';
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --not-found-art-size: clamp(var(--space-2), 3vw, var(--space-8));
+  --not-found-art-ink: color-mix(in srgb, var(--text-primary) 12%, var(--color-background));
+  --type-not-found: 400 clamp(4rem, 11vw, 8rem) / 1 var(--font-primary);
+  --type-not-found-message: 400 clamp(1rem, 2.1vw, 2rem) / 1.2 var(--font-primary);
   --text-primary: var(--color-ink);
   --text-muted: var(--color-muted);
   --text-on-accent: var(--color-surface);

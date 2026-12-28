@@ -5,7 +5,7 @@ import {computed, ref, watch, toRef, shallowRef} from 'vue'
 import {useRouteResource} from '@/composables/useRouteResource'
 import {fetchIssue} from '@/api/content'
 import {formatEditorialDate} from '@/utils/editorialContent'
-import PageStatus from '@/components/molecules/PageStatus.vue'
+import NotFoundState from '@/components/molecules/NotFoundState.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import PdfDownloadButton from '@/components/molecules/PdfDownloadButton.vue'
 import PdfToolbarSkeleton from '@/components/atoms/PdfToolbarSkeleton.vue'
@@ -69,7 +69,8 @@ watch(() => props.id, () => {
 })
 </script>
 <template>
-  <div class="reader-page paper-reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section" :aria-busy="status === 'loading' || Boolean(data?.pdf && !PdfReader && readerChunkStatus !== 'error')">
+  <NotFoundState v-if="status === 'missing'"/>
+  <div v-else class="reader-page paper-reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section" :aria-busy="status === 'loading' || Boolean(data?.pdf && !PdfReader && readerChunkStatus !== 'error')">
     <BaseButton class="tw:justify-self-start tw:gap-2" :to="archivePath">
       <AppIcon name="chevron_left"/>
       К архиву
@@ -126,7 +127,7 @@ watch(() => props.id, () => {
         <div class="pdf-sheet pdf-sheet--preview editorial-shimmer"/>
       </div>
     </template>
-    <PageStatus v-else-if="status === 'missing'" title="Выпуск не найден" variant="reader" embedded :back-to="archivePath" back-label="К архиву"/>
+
     <ContentStatus v-else :loading="false" error :empty="false" @load="load"/>
   </div>
 </template>

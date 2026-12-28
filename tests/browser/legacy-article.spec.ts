@@ -96,7 +96,7 @@ test('legacy body with no supported content falls back; generation 2 and error s
   await expect(page.locator('.legacy-prose')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Читать оригинал статьи' })).toHaveCount(0)
   await page.goto('/publication/999')
-  await expect(page.getByText('Статья не найдена', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', {name: '404',exact:true})).toBeVisible()
   await page.goto('/publication/998')
   await expect(page.getByRole('button', { name: /Повторить/ })).toBeVisible()
 })

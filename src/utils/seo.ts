@@ -14,7 +14,7 @@ export const sections: Record<string, [string, string]> = {
     'topics/entertainment': ['Досуг', 'Материалы «Мегабайта» о культуре и досуге в Петербурге.'],
 }
 
-export type PageInfo = { title?: string; description?: string; cover?: string }
+export type PageInfo = { title?: string; description?: string; cover?: string; notFound?: boolean }
 
 export function metadata(path: string, base: string, og: string, twitter: string, info?: PageInfo) {
     const section = Object.hasOwn(sections, path) ? sections[path] : undefined
@@ -28,7 +28,7 @@ export function metadata(path: string, base: string, og: string, twitter: string
         title, description,
         'og:title': title, 'og:description': description, 'og:url': url,
         'og:site_name': 'Мегабайт', 'og:locale': 'ru_RU',
-        'og:type': path.startsWith('publication/') ? 'article' : 'website',
+        'og:type': path.startsWith('publication/') && !info?.notFound ? 'article' : 'website',
         'og:image': image, 'og:image:alt': alt,
         'twitter:card': info?.cover || !twitter.endsWith('512x512.png') ? 'summary_large_image' : 'summary',
         'twitter:title': title, 'twitter:description': description,
