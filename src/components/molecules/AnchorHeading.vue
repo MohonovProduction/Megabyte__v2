@@ -130,7 +130,8 @@ onScopeDispose(() => {
 
 @media (prefers-reduced-motion: no-preference) {
   .anchor-heading__button {
-    transition: opacity var(--motion-feedback) var(--motion-easing);
+    transition: opacity var(--motion-feedback) var(--motion-easing),
+      color var(--motion-ink) var(--motion-easing);
   }
 }
 

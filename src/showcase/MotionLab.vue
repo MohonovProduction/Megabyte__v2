@@ -111,6 +111,14 @@ onScopeDispose(() => playbackTimers.forEach(timer => clearTimeout(timer)))
           </motion.div>
         </motion.div>
       </section>
+      <section class="motion-lab__example" aria-labelledby="motion-micro-title">
+        <h3 id="motion-micro-title">06 · Микропереходы без захлёста</h3>
+        <p class="editorial-meta">Проверь реальные компоненты: <a class="tw:underline" href="#podcast-chart-demo">номер и кнопка в чарте</a>,
+          <a class="tw:underline" href="#podcast-timeline-demo">точная шкала перемотки</a>,
+          <a class="tw:underline" href="#podcast-covers">обложки и skeleton</a>,
+          <a class="tw:underline" href="#article-body-demo">фотографии и индикаторы галереи</a>.
+          Цвет и прозрачность меняются без пружины; при перетаскивании шкала следует за указателем.</p>
+      </section>
     </div>
   </MotionConfig>
 </template>

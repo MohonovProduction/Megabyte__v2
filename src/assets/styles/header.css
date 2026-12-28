@@ -51,7 +51,10 @@
     background: var(--header-control-background);
     white-space: nowrap;
     cursor: pointer;
-    transition: color var(--motion-feedback) var(--motion-easing), background-color var(--motion-feedback) var(--motion-easing);
+}
+
+.header .nav > :where(a, button):not(.motion-control) {
+    transition: color var(--motion-ink) var(--motion-easing), background-color var(--motion-ink) var(--motion-easing);
 }
 
 .header .nav--actions > :where(a, button), .header-search .ds-button[type=button] {

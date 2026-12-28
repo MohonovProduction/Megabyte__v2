@@ -19,6 +19,11 @@
     --motion-resize-anticipation-ratio: .08;
     --motion-resize-anticipation-max: 6px;
     --motion-content-swap: var(--motion-feedback);
+    /* Monotonic CSS roles. These aliases keep today's timings while allowing
+       content reveals, ink, and true-value indicators to evolve separately. */
+    --motion-ink: var(--motion-feedback);
+    --motion-image-reveal: var(--motion-feedback);
+    --motion-progress: var(--motion-feedback);
     --motion-spatial-panel: var(--motion-panel);
 }
 

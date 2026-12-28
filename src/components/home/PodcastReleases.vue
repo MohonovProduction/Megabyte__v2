@@ -75,10 +75,10 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
 <style scoped>
 .series-link {
   justify-self: start;
-  transition: color var(--motion-feedback) var(--motion-easing);
+  transition: color var(--motion-ink) var(--motion-easing);
 }
 
-.series-link:hover {
+.series-link:is(:hover, :focus-visible) {
   color: var(--surface-accent);
   text-decoration: underline;
 }

@@ -23,7 +23,8 @@ function activateRelease(event: MouseEvent) {
 </script>
 
 <template>
-  <li class="podcast-chart__row" :class="{ 'podcast-chart__row--release': layout === 'release' }" :aria-current="current ? 'true' : undefined" @click="activateRelease">
+  <li class="podcast-chart__row" :class="{ 'podcast-chart__row--release': layout === 'release' }" :aria-current="current ? 'true' : undefined"
+      :data-action-active="status !== 'idle' ? '' : undefined" @click="activateRelease">
     <div class="podcast-chart__row-control">
       <span class="podcast-chart__row-number editorial-meta" aria-hidden="true">{{ position }}</span>
       <PodcastPlayButton variant="plain" :status="status" :episode-title="episode.title"
@@ -82,10 +83,10 @@ function activateRelease(event: MouseEvent) {
   position: relative;
   justify-self: start;
   z-index: 1;
-  transition: color var(--motion-feedback) var(--motion-easing);
+  transition: color var(--motion-ink) var(--motion-easing);
 }
 
-.podcast-chart__row--release a.podcast-chart__series:hover {
+.podcast-chart__row--release a.podcast-chart__series:is(:hover, :focus-visible) {
   color: var(--surface-accent);
   text-decoration: underline;
 }
