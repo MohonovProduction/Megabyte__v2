@@ -126,6 +126,7 @@ let smoothScrolling = false
 let snapshotAnimation: Animation[] = []
 let snapshots: HTMLCanvasElement[] = []
 const snapshotTargets = new Map<HTMLElement, string>()
+const snapshotWaiters = new Map<HTMLCanvasElement, () => void>()
 let fullscreenVeil: HTMLElement | undefined
 
 function markNavigation(active: boolean) {
@@ -190,6 +191,8 @@ function stopSmoothNavigation() {
 }
 
 function clearSnapshots() {
+  for (const cancel of snapshotWaiters.values()) cancel()
+  snapshotWaiters.clear()
   for (const animation of snapshotAnimation) animation.cancel()
   snapshotAnimation = []
   fullscreenVeil?.remove()
@@ -239,12 +242,41 @@ function capturePages(allowFullscreen = false) {
   })
 }
 
+function restoreSnapshotTarget(target: HTMLElement) {
+  if (!snapshotTargets.has(target)) return
+  target.style.opacity = snapshotTargets.get(target) ?? ''
+  snapshotTargets.delete(target)
+}
+
+// A completed morph is still an opaque page until the actual PDF canvas (or
+// its error state) has finished rendering. Never replace it with a loading
+// placeholder on a fixed timeout. Interruption and detachment release the wait.
+function waitForSnapshotTarget(image: HTMLCanvasElement, target: HTMLElement) {
+  return new Promise<boolean>(resolve => {
+    const finish = (ready: boolean) => {
+      observer.disconnect()
+      snapshotWaiters.delete(image)
+      resolve(ready)
+    }
+    const check = () => {
+      if (!image.isConnected || !target.isConnected) finish(false)
+      else if (target.getAttribute('aria-busy') !== 'true') finish(true)
+    }
+    const observer = new MutationObserver(check)
+    snapshotWaiters.set(image, () => finish(false))
+    observer.observe(target, {attributes: true, attributeFilter: ['aria-busy']})
+    if (reader.value) observer.observe(reader.value, {childList: true, subtree: true})
+    check()
+  })
+}
+
 function animateCaptured(captured: ReturnType<typeof capturePages>) {
   for (const {image, rect, page} of captured) {
     if (!image.isConnected) continue
     const target = sheetFor(page)
     const to = target?.getBoundingClientRect()
-    const visibleTarget = target && to && to.bottom > readingLine() && to.top < window.innerHeight
+    const visibleTarget = target && to && !target.closest('.pdf-book__spread--buffer, .pdf-book__spread--incoming') &&
+      to.bottom > readingLine() && to.top < (fullscreen.value ? pages.value?.getBoundingClientRect().bottom ?? window.innerHeight : window.innerHeight)
     if (visibleTarget) {
       snapshotTargets.set(target, target.style.opacity)
       target.style.opacity = '0'
@@ -258,34 +290,29 @@ function animateCaptured(captured: ReturnType<typeof capturePages>) {
     const animation = image.animate([{transform:'none',opacity:1},{transform,opacity:1}], {duration,easing,fill:'forwards'})
     snapshotAnimation.push(animation)
     const remove = () => {
-      if (target && snapshotTargets.has(target)) {
-        target.style.opacity = snapshotTargets.get(target) ?? ''
-        snapshotTargets.delete(target)
-      }
+      // A cancelled animation may settle after a new capture of the same sheet.
+      if (!snapshots.includes(image)) return
+      if (target) restoreSnapshotTarget(target)
       image.remove(); image.width = image.height = 0
       snapshots = snapshots.filter(value => value !== image)
     }
     void animation.finished.then(async () => {
       if (!image.isConnected) return
-      // Retain only this already-rasterized visible sheet until the new PDF canvas is ready.
-      if (target?.getAttribute('aria-busy') === 'true') {
-        await new Promise<void>(resolve => {
-          const observer = new MutationObserver(() => {
-            if (target.getAttribute('aria-busy') !== 'true') {observer.disconnect(); window.clearTimeout(timer); resolve()}
-          })
-          const timer = window.setTimeout(() => {observer.disconnect(); resolve()}, 800)
-          observer.observe(target,{attributes:true,attributeFilter:['aria-busy']})
-        })
+      if (visibleTarget) {
+        // Reveal the fully opaque destination underneath the still-opaque
+        // snapshot before fading the snapshot alone. Two reciprocal opacity
+        // animations would expose up to 25% of the background at midpoint.
+        do {
+          if (!await waitForSnapshotTarget(image, target) || !image.isConnected) {remove(); return}
+          restoreSnapshotTarget(target)
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+          if (!image.isConnected) return
+          if (!target.isConnected) {remove(); return}
+        } while (target.getAttribute('aria-busy') === 'true')
       }
-      if (!image.isConnected) return
       const fadeTiming = {duration:milliseconds(style.getPropertyValue('--motion-feedback')),easing,fill:'forwards'} as const
       const fade = image.animate([{opacity:1},{opacity:0}], fadeTiming)
       snapshotAnimation.push(fade)
-      if (visibleTarget && target.isConnected && snapshotTargets.has(target)) {
-        const reveal = target.animate([{opacity:0},{opacity:1}], fadeTiming)
-        snapshotAnimation.push(reveal)
-        void reveal.finished.then(() => reveal.cancel(), () => undefined)
-      }
       void fade.finished.then(remove,remove)
     }, remove)
   }
@@ -431,7 +458,10 @@ function finishTurn() {
 
 function changeMotion() {
   reducedMotion.value = motionMedia?.matches ?? false
-  if (reducedMotion.value && turn.value) finishTurn()
+  if (reducedMotion.value) {
+    clearSnapshots()
+    if (turn.value) finishTurn()
+  }
 }
 
 function bufferedGroupsReady(indices: number[]) {
@@ -509,6 +539,7 @@ function navigate(direction: -1 | 1) {
   if (turnBusy.value) return
   const page = adjacentPage(groups.value, activePage.value, direction)
   if (page === activePage.value) return
+  clearSnapshots()
   if (mode.value === 'flip') void turnBook(page, direction)
   else void restorePosition(page, 0, true, true)
 }
@@ -694,6 +725,7 @@ function disposeTask() {
 }
 
 async function load() {
+  clearSnapshots()
   cancelTurn()
   disposeTask()
   status.value = 'loading'

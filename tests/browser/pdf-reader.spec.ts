@@ -494,3 +494,119 @@ test('fullscreen entry and exit morph the visible page using shared motion timin
   await expect(dialog).toHaveCount(0)
   await expect(page.locator('.pdf-fullscreen-veil')).toHaveCount(0)
 })
+
+test('mode and fullscreen morphs never expose the background during the page handoff', async ({page}) => {
+  await page.addInitScript(()=>Object.defineProperty(document,'fullscreenEnabled',{configurable:true,value:false}))
+  await openIssue(page,'newspaper')
+  const cover=page.locator('[data-pdf-page="1"]')
+  await expect(cover).toHaveAttribute('aria-busy','false')
+  // Stretch the existing motion tokens, to sample multiple intermediate frames
+  // even when a CI renderer drops some animation frames.
+  await page.addStyleTag({content:':root { --motion-panel: 500ms; --motion-feedback: 600ms; }'})
+  for (const label of ['Две страницы','Перелистывание','На весь экран','Выйти из полноэкранного режима','Одна страница']) {
+    await page.evaluate(()=>{
+      const state={running:true,frames:[] as {snapshot:number;target:number;ready:boolean}[]}
+      Object.assign(window,{pdfHandoffState:state})
+      const sample=()=>{
+        if (!state.running) return
+        const image=document.querySelector<HTMLCanvasElement>('.pdf-mode-snapshot')
+        const target=document.querySelector<HTMLElement>('[data-pdf-page="1"]')
+        if (image && target) {
+          const snapshot=Number(getComputedStyle(image).opacity)
+          if (snapshot>0.01 && snapshot<0.99) state.frames.push({
+            snapshot,target:Number(getComputedStyle(target).opacity),
+            ready:target.getAttribute('aria-busy')==='false' &&
+              getComputedStyle(target.querySelector('canvas')!).visibility==='visible',
+          })
+        }
+        requestAnimationFrame(sample)
+      }
+      requestAnimationFrame(sample)
+    })
+    await page.getByRole('button',{name:label,exact:true}).click()
+    await expect(page.locator('.pdf-mode-snapshot').first()).toBeAttached()
+    await expect(page.locator('.pdf-mode-snapshot')).toHaveCount(0,{timeout:10_000})
+    const frames=await page.evaluate(()=>{
+      const state=(window as unknown as {pdfHandoffState:{running:boolean;frames:{snapshot:number;target:number;ready:boolean}[]}}).pdfHandoffState
+      state.running=false
+      return state.frames
+    })
+    expect(frames.length,label).toBeGreaterThan(2)
+    for (const frame of frames) {
+      expect(frame.ready,label).toBe(true)
+      expect(frame.target,label).toBe(1)
+      // Source-over coverage = alpha(top) + alpha(bottom) * (1-alpha(top)).
+      expect(frame.snapshot+(1-frame.snapshot)*frame.target,label).toBeCloseTo(1,5)
+    }
+    await expect(cover).toHaveAttribute('aria-busy','false')
+  }
+})
+
+test('morph holds its opaque snapshot beyond the old timeout until a slow PDF sheet is ready', async ({page}) => {
+  await page.addInitScript(()=>{
+    const Original=window.IntersectionObserver
+    const delayState={enabled:false}
+    Object.assign(window,{pdfIntersectionDelay:delayState})
+    window.IntersectionObserver=class extends Original {
+      constructor(callback:IntersectionObserverCallback,options?:IntersectionObserverInit) {
+        super((entries,observer)=>{
+          // Delay only the lazy PDF sheets, not reader visibility or the shell.
+          if (delayState.enabled && options?.rootMargin==='100% 0px') {
+            window.setTimeout(()=>callback(entries,observer),3000)
+          } else callback(entries,observer)
+        },options)
+      }
+    }
+  })
+  await openIssue(page,'newton')
+  await expect(page.locator('[data-pdf-page="1"]')).toHaveAttribute('aria-busy','false')
+  await page.evaluate(()=>{
+    (window as unknown as {pdfIntersectionDelay:{enabled:boolean}}).pdfIntersectionDelay.enabled=true
+  })
+  await page.getByRole('button',{name:'Перелистывание',exact:true}).click()
+  const image=page.locator('.pdf-mode-snapshot').first()
+  const sheet=page.locator('.pdf-book__spread--base [data-pdf-page="1"]')
+  await expect(image).toBeAttached()
+  await expect(sheet).toHaveAttribute('aria-busy','true')
+  await expect.poll(()=>image.evaluate(el=>el.getAnimations().some(a=>a.playState==='finished'))).toBe(true)
+  // The former 800ms fallback would already have removed the captured page.
+  await page.waitForTimeout(1000)
+  await expect(sheet).toHaveAttribute('aria-busy','true')
+  await expect(image).toHaveCSS('opacity','1')
+  await expect(sheet).toHaveAttribute('aria-busy','false',{timeout:10_000})
+  await expect(page.locator('.pdf-mode-snapshot')).toHaveCount(0,{timeout:10_000})
+  await expect(sheet).toHaveCSS('opacity','1')
+  await expect(sheet.locator('canvas')).toBeVisible()
+})
+
+test('interrupting a delayed morph releases its snapshot and never hides the next destination', async ({page}) => {
+  await page.addInitScript(()=>{
+    const Original=window.IntersectionObserver
+    const delayState={enabled:false}
+    Object.assign(window,{pdfIntersectionDelay:delayState})
+    window.IntersectionObserver=class extends Original {
+      constructor(callback:IntersectionObserverCallback,options?:IntersectionObserverInit) {
+        super((entries,observer)=>{
+          if (delayState.enabled && options?.rootMargin==='100% 0px') {
+            window.setTimeout(()=>callback(entries,observer),1800)
+          } else callback(entries,observer)
+        },options)
+      }
+    }
+  })
+  await openIssue(page,'newspaper')
+  await expect(page.locator('[data-pdf-page="1"]')).toHaveAttribute('aria-busy','false')
+  await page.evaluate(()=>{
+    (window as unknown as {pdfIntersectionDelay:{enabled:boolean}}).pdfIntersectionDelay.enabled=true
+  })
+  await page.getByRole('button',{name:'Перелистывание',exact:true}).click()
+  const image=page.locator('.pdf-mode-snapshot').first()
+  await expect(image).toBeAttached()
+  await expect.poll(()=>image.evaluate(el=>el.getAnimations().some(a=>a.playState==='finished'))).toBe(true)
+  await expect(page.locator('.pdf-book__spread--base [data-pdf-page="1"]')).toHaveAttribute('aria-busy','true')
+  await page.getByRole('button',{name:'Одна страница',exact:true}).click()
+  await expect(page.locator('.pdf-mode-snapshot')).toHaveCount(0)
+  const target=page.locator('[data-pdf-page="1"]')
+  await expect(target).toHaveAttribute('aria-busy','false',{timeout:10_000})
+  await expect(target).toHaveCSS('opacity','1')
+})
