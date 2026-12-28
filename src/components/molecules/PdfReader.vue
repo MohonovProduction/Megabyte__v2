@@ -49,6 +49,8 @@ const panels = useReaderPanelsStore()
 const hasHost = ref(false)
 const inViewport = ref(false)
 const fullscreen = ref(false)
+const fullscreenPreparing = ref(false)
+const fullscreenFallbackOpening = ref(false)
 const fullscreenHeight = ref(0)
 const navigation = ref<HTMLElement>()
 const standalone = computed(() => !hasHost.value || fullscreen.value)
@@ -128,6 +130,7 @@ let snapshots: HTMLCanvasElement[] = []
 const snapshotTargets = new Map<HTMLElement, string>()
 const snapshotWaiters = new Map<HTMLCanvasElement, () => void>()
 let fullscreenVeil: HTMLElement | undefined
+let fullscreenBarSnapshot: HTMLElement | undefined
 
 function markNavigation(active: boolean) {
   if (hasHost.value) panels.navigationActive = active
@@ -197,6 +200,10 @@ function clearSnapshots() {
   snapshotAnimation = []
   fullscreenVeil?.remove()
   fullscreenVeil = undefined
+  fullscreenBarSnapshot?.remove()
+  fullscreenBarSnapshot = undefined
+  fullscreenPreparing.value = false
+  fullscreenFallbackOpening.value = false
   for (const [target, opacity] of snapshotTargets) target.style.opacity = opacity
   snapshotTargets.clear()
   for (const image of snapshots) { image.remove(); image.width = image.height = 0 }
@@ -598,20 +605,59 @@ function fullscreenTiming() {
 }
 
 function fadeOpening(host: HTMLElement) {
-  if (reducedMotion.value || !host.animate) return
+  // Native fullscreen already supplies an opaque, theme-matched backdrop.
+  // Never reset that surface (or the teleported live hot bar) to transparent
+  // after the asynchronous browser request has painted them.
+  const fade = fullscreenFallbackOpening.value
+  fullscreenFallbackOpening.value = false
+  if (!fade || reducedMotion.value || !host.animate) return
   const timing = fullscreenTiming()
   if (!timing.duration) return
-  // Fade the surface independently from the already-rasterized morphing leaf.
-  const background = getComputedStyle(host).backgroundColor
+  const background = getComputedStyle(host).getPropertyValue('--color-background').trim()
   snapshotAnimation.push(host.animate([{backgroundColor:'transparent'}, {backgroundColor:background}], timing))
+}
+
+function captureFullscreenBar() {
   const bar = navigation.value
-  if (bar) snapshotAnimation.push(bar.animate([
-    {opacity:0,translate:'0 var(--motion-list-offset)'},{opacity:1,translate:'0 0'},
-  ],timing))
+  if (!bar || !bar.getClientRects().length) return
+  const rect = bar.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  // A non-interactive visual copy keeps the outgoing controls visible above
+  // the exit veil while Vue returns the real bar to the app's panel stack.
+  const copy = bar.cloneNode(true) as HTMLElement
+  copy.classList.remove('pdf-reader__navigation', 'pdf-reader__navigation--standalone')
+  copy.classList.add('pdf-fullscreen-bar-snapshot')
+  copy.querySelector('.pdf-reader__counter')?.classList.replace('pdf-reader__counter', 'pdf-fullscreen-bar-snapshot__counter')
+  for (const node of copy.querySelectorAll('[aria-live]')) node.removeAttribute('aria-live')
+  copy.setAttribute('aria-hidden', 'true')
+  copy.inert = true
+  copy.removeAttribute('id')
+  for (const node of copy.querySelectorAll('[id]')) node.removeAttribute('id')
+  Object.assign(copy.style, {
+    position:'fixed', inset:'auto', top:rect.top+'px', left:rect.left+'px',
+    width:rect.width+'px', height:rect.height+'px', margin:'0', maxInlineSize:'none',
+    transform:'none', translate:'none', opacity:'1', pointerEvents:'none',
+    zIndex:'calc(var(--layer-reader-fullscreen) + 2)',
+  })
+  document.body.append(copy)
+  fullscreenBarSnapshot = copy
+}
+
+function releaseFullscreenBar(copy: HTMLElement | undefined) {
+  if (!copy || fullscreenBarSnapshot !== copy || !copy.isConnected) return
+  // The actual bar is now visible in its final stack; fade only the outgoing
+  // visual copy, as with the PDF sheet handoff.
+  const style = getComputedStyle(reader.value ?? document.documentElement)
+  const timing = {duration:milliseconds(style.getPropertyValue('--motion-feedback')),easing:style.getPropertyValue('--motion-easing').trim()}
+  const animation = copy.animate([{opacity:1},{opacity:0}], {...timing,fill:'forwards'})
+  snapshotAnimation.push(animation)
+  const remove = () => {copy.remove(); if (fullscreenBarSnapshot === copy) fullscreenBarSnapshot = undefined}
+  void animation.finished.then(remove,remove)
 }
 
 function createExitVeil(captured: ReturnType<typeof capturePages>) {
   if (reducedMotion.value || !reader.value?.animate) return
+  captureFullscreenBar()
   const veil = document.createElement('div')
   veil.className = 'pdf-fullscreen-veil'
   veil.setAttribute('aria-hidden','true')
@@ -629,8 +675,12 @@ function fadeExitVeil() {
   if (!veil?.isConnected) return
   const animation = veil.animate([{opacity:1},{opacity:0}],fullscreenTiming())
   snapshotAnimation.push(animation)
+  const copy = fullscreenBarSnapshot
   const remove = () => {veil.remove(); if (fullscreenVeil === veil) fullscreenVeil = undefined}
-  void animation.finished.then(remove,remove)
+  void animation.finished.then(() => {
+    remove()
+    requestAnimationFrame(() => releaseFullscreenBar(copy))
+  }, remove)
 }
 
 async function enterFullscreen() {
@@ -647,12 +697,15 @@ async function enterFullscreen() {
   exitOpener = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
   originalOverflow = document.documentElement.style.overflow
   document.documentElement.style.overflow = 'hidden'
+  const requestNative = Boolean(document.fullscreenEnabled && host.requestFullscreen)
+  fullscreenPreparing.value = captured.length > 0
+  fullscreenFallbackOpening.value = !requestNative && !reducedMotion.value
   fullscreen.value = true
   nativeFullscreen = false
   // The snapshots must be inside the native fullscreen top layer, not a body sibling.
   for (const {image} of captured) host.append(image)
   // Start the optional native request synchronously during the user's click.
-  const request = document.fullscreenEnabled && host.requestFullscreen ? host.requestFullscreen().then(() => {
+  const request = requestNative ? host.requestFullscreen().then(() => {
     if (!fullscreen.value || !host.isConnected) {
       if (document.fullscreenElement === host) void document.exitFullscreen().catch(() => undefined)
     } else nativeFullscreen = document.fullscreenElement === host
@@ -662,7 +715,11 @@ async function enterFullscreen() {
   if (!fullscreen.value || !host.isConnected || exitingFullscreen) return
   await restorePosition(entryPage)
   fadeOpening(host)
+  // The destination is hidden from the very first fullscreen layout frame.
+  // Once its specific sheet(s) are masked by animateCaptured, release the
+  // temporary layout gate in the same rendering turn.
   animateCaptured(captured)
+  fullscreenPreparing.value = false
   navigation.value?.querySelector<HTMLElement>('[data-pdf-fullscreen-exit]')?.focus({preventScroll:true})
 }
 
@@ -799,7 +856,7 @@ onScopeDispose(() => {
 
 <template>
   <div v-if="pdf && status === 'ready'" class="pdf-reader-shell tw:min-w-0" :style="fullscreen ? {minBlockSize: fullscreenHeight + 'px'} : undefined">
-  <section ref="reader" class="pdf-reader tw:grid tw:min-w-0 tw:gap-3" :class="{ 'pdf-reader--fullscreen': fullscreen }"
+  <section ref="reader" class="pdf-reader tw:grid tw:min-w-0 tw:gap-3" :class="{ 'pdf-reader--fullscreen': fullscreen, 'pdf-reader--fullscreen-preparing': fullscreenPreparing, 'pdf-reader--fullscreen-fallback-opening': fullscreenFallbackOpening }"
            :style="{ '--pdf-fullscreen-ratio': initialRatio }" :role="fullscreen ? 'dialog' : undefined"
            :aria-modal="fullscreen ? true : undefined" aria-label="Просмотр выпуска" @keydown="onKeydown">
     <div v-show="!fullscreen" ref="toolbar" class="pdf-reader__toolbar tw:flex tw:flex-wrap tw:justify-between tw:items-center tw:gap-2 tw:p-2 tw:rounded-card tw:bg-paper">
@@ -883,7 +940,7 @@ onScopeDispose(() => {
 </template>
 
 <style scoped>
-.pdf-reader__counter {
+.pdf-reader__counter, .pdf-fullscreen-bar-snapshot__counter {
   color: var(--text-muted);
   font: var(--type-meta);
   text-align: center;
@@ -891,7 +948,7 @@ onScopeDispose(() => {
   font-variant-numeric: tabular-nums;
 }
 
-.pdf-reader__counter > span {
+.pdf-reader__counter > span, .pdf-fullscreen-bar-snapshot__counter > span {
   grid-area: 1 / 1;
 }
 
@@ -944,6 +1001,15 @@ onScopeDispose(() => {
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   align-items: center;
+}
+
+.pdf-reader--fullscreen-fallback-opening {
+  background: transparent;
+}
+
+.pdf-reader--fullscreen-preparing > :is(.pdf-book, .pdf-fullscreen-scroll) {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .pdf-reader--fullscreen::backdrop {

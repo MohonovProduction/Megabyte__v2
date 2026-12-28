@@ -610,3 +610,98 @@ test('interrupting a delayed morph releases its snapshot and never hides the nex
   await expect(target).toHaveAttribute('aria-busy','false',{timeout:10_000})
   await expect(target).toHaveCSS('opacity','1')
 })
+
+test('fullscreen masks the destination before an asynchronous native request settles without resetting its bar or background', async ({page}) => {
+  await page.addInitScript(()=>{
+    // Widen the real browser's asynchronous fullscreen window; if native
+    // fullscreen is unavailable, exercise the same pending-request path.
+    const original=HTMLElement.prototype.requestFullscreen
+    Object.defineProperty(document,'fullscreenEnabled',{configurable:true,value:true})
+    HTMLElement.prototype.requestFullscreen=function(options?:FullscreenOptions) {
+      const request=original ? original.call(this,options) : Promise.resolve()
+      const delay=()=>new Promise<void>(resolve=>window.setTimeout(resolve,700))
+      return request.then(delay,error=>delay().then(()=>{throw error}))
+    }
+  })
+  await openIssue(page,'newton')
+  await expect(page.locator('[data-pdf-page="1"]')).toHaveAttribute('aria-busy','false')
+  await page.addStyleTag({content:':root { --motion-panel: 500ms; }'})
+  await page.getByRole('button',{name:'На весь экран'}).click()
+  const dialog=page.getByRole('dialog',{name:'Просмотр выпуска'})
+  const rows=dialog.locator('.pdf-fullscreen-scroll')
+  const bar=dialog.getByRole('group',{name:'Навигация по страницам'})
+  await expect(dialog).toHaveClass(/fullscreen-preparing/)
+  await expect(dialog.locator('.pdf-mode-snapshot').first()).toBeAttached()
+  await expect(rows).toHaveCSS('opacity','0')
+  await expect(bar).toHaveCSS('opacity','1')
+  await expect(dialog).toHaveCSS('background-color','rgb(255, 255, 255)')
+  const frames=await page.evaluate(async()=>{
+    const host=document.querySelector<HTMLElement>('.pdf-reader--fullscreen')!
+    const values:{bar:number;background:string;gate:boolean;destination:number}[]=[]
+    const start=performance.now()
+    while(performance.now()-start<1400) {
+      const bar=host.querySelector<HTMLElement>('.pdf-reader__navigation')!
+      const rows=host.querySelector<HTMLElement>('.pdf-fullscreen-scroll')!
+      values.push({bar:Number(getComputedStyle(bar).opacity),background:getComputedStyle(host).backgroundColor,
+        gate:host.classList.contains('pdf-reader--fullscreen-preparing'),
+        destination:Number(getComputedStyle(rows).opacity)})
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    }
+    return values
+  })
+  expect(frames.some(frame=>frame.gate)).toBe(true)
+  expect(frames.some(frame=>!frame.gate)).toBe(true)
+  expect(frames.every(frame=>frame.bar===1 && frame.background==='rgb(255, 255, 255)')).toBe(true)
+  expect(frames.filter(frame=>frame.gate).every(frame=>frame.destination===0)).toBe(true)
+  await expect(rows).toHaveCSS('opacity','1')
+  await expect(dialog.locator('.pdf-mode-snapshot')).toHaveCount(0,{timeout:10_000})
+  await dialog.getByRole('button',{name:'Выйти из полноэкранного режима'}).click()
+  await expect(dialog).toHaveCount(0)
+})
+
+test('fallback fades its background only once and holds the outgoing bar above the exit veil', async ({page}) => {
+  await page.addInitScript(()=>Object.defineProperty(document,'fullscreenEnabled',{configurable:true,value:false}))
+  await openIssue(page,'newspaper')
+  await expect(page.locator('[data-pdf-page="1"]')).toHaveAttribute('aria-busy','false')
+  await page.addStyleTag({content:':root { --motion-panel: 650ms; --motion-feedback: 350ms; }'})
+  await page.evaluate(()=>{
+    const state={active:true,frames:[] as {alpha:number;bar:number}[]}
+    Object.assign(window,{pdfFullscreenSurfaceFrames:state})
+    const loop=()=>{
+      if (!state.active) return
+      const host=document.querySelector<HTMLElement>('.pdf-reader--fullscreen')
+      const bar=host?.querySelector<HTMLElement>('.pdf-reader__navigation')
+      if (host&&bar){
+        const alpha=getComputedStyle(host).backgroundColor.match(/^rgba\(.+, ([\d.]+)\)$/)?.[1]
+        state.frames.push({alpha:alpha===undefined?1:Number(alpha),bar:Number(getComputedStyle(bar).opacity)})
+      }
+      requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+  })
+  await page.getByRole('button',{name:'На весь экран'}).click()
+  const dialog=page.getByRole('dialog',{name:'Просмотр выпуска'})
+  await expect(dialog.locator('.pdf-mode-snapshot').first()).toBeAttached()
+  await expect(dialog.locator('.pdf-mode-snapshot')).toHaveCount(0,{timeout:10_000})
+  const frames=await page.evaluate(()=>{
+    const state=(window as unknown as {pdfFullscreenSurfaceFrames:{active:boolean;frames:{alpha:number;bar:number}[]}}).pdfFullscreenSurfaceFrames
+    state.active=false
+    return state.frames
+  })
+  expect(frames.some(frame=>frame.alpha>0&&frame.alpha<1)).toBe(true)
+  expect(frames.every(frame=>frame.bar===1)).toBe(true)
+  for(let i=1;i<frames.length;i++) expect(frames[i].alpha+0.01).toBeGreaterThanOrEqual(frames[i-1].alpha)
+  await dialog.getByRole('button',{name:'Выйти из полноэкранного режима'}).click()
+  await expect(dialog).toHaveCount(0)
+  const copy=page.locator('.pdf-fullscreen-bar-snapshot')
+  const veil=page.locator('.pdf-fullscreen-veil')
+  await expect(veil).toBeAttached()
+  await expect(copy).toHaveCSS('opacity','1')
+  await expect(copy).toHaveAttribute('aria-hidden','true')
+  await expect(copy).toHaveAttribute('inert','')
+  expect(await copy.evaluate(el=>Number(getComputedStyle(el).zIndex))).toBeGreaterThan(await veil.evaluate(el=>Number(getComputedStyle(el).zIndex)))
+  await expect(page.getByRole('group',{name:'Навигация по страницам'})).toHaveCount(1)
+  await expect(veil).toHaveCount(0,{timeout:10_000})
+  await expect(copy).toHaveCount(0,{timeout:10_000})
+  await expect(page.getByRole('group',{name:'Навигация по страницам'})).toBeVisible()
+})
