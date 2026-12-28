@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onScopeDispose, ref } from 'vue'
 import ArticleByline from '@/components/molecules/ArticleByline.vue'
 import ArticleBody from '@/components/article/ArticleBody.vue'
 import ArticleRecommendations from '@/components/article/ArticleRecommendations.vue'
+import AuthorProfile from '@/components/author/AuthorProfile.vue'
 import AuthorPublications from '@/components/author/AuthorPublications.vue'
 import FeedSection from '@/components/home/FeedSection.vue'
 import PaperSection from '@/components/home/PaperSection.vue'
@@ -61,6 +62,11 @@ function fetchArchive(offset: number, limit: number) {
     </ArchiveSection>
   </div>
   <div id="feed-demo" class="editorial-example"><h3>FeedSection · фильтр и пагинация</h3><FeedSection/></div>
+  <div id="author-profile-demo" class="editorial-example">
+    <h3>AuthorProfile · профиль и загрузка</h3>
+    <AuthorProfile as="h3" :author="{id:1,name:'Анна Редактор',role:'Редактор',avatar:sampleCover,socials:[]}"/>
+    <AuthorProfile/>
+  </div>
   <div id="author-publications-demo" class="editorial-example"><h3>AuthorPublications</h3><AuthorPublications id="1"/></div>
   <div id="paper-section-demo" class="editorial-example">
     <h3>PaperSection · печатные выпуски</h3>

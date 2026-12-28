@@ -25,7 +25,7 @@ onScopeDispose(() => controller?.abort())
 
 <template>
   <section ref="section" class="editorial-section paged-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="author-publications-title">
-    <AnchorHeading id="author-publications-title" class="editorial-section__heading">Публикации</AnchorHeading>
+    <AnchorHeading id="author-publications-title" class="editorial-section__heading author-publications__title">Публикации</AnchorHeading>
     <EditorialList id="author-publications" grid-class="editorial-grid--articles" variant="article"
                    :loading="loading" :placeholders="loading && !items.length ? requestedSize : 0"
                    :pagination="{ page, pages: pageCount }" @page-change="selectPage">
@@ -35,3 +35,7 @@ onScopeDispose(() => controller?.abort())
     <ContentPagination v-if="total || loading" :pending="!total" :page="page" :pages="pageCount" label="Публикации" list-id="author-publications" @page-change="selectPage"/>
   </section>
 </template>
+
+<style scoped>
+.author-publications__title { font: var(--type-display); }
+</style>

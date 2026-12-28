@@ -85,6 +85,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       example('ArticleBody', 'article-body-demo', 'Заголовок, текст, цитата, изображение и галерея.'),
       routeTested('ArticleContents', 'Интеграционный тест /publication/:id: оглавление и фокус назначения.'),
       example('ArticleRecommendations', 'article-body-demo', 'Рекомендации из изолированного API.'),
+      example('AuthorProfile', 'author-profile-demo', 'Адаптивная карточка автора и её каркас загрузки.'),
       example('AuthorPublications', 'author-publications-demo', 'Публикации автора и пагинация.'),
       example('ArchiveSection', 'archive-section-demo', 'Унифицированная выдача с фиксированными данными.'),
       example('FeedSection', 'feed-demo', 'Фильтр рубрики и пагинация.'),
