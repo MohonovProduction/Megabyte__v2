@@ -100,18 +100,66 @@ test('pagination retains current visual offset, only one inert snapshot, and sna
   const grid=page.locator('#newspapers-list')
   const frame=grid.locator('..')
   await expect(grid.locator('.editorial-card')).not.toHaveCount(0)
-  await frame.evaluate(el=>(el as HTMLElement).style.setProperty('--motion-pagination','1200ms'))
-  await next.evaluate((button:HTMLButtonElement)=>button.click())
+  // Seek the real WAAPI animations to an in-progress frame in the browser.
+  // Separate Playwright polling/click round trips could consume the positive
+  // part of the second snapshot's trajectory on a slower CI renderer.
+  const first=await next.evaluate(async (button:HTMLButtonElement)=>{
+    const grid=document.querySelector<HTMLElement>('#newspapers-list')!
+    const host=grid.parentElement!
+    const production=getComputedStyle(host).getPropertyValue('--motion-pagination').trim()
+    host.style.setProperty('--motion-pagination','1200ms')
+    button.click()
+    for(let i=0;i<120;i++) {
+      const outgoing=host.querySelector<HTMLElement>('.editorial-page-snapshot')
+      const liveAnimation=grid.getAnimations().find(a=>a.effect instanceof KeyframeEffect && a.effect.getKeyframes().some(k=>k.transform))
+      const oldAnimation=outgoing?.getAnimations().find(a=>a.effect instanceof KeyframeEffect && a.effect.getKeyframes().some(k=>k.transform))
+      if(liveAnimation&&oldAnimation) {
+        liveAnimation.pause();oldAnimation.pause()
+        await Promise.all([liveAnimation.ready,oldAnimation.ready])
+        liveAnimation.currentTime=240;oldAnimation.currentTime=240
+        const offset=new DOMMatrix(getComputedStyle(grid).transform).m41
+        return {offset,production,distance:host.clientWidth}
+      }
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    }
+    throw new Error('First pagination animation did not start')
+  })
+  expect(first.production).toBe('320ms')
+  expect(first.offset).toBeGreaterThan(30)
+  expect(first.offset).toBeLessThan(first.distance-5)
   await expect(nav.getByRole('button',{name:'Страница 2'})).toHaveAttribute('aria-current','page')
   await expect(frame.locator('.editorial-page-snapshot')).toHaveCount(1)
   await expect(frame.locator('.editorial-page-snapshot')).toHaveAttribute('aria-hidden','true')
   await expect(frame.locator('.editorial-page-snapshot')).toHaveAttribute('inert','')
-  await expect.poll(()=>grid.evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).m41)).toBeGreaterThan(30)
-  await next.evaluate((button:HTMLButtonElement)=>button.click())
+  const second=await next.evaluate(async (button:HTMLButtonElement)=>{
+    const grid=document.querySelector<HTMLElement>('#newspapers-list')!
+    const host=grid.parentElement!
+    const before=new DOMMatrix(getComputedStyle(grid).transform).m41
+    const old=host.querySelector('.editorial-page-snapshot')
+    button.click()
+    for(let i=0;i<120;i++) {
+      const outgoing=host.querySelector<HTMLElement>('.editorial-page-snapshot')
+      const outgoingAnimation=outgoing?.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))
+      const incomingAnimation=grid.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))
+      if(outgoing&&outgoing!==old&&outgoingAnimation&&incomingAnimation) {
+        outgoingAnimation.pause();incomingAnimation.pause()
+        await Promise.all([outgoingAnimation.ready,incomingAnimation.ready])
+        outgoingAnimation.currentTime=0;incomingAnimation.currentTime=0
+        return {before,oldOffset:new DOMMatrix(getComputedStyle(outgoing).transform).m41,
+          newOffset:new DOMMatrix(getComputedStyle(grid).transform).m41,distance:host.clientWidth}
+      }
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    }
+    throw new Error('Second pagination animation did not start')
+  })
+  expect(second.before).toBeCloseTo(first.offset,0)
+  expect(second.oldOffset).toBeGreaterThan(5)
+  expect(second.oldOffset).toBeCloseTo(second.before,0)
+  expect(second.newOffset).toBeCloseTo(second.before+second.distance,0)
   await expect(nav.getByRole('button',{name:'Страница 3'})).toHaveAttribute('aria-current','page')
   await expect(frame.locator('.editorial-page-snapshot')).toHaveCount(1)
   await expect(frame.locator('.editorial-page-snapshot [id]')).toHaveCount(0)
-  await expect.poll(()=>frame.locator('.editorial-page-snapshot').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).m41)).toBeGreaterThan(5)
+  await expect(frame.locator('.editorial-page-snapshot')).toHaveAttribute('inert','')
   await page.emulateMedia({reducedMotion:'reduce'})
   await expect(frame.locator('.editorial-page-snapshot')).toHaveCount(0)
   await expect(frame).not.toHaveClass(/editorial-list-frame--changing/)
