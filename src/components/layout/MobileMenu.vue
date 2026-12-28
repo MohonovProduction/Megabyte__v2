@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {useLeavingPresence} from '@/motion/presence'
 import ControlContent from '@/components/atoms/ControlContent.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import {useId, ref} from 'vue'
@@ -11,6 +12,7 @@ export interface MobileNavLink {
 }
 
 defineProps<{ open: boolean; links: MobileNavLink[] }>()
+const presence = useLeavingPresence()
 const emit = defineEmits<{ toggle: []; close: [] }>()
 const menuId = useId()
 const trigger = ref<HTMLButtonElement>()
@@ -22,7 +24,7 @@ function closeMenu() {
 </script>
 
 <template>
-  <Transition name="mobile-menu">
+  <Transition name="mobile-menu" @before-leave="presence.leave" @before-enter="presence.enter" @after-leave="presence.done" @leave-cancelled="presence.enter">
     <nav v-if="open" :id="menuId" class="mobile-menu" @keydown.esc.prevent="closeMenu" aria-label="Мобильная навигация">
       <template v-for="link in links" :key="link.label">
         <a v-if="link.href" :href="link.href" @click="$emit('close')">

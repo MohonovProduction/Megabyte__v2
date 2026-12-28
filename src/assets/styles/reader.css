@@ -114,7 +114,7 @@
   border-radius: var(--radius-small);
 }
 
-.reader-figure__media:has(> .decoded-image--loading) {
+.reader-figure__media {
   border-radius: var(--radius-small);
 }
 
@@ -188,7 +188,7 @@
   background: var(--color-ink);
   opacity: var(--gallery-dot-opacity);
   transition: width var(--motion-pagination) var(--motion-pagination-easing),
-    opacity var(--motion-feedback) var(--motion-easing);
+    opacity var(--motion-ink) var(--motion-easing);
 }
 .reader-gallery__controls button:hover::before { opacity: var(--gallery-dot-hover-opacity); }
 .reader-gallery__controls button[aria-current]::before { width: var(--space-8); opacity: 1; }

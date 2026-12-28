@@ -104,7 +104,17 @@
     background: var(--color-surface);
 }
 
+/* One continuous value, two non-overlapping opacity ranges. At the midpoint
+   neither ink is visible; a reversal cannot stack a number over a glyph.
+   If a browser cannot interpolate registered properties, it switches cleanly. */
+@property --chart-action-reveal {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 1;
+}
+
 .podcast-chart__row-control {
+    --chart-action-reveal: 1;
     display: grid;
     place-items: center;
     grid-column: 1;
@@ -113,9 +123,22 @@
 }
 
 .podcast-chart__row-number {
-    opacity: 0;
+    opacity: clamp(0, calc(1 - 2 * var(--chart-action-reveal)), 1);
     pointer-events: none;
     font-variant-numeric: tabular-nums;
+}
+
+/* The surface follows the glyph (not the number) so the outgoing number
+   cannot be covered by the dark hover surface before it fades. */
+.podcast-chart__row-control > .podcast-play-button > .motion-control__content,
+.podcast-chart__row-control > .podcast-play-button::before {
+    opacity: clamp(0, calc(2 * var(--chart-action-reveal) - 1), 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .podcast-chart__row-control {
+        transition: --chart-action-reveal var(--motion-content-swap) var(--motion-easing);
+    }
 }
 
 .podcast-chart__row-control > * {
@@ -161,12 +184,8 @@
         background: var(--color-surface);
     }
 
-    .podcast-chart__row:not(:hover, :focus-within, [aria-current]) .podcast-chart__row-number {
-        opacity: 1;
-    }
-
-    .podcast-chart__row:not(:hover, :focus-within, [aria-current]) .podcast-play-button .app-icon {
-        opacity: 0;
+    .podcast-chart__row:not(:hover, :focus-within, [aria-current], [data-action-active]) .podcast-chart__row-control {
+        --chart-action-reveal: 0;
     }
 }
 

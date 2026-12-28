@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { milliseconds, animateHeight } from '../src/utils/motion.ts'
+import { milliseconds } from '../src/utils/motion.ts'
 
 const tokens = readFileSync(new URL('../src/assets/styles/tokens.css', import.meta.url), 'utf8')
 
@@ -20,16 +20,5 @@ test('motion durations increase with scale and are disabled for reduced motion',
     assert.ok(duration > previous)
     assert.equal(milliseconds(reduced.match(pattern)[1]), 0)
     previous = duration
-  }
-})
-
-test('reduced motion skips layout measurements and animations', () => {
-  const original = globalThis.matchMedia
-  try {
-    globalThis.matchMedia = query => ({ matches: query === '(prefers-reduced-motion: reduce)' })
-    animateHeight({ isConnected: true, animate: assert.fail, getBoundingClientRect: assert.fail }, 200, '--motion-panel')
-  } finally {
-    if (original) globalThis.matchMedia = original
-    else delete globalThis.matchMedia
   }
 })

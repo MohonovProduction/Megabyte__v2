@@ -25,6 +25,10 @@ function fail() {
   emit('error')
 }
 
+function onError(event: Event) {
+  if (event.currentTarget === element.value) fail()
+}
+
 async function show(event: Event) {
   const image = event.currentTarget as HTMLImageElement
   const source = resolvedSrc.value
@@ -39,5 +43,5 @@ async function show(event: Event) {
 
 <template>
   <img :key="resolvedSrc" ref="element" :sizes="retry ? undefined : sizes" :srcset="retry ? undefined : srcset" :src="resolvedSrc" decoding="async"
-       :class="{ 'decoded-image--loading': state === 'loading', 'decoded-image--ready': state === 'ready' }" @load="show" @error="fail"/>
+       :class="{ 'decoded-image--loading': state === 'loading', 'decoded-image--ready': state === 'ready' }" @load="show" @error="onError"/>
 </template>

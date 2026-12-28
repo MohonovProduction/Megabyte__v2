@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {useLeavingPresence} from '@/motion/presence'
 import { updateMetadata } from '@/utils/pageMetadata'
 import PodcastPlayer from '@/components/layout/PodcastPlayer.vue'
 import { computed, watch } from 'vue'
@@ -6,6 +7,7 @@ import { useRoute } from 'vue-router'
 import { useReaderPanelStack } from '@/composables/useReaderPanelStack'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
+const presence = useLeavingPresence()
 const route = useRoute()
 const reader = new Set(['publication'])
 const paperIssue = computed(() => Boolean(route.meta.paperIssue))
@@ -24,8 +26,9 @@ watch(() => route.path, path => {
     <SiteHeader />
     <main>
       <RouterView v-slot="{ Component, route: page }">
-        <Transition name="route-page" mode="out-in">
-          <component :is="Component" :key="page.meta.paperIssue ? 'paper-issue-' + page.params.id : page.path" />
+        <Transition name="route-page" mode="out-in" @before-leave="presence.leave" @before-enter="presence.enter" @after-leave="presence.done" @leave-cancelled="presence.enter">
+          <!-- Archive siblings share one shell; MotionSwap owns their content transition. The existing PDF issue key stays intact. -->
+          <component :is="Component" :key="page.meta.paperIssue ? 'paper-issue-' + page.params.id : page.meta.paperType ? 'paper-archive' : page.path" />
         </Transition>
       </RouterView>
     </main>

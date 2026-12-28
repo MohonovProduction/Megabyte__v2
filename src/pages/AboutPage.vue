@@ -166,11 +166,11 @@ onScopeDispose(() => controller.abort())
   grid-template-columns: var(--space-12) minmax(0, 1fr);
 }
 
-.about-team__name {
-  transition: color var(--motion-feedback) var(--motion-easing);
+.about-team__lead, .about-link, .about-contact a {
+  transition: color var(--motion-ink) var(--motion-easing);
 }
 
-.about-team__lead:hover {
+.about-team__lead:is(:hover, :focus-visible) {
   color: var(--text-accent);
 }
 

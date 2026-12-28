@@ -174,11 +174,11 @@ watch([duration, enabled], reset)
 
 @media (prefers-reduced-motion: no-preference) {
   .podcast-timeline:not(.podcast-timeline--preview) .podcast-timeline__fill {
-    transition: inline-size var(--motion-feedback) linear;
+    transition: inline-size var(--motion-progress) linear;
   }
 
   .podcast-timeline:not(.podcast-timeline--preview) .podcast-timeline__thumb {
-    transition: left var(--motion-feedback) linear, opacity var(--motion-feedback) var(--motion-easing);
+    transition: left var(--motion-progress) linear, opacity var(--motion-ink) var(--motion-easing);
   }
 }
 </style>

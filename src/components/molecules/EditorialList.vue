@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import {computed, nextTick, onBeforeUpdate, onScopeDispose, ref, watch} from 'vue'
-import {animateHeight, milliseconds} from '@/utils/motion'
+import {computed, nextTick, onBeforeUpdate, onMounted, onScopeDispose, ref, watch} from 'vue'
+import {milliseconds} from '@/utils/motion'
+import {useMeasuredHeight} from '@/motion/measuredHeight'
+import {subscribeMotionPreferences} from '@/motion/preferences'
 import {usePaginatedSwipe, type SwipePagination} from '@/composables/usePaginatedSwipe'
 import EditorialSkeleton from '@/components/atoms/EditorialSkeleton.vue'
 
@@ -20,6 +22,9 @@ const columnClass = computed(() => {
 })
 const emit = defineEmits<{ pageChange: [page: number] }>()
 const frame = ref<HTMLElement>()
+const layoutHeight = useMeasuredHeight(frame, 'list')
+let reduced = false
+let stopPreferences: (() => void) | undefined
 const pageTransition = ref(false)
 let snapshot: HTMLElement | undefined
 let pageAnimations: Animation[] = []
@@ -40,19 +45,21 @@ function clearPageAnimation() {
 watch(() => props.pagination?.page, (page, oldPage) => {
   if (page == null || oldPage == null || page === oldPage) return
   const direction = page > oldPage ? 1 : -1
-  clearPageAnimation()
   const host = frame.value
-  const grid = host?.querySelector<HTMLElement>(':scope > .editorial-grid')
-  if (!host || !grid || !grid.animate
-      || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const style = getComputedStyle(grid)
+  const grid = host?.querySelector<HTMLElement>(':scope > .editorial-grid:not(.editorial-page-snapshot)')
+  // Capture the current visible transform before stopping a preceding page
+  // animation; a second page change must not jump the live grid back to zero.
+  const style = grid ? getComputedStyle(grid) : undefined
+  const previousOffset = style ? (Number.parseFloat(style.translate) || 0) +
+    (style.transform === 'none' ? 0 : new DOMMatrix(style.transform).m41) : 0
+  const height = layoutHeight.capture()
+  clearPageAnimation()
+  if (!host || !grid || !grid.animate || reduced || !style) return
   const ms = milliseconds(style.getPropertyValue('--motion-pagination'))
   const easing = style.getPropertyValue('--motion-pagination-easing').trim() || 'ease-out'
-  const previousOffset = Number.parseFloat(style.translate) || 0
   if (!ms) return
   const distance = host.clientWidth
   if (!distance) return
-  const height = host.getBoundingClientRect().height
   const old = grid.cloneNode(true) as HTMLElement
   old.inert = true
   old.setAttribute('aria-hidden', 'true')
@@ -60,13 +67,14 @@ watch(() => props.pagination?.page, (page, oldPage) => {
   for (const child of old.querySelectorAll('[id]')) child.removeAttribute('id')
   old.classList.add('editorial-page-snapshot')
   old.style.removeProperty('--page-swipe-offset')
+  old.style.translate = 'none'
   host.append(old)
   snapshot = old
   pageTransition.value = true
   const generation = animationGeneration
   void nextTick(() => {
     if (generation !== animationGeneration || !host.isConnected || snapshot !== old) return
-    animateHeight(host, height, '--motion-list')
+    layoutHeight.play(height)
     const timing = {duration: ms, easing, fill: 'both'} as const
     pageAnimations = [
       old.animate([{transform: `translateX(${previousOffset}px)`}, {transform: `translateX(${-direction * distance}px)`}], timing),
@@ -89,11 +97,12 @@ const exits = new Set<Animation>()
 
 onBeforeUpdate(() => {
   const host = frame.value
-  if (!host || pageTransition.value || dragging.value || props.loading || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!host || pageTransition.value || dragging.value || props.loading || reduced) return
   const origin = host.getBoundingClientRect()
-  if (origin.height && !props.placeholders) {
+  const from = layoutHeight.capture()
+  if (from !== undefined && origin.height && !props.placeholders) {
     void nextTick(() => {
-      if (!pageTransition.value && !dragging.value) animateHeight(host, origin.height, '--motion-list')
+      if (!pageTransition.value && !dragging.value && !reduced) layoutHeight.play(from)
     })
   }
   for (const item of host.querySelectorAll(':scope > .editorial-grid > .editorial-skeleton')) {
@@ -111,13 +120,13 @@ onBeforeUpdate(() => {
 function finishLeave(element: Element, done: () => void) {
   const rect = bounds.get(element)
   bounds.delete(element)
-  if (!rect || !(element instanceof HTMLElement)) return done()
+  if (reduced || !rect || !(element instanceof HTMLElement)) return done()
   Object.assign(element.style, {
     position: 'absolute', top: `${rect.top}px`, left: `${rect.left}px`,
     width: `${rect.width}px`, height: `${rect.height}px`, pointerEvents: 'none', zIndex: '1',
   })
   void nextTick(() => {
-    if (!element.isConnected || !frame.value?.querySelector(':scope > .editorial-grid > :not(.editorial-skeleton)')) return done()
+    if (reduced || !element.isConnected || !frame.value?.querySelector(':scope > .editorial-grid > :not(.editorial-skeleton)')) return done()
     const styles = getComputedStyle(element)
     const duration = milliseconds(styles.getPropertyValue('--motion-feedback'))
     if (!duration || typeof element.animate !== 'function') return done()
@@ -133,7 +142,18 @@ function finishLeave(element: Element, done: () => void) {
   })
 }
 
+onMounted(() => {
+  stopPreferences = subscribeMotionPreferences(next => {
+    reduced = next.reduced
+    if (reduced) {
+      clearPageAnimation()
+      for (const animation of exits) animation.cancel()
+    }
+  })
+})
+
 onScopeDispose(() => {
+  stopPreferences?.()
   clearPageAnimation()
   for (const animation of exits) animation.cancel()
 })
