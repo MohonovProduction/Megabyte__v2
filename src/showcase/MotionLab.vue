@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onScopeDispose, reactive, ref } from 'vue'
 import { MotionConfig, motion } from 'motion-v'
+import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
+import type { PlaybackStatus } from '@/types/content'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SegmentedControl from '@/components/molecules/SegmentedControl.vue'
@@ -28,6 +30,26 @@ const segment = useMotionLabTokens(segmentScope, segmentProfile, reduced)
 const resize = useMotionLabTokens(resizeScope, resizeProfile, reduced)
 const clicks = ref(0)
 const panel = ref(false)
+const playbackCases = reactive<{ label: string; delay: number; status: PlaybackStatus }[]>([
+  { label: 'Быстрая загрузка', delay: 80, status: 'idle' },
+  { label: 'Медленная загрузка', delay: 700, status: 'idle' },
+])
+const playbackTimers = new Map<number, ReturnType<typeof setTimeout>>()
+function togglePlayback(index: number) {
+  const example = playbackCases[index]!
+  clearTimeout(playbackTimers.get(index))
+  playbackTimers.delete(index)
+  if (example.status === 'playing' || example.status === 'loading') {
+    example.status = 'idle'
+    return
+  }
+  example.status = 'loading'
+  playbackTimers.set(index, setTimeout(() => {
+    example.status = 'playing'
+    playbackTimers.delete(index)
+  }, example.delay))
+}
+onScopeDispose(() => playbackTimers.forEach(timer => clearTimeout(timer)))
 </script>
 
 <template>
@@ -55,7 +77,7 @@ const panel = ref(false)
         <h3 id="motion-segment-title">02 · SegmentedControl: движение индикатора</h3>
         <p class="editorial-meta">Переключай одной или несколькими вкладками подряд. Индикатор движется горизонтально, сами кнопки остаются неподвижными.</p>
         <SegmentedControl v-model="segmentProfile" label="Характер индикатора" :options="profiles"/>
-        <MotionSegmentPreview v-if="segment" :tokens="segment" :reduced="reduced"/>
+        <MotionSegmentPreview v-if="segment"/>
         <p v-if="segment" class="editorial-meta">{{ Math.round(segment.segment.duration * 1000) }} мс · Bounce {{ segment.segment.bounce }}</p>
       </section>
       <section ref="resizeScope" class="motion-lab__example" :data-motion-profile="resizeProfile" aria-labelledby="motion-resize-title">
@@ -68,8 +90,16 @@ const panel = ref(false)
           <p class="editorial-meta">{{ Math.round(resize.resize.duration * 1000) }} мс · Рост {{ resize.resize.growBounce }} · Сжатие {{ resize.resize.bounce }} · Anticipation {{ Math.round(resize.resize.anticipationDuration * 1000) }} мс</p>
         </template>
       </section>
+      <section class="motion-lab__example" aria-labelledby="motion-playback-title">
+        <h3 id="motion-playback-title">04 · Реальный компонент: запуск, отмена и пауза</h3>
+        <p class="editorial-meta">Имитация загрузки без аудио. Быстрое переключение не наслаивает подписи; короткая «Отмена» не раздувает кнопку. Можно прервать загрузку повторным нажатием.</p>
+        <div v-for="(example, index) in playbackCases" :key="example.label" class="tw:flex tw:flex-wrap tw:items-center tw:gap-3">
+          <PodcastPlayButton presentation="text" :episode-title="example.label" :status="example.status" @toggle="togglePlayback(index)"/>
+          <span class="editorial-meta">{{ example.label }} · {{ example.delay }} мс</span>
+        </div>
+      </section>
       <section class="motion-lab__example" aria-labelledby="motion-panel-title">
-        <h3 id="motion-panel-title">04 · Спокойный пространственный переход</h3>
+        <h3 id="motion-panel-title">05 · Спокойный пространственный переход</h3>
         <p class="editorial-meta">Большая поверхность без захлёста. Это ориентир, а не переработка PDF-ридера.</p>
         <BaseButton class="tw:justify-self-start" :aria-expanded="panel" @click="panel=!panel">Переключить панель</BaseButton>
         <motion.div v-if="resize" layout class="motion-lab__panel tw:p-4 tw:rounded-card tw:bg-control"

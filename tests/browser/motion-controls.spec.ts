@@ -121,3 +121,54 @@ test('segment ink stays stationary and uses exact semantic colors through a reve
     await expect(group.getByRole('button', {pressed: true})).toHaveCount(1)
   }
 })
+
+test('the rounded indicator paints selected ink over normal ink independently of model', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await page.goto('/showcase.html')
+  const group = page.getByRole('group', {name:'Пример режимов чтения'})
+  await group.scrollIntoViewIfNeeded()
+  await group.locator('.segmented-control__indicator').waitFor()
+  const measured = await group.evaluate(async host => {
+    await document.fonts.ready
+    const buttons = [...host.querySelectorAll<HTMLButtonElement>('button')]
+    const shape = host.querySelector<HTMLElement>('.segmented-control__indicator')!
+    const ink = host.querySelector<HTMLElement>('.segmented-control__ink')!
+    // Hold the visual indicator at the middle of its path. The model still
+    // selects the first button. This makes the pixel assertion deterministic.
+    const middle = buttons[1]
+    shape.style.transform = `translate(${middle.offsetLeft}px, ${middle.offsetTop}px)`
+    ink.style.transform = `translate(${-middle.offsetLeft}px, ${-middle.offsetTop}px)`
+    const hostRect = host.getBoundingClientRect()
+    const rgb = (color: string) => color.match(/\d+/g)!.slice(0,3).map(Number)
+    return {
+      expected: [rgb(getComputedStyle(buttons[0].querySelector('.app-icon')!).color),
+        rgb(getComputedStyle(shape).color)],
+      rects: buttons.map(button => {
+        const r = button.querySelector('.app-icon')!.getBoundingClientRect()
+        return { x: Math.round(r.x - hostRect.x), y: Math.round(r.y - hostRect.y),
+          width: Math.round(r.width), height: Math.round(r.height) }
+      }),
+    }
+  })
+  const png = await group.screenshot({ scale: 'css' })
+  const pixels = await page.evaluate(async ({png, measured}) => {
+    const img = new Image()
+    img.src = 'data:image/png;base64,' + png
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = img.width; canvas.height = img.height
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(img, 0, 0)
+    return measured.rects.map((rect, index) => {
+      const data = ctx.getImageData(rect.x, rect.y, rect.width, rect.height).data
+      const color = measured.expected[index === 1 ? 1 : 0]
+      let count = 0
+      for (let i=0; i<data.length; i+=4) if (color.every((value, j) => Math.abs(value - data[i+j]) <= 12)) count++
+      return count
+    })
+  }, {png: png.toString('base64'), measured})
+  // Non-antialiased glyph pixels must be present in both palette roles.
+  expect(pixels.every(count => count > 10)).toBe(true)
+  await expect(group.getByRole('button', {pressed: true})).toHaveCount(1)
+  await expect(group.getByRole('button', {name:'Одна страница'})).toHaveAttribute('aria-pressed','true')
+})
