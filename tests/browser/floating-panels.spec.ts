@@ -79,6 +79,17 @@ test('PDF hot bar stacks behind a playing podcast, previews with hover and swaps
     await expect(readerCard).toHaveAttribute('inert', '')
     await expect(playerCard).not.toHaveAttribute('inert', '')
     await expect(host.getByRole('button', {name: 'Следующая страница'})).toHaveCount(0)
+    async function expectRearPeeks(frontId: 'player' | 'reader') {
+        await expect.poll(() => stack.evaluate((node, id) => {
+            const player = node.querySelector('.floating-panel-stack__player')!.getBoundingClientRect()
+            const reader = node.querySelector('.floating-panel-stack__reader')!.getBoundingClientRect()
+            const [front, rear] = id === 'player' ? [player, reader] : [reader, player]
+            return rear.bottom - front.bottom >= 8 && rear.top >= front.top &&
+                rear.left >= front.left && rear.right <= front.right
+        }, frontId)).toBe(true)
+    }
+    await expectRearPeeks('player')
+    await testInfo.attach('player-front', {body: await page.screenshot(), contentType: 'image/png'})
     const switchToReader = page.getByRole('button', {name: 'Показать навигацию по PDF'})
     if (testInfo.project.name === 'desktop') {
         await switchToReader.hover()
@@ -91,6 +102,9 @@ test('PDF hot bar stacks behind a playing podcast, previews with hover and swaps
     await expect(playerCard).toHaveAttribute('inert', '')
     await expect(readerCard).not.toHaveAttribute('inert', '')
     await expect(host.getByRole('button', {name: 'Следующая страница'})).toBeVisible()
+    await page.mouse.move(0, 0)
+    await expectRearPeeks('reader')
+    await testInfo.attach('reader-front', {body: await page.screenshot(), contentType: 'image/png'})
     await expect(playerCard.locator('.mini-player__toggle')).toHaveAttribute('aria-label', 'Пауза: Проверочный подкаст')
     // The disabled rear card is still mounted and the episode is still playing.
     await expect(playerCard.getByRole('button', {name: 'Пауза: Проверочный подкаст'})).toHaveCount(0)
@@ -114,4 +128,28 @@ test('PDF hot bar stacks behind a playing podcast, previews with hover and swaps
     await expect(page.getByRole('button', {name: 'Показать навигацию по PDF'})).toHaveCount(0)
     await expect(playerCard.getByRole('button', {name: 'Пауза: Проверочный подкаст'})).toBeVisible()
     await expect(host).toBeAttached()
+})
+
+test('solo hot bar stays centered on narrow and wide screens without crossing the mobile menu', async ({page}) => {
+    await fixture(page)
+    await page.goto('/paper-materials/newspaper/1')
+    const stack = page.locator('.floating-panel-stack')
+    const host = page.locator('#pdf-hotbar-host')
+    await expect(page.getByRole('group', {name: 'Режим просмотра'})).toBeVisible()
+    for (const width of [320, 390, 768, 1440]) {
+        await page.setViewportSize({width, height: 900})
+        await page.locator('.pdf-reader__toolbar').scrollIntoViewIfNeeded()
+        await expect(stack).toHaveClass(/floating-panel-stack--reader-visible/)
+        await expect(stack).not.toHaveClass(/floating-panel-stack--shared/)
+        await expect(host.getByRole('button', {name: 'Следующая страница'})).toBeVisible()
+        await expect.poll(() => host.evaluate(node => {
+            const bar = node.getBoundingClientRect()
+            const menu = document.querySelector<HTMLElement>('.mobile-menu-button')
+            const box = menu?.getBoundingClientRect()
+            const overlap = Boolean(menu?.offsetWidth && box && bar.right > box.left && bar.left < box.right &&
+                bar.bottom > box.top && bar.top < box.bottom)
+            return Math.abs((bar.left + bar.right) / 2 - window.innerWidth / 2) <= 2 &&
+                !overlap && document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
+        })).toBe(true)
+    }
 })
