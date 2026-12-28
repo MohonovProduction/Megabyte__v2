@@ -38,8 +38,6 @@
     --home-heading-gap: var(--space-6);
 
     --container-max: 1280px;
-    --home-container-max: 1200px;
-    --home-gutter: var(--space-6);
     --page-gutter: var(--space-4);
     --column-gap: var(--space-4);
     --section-gap: var(--space-12);
@@ -88,7 +86,6 @@
 @media (min-width: 768px) {
     :root {
         --page-gutter: var(--space-6);
-        --home-gutter: var(--space-10);
         --column-gap: var(--space-5);
         --page-columns: 8;
         --catalog-columns: 3;
@@ -108,7 +105,6 @@
 @media (min-width: 1200px) {
     :root {
         --page-gutter: var(--space-12);
-        --home-gutter: var(--space-16);
         --column-gap: var(--space-6);
         --page-columns: 12;
         --home-section-gap: var(--space-28);

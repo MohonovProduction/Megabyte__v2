@@ -99,7 +99,7 @@ function submitSearch() {
 </script>
 
 <template>
-  <header ref="header" class="header tw:sticky tw:block tw:mx-auto tw:px-3 tw:py-2 tw:overflow-hidden tw:layer-header tw:no-border tw:rounded-pill tw:bg-page tw:shadow-header"
+  <header ref="header" class="header tw:sticky tw:block tw:page-container tw:mx-auto tw:px-3 tw:py-2 tw:overflow-hidden tw:layer-header tw:no-border tw:rounded-pill tw:bg-page tw:shadow-header"
           :class="{ 'header--search': searchOpen, 'header--scroll-hidden': hiddenOnScroll && !searchOpen && !menuOpen }">
     <Transition name="header-swap" mode="out-in" @after-enter="afterSwap" @before-leave="presence.leave" @before-enter="presence.enter" @after-leave="presence.done" @leave-cancelled="presence.enter">
       <form v-if="searchOpen" key="search" class="header-search tw:w-full tw:h-full tw:grid tw:items-center tw:gap-2" role="search" @submit.prevent="submitSearch">

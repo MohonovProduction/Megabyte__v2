@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 const article = { id: 1, title: 'Проверочный материал', description: 'Проверка редакционного интерфейса', published_date: '2026-12-01', topic: 'science' }
 const paper = { id: 1, title: 'Проверочная газета', date: '2026-12-01', type: 'newspaper' }
@@ -15,6 +15,38 @@ const pages = [
   ['/stories', 'Большие истории'], ['/about', 'О нас'], ['/search', 'Статьи'],
   ['/publication/999', 'Статья не найдена'], ['/no-such-route', 'Страница не найдена'],
 ] as const
+
+async function assertGrid(page: Page, label: string) {
+  const g = await page.evaluate(() => {
+    const shell = document.querySelector<HTMLElement>('.site-shell')!
+    const style = getComputedStyle(shell)
+    const bounds = (selector: string) => {
+      const r = shell.querySelector(selector)!.getBoundingClientRect()
+      return {x:r.x, width:r.width, right:r.right}
+    }
+    const header = bounds('.header')
+    const footer = bounds('.footer__inner')
+    const content = bounds('main > :first-child')
+    const brand = bounds('.header .brand')
+    const primary = bounds('.header .nav--primary')
+    const actions = bounds('.header .nav--actions')
+    return {available:shell.clientWidth, viewport:window.innerWidth, gutter:parseFloat(style.getPropertyValue('--page-gutter')),
+      maximum:parseFloat(style.getPropertyValue('--container-max')), columns:parseFloat(style.getPropertyValue('--page-columns')),
+      gap:parseFloat(style.getPropertyValue('--column-gap')), header,footer,content,brand,primary,actions,
+      overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1}
+  })
+  const expected = g.viewport < 768 ? [16,4,16] : g.viewport < 1200 ? [24,8,20] : [48,12,24]
+  expect([g.gutter,g.columns,g.gap], label).toEqual(expected)
+  expect(g.maximum, label).toBe(1280)
+  const width = Math.min(1280, g.available-2*g.gutter)
+  for(const box of [g.header,g.footer,g.content]) {
+    expect(Math.abs(box.width-width),label).toBeLessThan(1.1)
+    expect(Math.abs(box.x-(g.available-width)/2),label).toBeLessThan(1.1)
+  }
+  expect(g.overflow,label).toBe(false)
+  expect(g.brand.right,label).toBeLessThanOrEqual(g.actions.x+1)
+  if(g.primary.width) expect(g.primary.right,label).toBeLessThanOrEqual(g.brand.x+1)
+}
 
 test('all application routes render fixture data without page exceptions or horizontal overflow', async ({ page }) => {
   test.setTimeout(90_000)
@@ -49,6 +81,7 @@ test('all application routes render fixture data without page exceptions or hori
     await page.goto(path)
     await expect(page.locator('main').getByRole('heading', { name: title, exact: true }).first(), path).toBeVisible()
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), { message: path }).toBe(true)
+    await assertGrid(page, path)
     // Page-level route buttons belong to their own content grid, not a wider
     // outer shell; centered tabs/carousels and toolbar overlays are intentional.
     if (path === '/podcasts/1') {
@@ -83,6 +116,25 @@ test('all application routes render fixture data without page exceptions or hori
     await test.info().attach(name, { path: screenshot, contentType: 'image/png' })
   }
   expect(errors).toEqual([])
+})
+
+test('outer grid stays identical through viewport changes and real SPA navigation', async ({page})=>{
+  test.setTimeout(60_000)
+  await page.route('https://mbradio.ru/api/**', route=>route.fulfill({json:{count:0,results:[],next:null},headers:{'Access-Control-Allow-Origin':'*'}}))
+  await page.goto('/about')
+  await expect(page.locator('main .about-page')).toBeVisible()
+  await page.emulateMedia({reducedMotion:'reduce'})
+  for(const width of [375,390,767,768,799,800,801,1024,1179,1180,1181,1199,1200,1440,1920]) {
+    await page.setViewportSize({width,height:900})
+    await assertGrid(page, '/about '+width)
+  }
+  await page.locator('.footer').getByRole('link',{name:'Статьи',exact:true}).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('main > .editorial-home--front')).toBeVisible()
+  await assertGrid(page,'SPA homepage')
+  await page.locator('.footer').getByRole('link',{name:'О нас',exact:true}).click()
+  await expect(page.locator('main .about-page')).toBeVisible()
+  await assertGrid(page,'SPA back to about')
 })
 
 test('showcase remains responsive at phone, tablet and desktop widths with named focus and tap targets', async ({ page }) => {

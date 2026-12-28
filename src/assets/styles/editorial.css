@@ -3,11 +3,6 @@
   animation: none;
 }
 
-.site-shell:has(.editorial-home--front) {
-  --container-max: var(--home-container-max);
-  --page-gutter: var(--home-gutter);
-}
-
 .editorial-home--front {
   --section-gap: var(--home-section-gap);
   --heading-gap: var(--home-heading-gap);
@@ -33,7 +28,6 @@
 .site-shell--editorial .header {
   background: var(--color-background);
   backdrop-filter: none;
-  width: min(var(--container-max), calc(100% - var(--page-gutter) * 2));
 }
 
 .site-shell--editorial .header .nav .router-link-active {

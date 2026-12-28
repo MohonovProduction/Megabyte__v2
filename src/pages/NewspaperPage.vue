@@ -134,8 +134,8 @@ watch(() => props.id, () => {
 <style scoped>
 /* The issue, its navigation and its heading share one responsive content track. */
 .paper-reader-page {
-  max-inline-size: var(--reader-cover-width);
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--reader-cover-width));
+  justify-content: center;
 }
 
 .paper-reader-page :deep(.reader-heading) {

@@ -62,7 +62,7 @@ const samplePaper = { title: 'Как студенческая редакция �
 </script>
 
 <template>
-  <div class="site-shell--editorial showcase" @click.capture="preventExternalNavigation">
+  <div class="site-shell--editorial showcase tw:page-container tw:mx-auto" @click.capture="preventExternalNavigation">
     <a class="showcase__skip" href="#showcase-main">К примерам</a>
     <header class="showcase__header">
       <p class="editorial-meta">Мегабайт / дизайн-система</p>
@@ -186,6 +186,15 @@ const samplePaper = { title: 'Как студенческая редакция �
           </template>
 
           <template v-else-if="section.id === 'layout'">
+            <div id="grid-contract-demo" class="showcase__sample">
+              <h3>Grid System · 4 / 8 / 12</h3>
+              <p class="editorial-meta">Общий внешний контейнер до 1280 px; поля 16 / 24 / 48, зазоры 16 / 20 / 24 px. Количество колонок зависит от ширины окна.</p>
+              <div class="grid-example tw:grid tw:grid-cols-page tw:gap-x-column tw:overflow-hidden" aria-hidden="true">
+                <span v-for="column in 12" :key="column" class="tw:bg-control tw:rounded-small tw:overflow-hidden tw:grid tw:place-items-center tw:type-meta">{{ column }}</span>
+              </div>
+              <div class="grid-example__reader tw:w-full tw:max-w-reader tw:mx-auto tw:bg-control tw:p-3 tw:rounded-small tw:type-body">Вложенная мера статьи · до 65ch</div>
+              <div class="grid-example__pdf tw:w-full tw:mx-auto tw:bg-control tw:p-3 tw:rounded-small tw:type-body">Вложенная ширина PDF · до 960px</div>
+            </div>
             <div class="showcase__sample">
               <h3>«Главное» · редакционная сетка</h3>
               <p class="editorial-meta">Сетка страницы на собственных скелетонах: широкий блок и колонка компактных материалов.</p>
@@ -243,9 +252,7 @@ const samplePaper = { title: 'Как студенческая редакция �
 
 <style scoped>
 .showcase {
-  max-inline-size: var(--container-max);
-  margin-inline: auto;
-  padding: var(--space-8) var(--page-gutter) var(--section-gap);
+  padding-block: var(--space-8) var(--section-gap);
 }
 .showcase__skip {
   position: absolute;
@@ -316,6 +323,8 @@ const samplePaper = { title: 'Как студенческая редакция �
 .showcase__menu-demo :deep(.mobile-menu a) { display: flex; align-items: center; min-block-size: var(--size-tap); gap: var(--space-2); padding-inline: var(--space-2); }
 .showcase__sample :deep(.footer) { padding: 0; }
 .showcase__sample :deep(.footer__inner) { width: 100%; }
+.grid-example { grid-template-rows: var(--space-10); grid-auto-rows: 0; }
+.grid-example__pdf { max-inline-size: var(--reader-cover-width); }
 .showcase__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 @media (min-width: 1200px) {
   .showcase__content { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); }
