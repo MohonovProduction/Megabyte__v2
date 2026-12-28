@@ -236,8 +236,10 @@ test('filter popup keeps desktop overlay and animates mobile inline flow without
   await trigger.press('Escape')
   await expect(trigger).toBeFocused()
   await expect(trigger).toHaveAttribute('aria-expanded','false')
-  // The leaving surface, if still painted, is not interactive.
-  if(await panel.count()) await expect(panel).toHaveAttribute('inert','')
+  // Check the invariant in one query: the surface may be removed between
+  // protocol calls as its exit finishes, but it must never remain interactive
+  // or accessible after closure. The next test samples the actual inert exit.
+  await expect(flow.locator('.filter-panel:not([inert]), .filter-panel:not([aria-hidden="true"])')).toHaveCount(0)
   await expect(panel).toHaveCount(0)
   await expect(flow).not.toHaveAttribute('data-spatial-resizing','')
   if(mobile) {
