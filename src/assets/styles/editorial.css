@@ -229,6 +229,15 @@
   object-fit: contain;
 }
 
+/* A native lazy image must have a nonzero box before its intrinsic size
+   is known. In mobile WebKit an auto/auto paper image can remain deferred
+   forever inside the reserved frame, even after its resource is requested.
+   The decoded image immediately resumes its natural, uncropped dimensions. */
+.editorial-card--paper .editorial-cover img.decoded-image--loading {
+  width: 100%;
+  height: 100%;
+}
+
 .editorial-list-frame {
   overflow-clip-margin: var(--space-2);
 }

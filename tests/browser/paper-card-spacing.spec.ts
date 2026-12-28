@@ -183,3 +183,30 @@ test('only paper archive row gap is compact on phones; skeleton shares it and de
   await page.goto('/showcase.html')
   await expect(page.locator('#showcase-editorial-list')).toHaveCSS('row-gap','32px')
 })
+
+test('lazy paper image has a nonzero loading box and returns to intrinsic geometry after decode',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:390,height:844})
+  const release = await mockPapers(page)
+  let releaseImages!:()=>void
+  const images = new Promise<void>(resolve=>{releaseImages=resolve})
+  await page.route('**/_next/image?**',async route=>{
+    await images
+    return route.fallback()
+  })
+  await page.goto('/paper-materials/newspaper')
+  release()
+  const card=page.locator('.editorial-card--paper').first()
+  const image=card.locator('img')
+  await expect(image).toHaveClass(/decoded-image--loading/)
+  const size=await image.evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,loading:(el as HTMLImageElement).loading}))
+  expect(size.loading).toBe('lazy')
+  expect(size.width).toBeGreaterThan(0)
+  expect(size.height).toBeGreaterThan(0)
+  releaseImages()
+  await image.scrollIntoViewIfNeeded()
+  await expect(image).toHaveClass(/decoded-image--ready/)
+  const ready=await captionGeometry(card)
+  expect(ready.imageRatio).toBeCloseTo(1.5,2)
+  expect(ready.imageHeight).toBeLessThan(ready.frameHeight)
+})
