@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, START_LOCATION } from 'vue-router'
 import { jumpToPageTarget, waitForPageAnchor, waitForRestorableScroll } from '@/utils/pageScroll'
 import { cancelWheelInertia } from '@/utils/wheelScroll'
+import { legacyPaperType, paperCatalogPath, paperRoot } from '@/utils/paperRoutes'
 
 let pendingScroll: AbortController | undefined
 
@@ -58,15 +59,31 @@ const router = createRouter({
             props: true
         },
         {
+            path: paperRoot,
+            name: 'paper-materials',
+            redirect: paperCatalogPath(),
+            children: [
+                {path: 'newspaper', name: 'paper-newspaper', meta: {paperType: 'newspaper'}, component: () => import('@/pages/NewspapersPage.vue')},
+                {path: 'newtone', name: 'paper-newtone', meta: {paperType: 'newton'}, component: () => import('@/pages/NewspapersPage.vue')},
+                {path: 'newspaper/:id', name: 'paper-newspaper-issue', meta: {paperType: 'newspaper', paperIssue: true}, component: () => import('@/pages/NewspaperPage.vue'), props: true},
+                {path: 'newtone/:id', name: 'paper-newtone-issue', meta: {paperType: 'newton', paperIssue: true}, component: () => import('@/pages/NewspaperPage.vue'), props: true},
+            ],
+        },
+        {
             path: '/newspapers',
-            name: 'newspapers',
-            component: () => import('@/pages/NewspapersPage.vue')
+            redirect: to => {
+                const query = {...to.query}
+                const type = legacyPaperType(query.tab)
+                delete query.tab
+                return {path: paperCatalogPath(type), query, hash: to.hash}
+            },
         },
         {
             path: '/newspapers/:id',
-            name: 'newspaper',
+            name: 'legacy-paper-issue',
+            meta: {paperIssue: true},
             component: () => import('@/pages/NewspaperPage.vue'),
-            props: true
+            props: true,
         },
         {path: '/topics/:topic(study|science|daily|entertainment)', name: 'topic', props: true, component: () => import('@/pages/TopicPage.vue')},
         {path: '/stories', name: 'stories', component: () => import('@/pages/StoriesPage.vue')},

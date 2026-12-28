@@ -5,17 +5,18 @@ import BaseButton from './BaseButton.vue'
 withDefaults(defineProps<{
   icon: string;
   label: string;
-  variant?: 'secondary' | 'quiet' | 'primary';
+  variant?: 'secondary' | 'quiet' | 'primary' | 'segment';
+  pressed?: boolean;
   size?: IconSize;
   filled?: boolean;
   disabled?: boolean;
   busy?: boolean
-}>(), {size: 'md', filled: false})
+}>(), {size: 'md', filled: false, pressed: undefined})
 defineEmits<{ click: [event: MouseEvent] }>()
 </script>
 
 <template>
-  <BaseButton class="icon-button" size="icon" :variant="variant" :disabled="disabled" :busy="busy" :aria-label="label" @click="$emit('click', $event)">
+  <BaseButton class="icon-button" size="icon" :variant="variant" :disabled="disabled" :busy="busy" :aria-label="label" :aria-pressed="pressed" @click="$emit('click', $event)">
     <AppIcon :name="icon" :size="size" :filled="filled"/>
   </BaseButton>
 </template>

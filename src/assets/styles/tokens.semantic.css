@@ -29,6 +29,7 @@
   --layer-player: 40;
   --layer-mobile-menu: 49;
   --layer-mobile-toggle: 50;
+  --layer-reader-fullscreen: calc(var(--layer-mobile-toggle) + 1);
   --icon-size-sm: 16px;
   --icon-size-nav: 18px;
   --icon-size-md: 20px;

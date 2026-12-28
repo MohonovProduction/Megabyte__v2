@@ -16,6 +16,7 @@
   "include": [
     "vite.config.ts",
     "seoPlugin.ts",
+    "pdfAssetsPlugin.ts",
     "src/utils/seo.ts"
   ]
 }

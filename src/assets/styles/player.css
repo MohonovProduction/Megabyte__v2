@@ -117,3 +117,187 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
         transform: translateY(var(--space-2));
     }
 }
+
+/* The app shell owns placement and stacking. Inline showcase players and
+   their existing transitions remain independent. */
+.mini-player.mini-player--managed {
+    position: relative;
+    inset: auto;
+    inline-size: 100%;
+    z-index: auto;
+}
+
+.floating-panel-stack {
+    --stack-layer-rear: 1;
+    --stack-layer-front: 2;
+    --stack-layer-switch: 3;
+    inset: auto max(var(--space-4), env(safe-area-inset-right)) var(--player-edge) max(var(--space-4), env(safe-area-inset-left));
+    max-inline-size: var(--player-width);
+    margin-inline: auto;
+    block-size: 0;
+    pointer-events: none;
+    transition: inset-block-end var(--motion-panel) var(--motion-easing),
+        inset-inline-end var(--motion-panel) var(--motion-easing);
+}
+
+.floating-panel-stack--shared {
+    inset-block-end: var(--panel-stack-edge);
+}
+
+.floating-panel-stack__player,
+.floating-panel-stack__reader {
+    --panel-shift: 0;
+    --panel-scale: 1;
+    position: absolute;
+    inset-block-end: 0;
+    transform-origin: center bottom;
+    pointer-events: none;
+    transition: transform var(--motion-panel) var(--motion-symmetric),
+        opacity var(--motion-list) var(--motion-easing),
+        z-index var(--motion-panel) var(--motion-symmetric);
+}
+
+.floating-panel-stack__player {
+    inset-inline: 0;
+    transform: translateY(var(--panel-shift)) scale(var(--panel-scale));
+}
+
+.floating-panel-stack__reader {
+    inset-inline-start: 50%;
+    inline-size: max-content;
+    max-inline-size: 100%;
+    opacity: 0;
+    transform: translate(-50%, calc(100% + var(--player-edge))) scale(var(--panel-scale));
+}
+
+.floating-panel-stack--reader-visible .floating-panel-stack__reader {
+    opacity: 1;
+    transform: translate(-50%, var(--panel-shift)) scale(var(--panel-scale));
+}
+
+.floating-panel-stack--shared[data-front='player'] .floating-panel-stack__player,
+.floating-panel-stack--shared[data-front='reader'] .floating-panel-stack__reader {
+    --panel-shift: calc(-1 * var(--panel-stack-peek));
+    z-index: var(--stack-layer-front);
+}
+
+.floating-panel-stack--shared[data-front='player'] .floating-panel-stack__reader {
+    --panel-scale: var(--panel-reader-rear-scale);
+    z-index: var(--stack-layer-rear);
+}
+
+.floating-panel-stack--shared[data-front='reader'] .floating-panel-stack__player {
+    --panel-scale: var(--panel-player-rear-scale);
+    z-index: var(--stack-layer-rear);
+}
+
+.floating-panel-stack--shared.floating-panel-stack--preview[data-front='player'] .floating-panel-stack__player {
+    --panel-shift: calc(-1 * (var(--panel-stack-peek) + var(--panel-stack-preview-lift)));
+    --panel-scale: var(--panel-player-front-preview-scale);
+}
+
+.floating-panel-stack--shared.floating-panel-stack--preview[data-front='reader'] .floating-panel-stack__reader {
+    --panel-shift: calc(-1 * (var(--panel-stack-peek) + var(--panel-stack-preview-lift)));
+    --panel-scale: var(--panel-reader-front-preview-scale);
+}
+
+.floating-panel-stack--shared.floating-panel-stack--preview[data-front='player'] .floating-panel-stack__reader {
+    --panel-scale: var(--panel-reader-preview-scale);
+}
+
+.floating-panel-stack--shared.floating-panel-stack--preview[data-front='reader'] .floating-panel-stack__player {
+    --panel-scale: var(--panel-player-preview-scale);
+}
+
+.floating-panel-stack__card--interactive {
+    pointer-events: auto;
+}
+
+.floating-panel-stack__switch {
+    position: absolute;
+    z-index: var(--stack-layer-switch);
+    inset-inline-start: 50%;
+    inset-block-end: calc(-1 * var(--panel-switch-tail));
+    inline-size: clamp(var(--size-tap), var(--panel-switch-width), 100%);
+    block-size: var(--size-tap);
+    transform: translateX(-50%);
+    pointer-events: auto;
+    transition: inline-size var(--motion-panel) var(--motion-symmetric),
+        block-size var(--motion-panel) var(--motion-symmetric);
+}
+
+.floating-panel-stack--preview .floating-panel-stack__switch {
+    block-size: calc(var(--size-tap) + var(--panel-stack-preview-lift));
+}
+
+.floating-panel-stack__switch:focus-visible {
+    outline: var(--focus-width) solid var(--focus-color);
+    outline-offset: calc(-1 * var(--focus-width));
+}
+
+.floating-panel-stack--fullscreen {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Reserve room on paper issue routes, not on visibility transitions. This
+   keeps the scroll extent stable as the PDF enters/leaves the viewport. */
+.site-shell--paper {
+    padding-bottom: var(--reader-hotbar-viewport-space);
+}
+
+html:has(.site-shell--paper) {
+    scroll-padding-block-end: var(--reader-hotbar-viewport-space);
+}
+
+.site-shell--paper:has(.mini-player:not(.mini-player--inline)) {
+    padding-bottom: var(--panel-stack-viewport-space);
+}
+
+html:has(.site-shell--paper .mini-player:not(.mini-player--inline)) {
+    scroll-padding-block-end: var(--panel-stack-viewport-space);
+}
+
+@media (max-width: 800px) {
+    .floating-panel-stack--has-player {
+        inset-inline-end: max(var(--player-menu-clearance), env(safe-area-inset-right));
+    }
+
+    .floating-panel-stack--reader-raised {
+        inset-block-end: calc(var(--player-edge) + var(--size-tap) + var(--space-6));
+    }
+
+    .site-shell--paper:has(.floating-panel-stack--reader-raised) {
+        padding-bottom: calc(var(--reader-hotbar-viewport-space) + var(--size-tap) + var(--space-6));
+    }
+
+    html:has(.site-shell--paper .floating-panel-stack--reader-raised) {
+        scroll-padding-block-end: calc(var(--reader-hotbar-viewport-space) + var(--size-tap) + var(--space-6));
+    }
+
+    .site-shell--paper:has(.floating-panel-stack--reader-visible) .mobile-menu {
+        --stack-menu-viewport: calc(100dvh - env(safe-area-inset-top) - var(--space-4));
+        inset-block-end: max(var(--reader-hotbar-viewport-space), calc(var(--player-edge) + var(--size-tap) + var(--space-6)));
+        max-block-size: calc(var(--stack-menu-viewport) - var(--reader-hotbar-viewport-space));
+    }
+
+    .site-shell--paper:has(.floating-panel-stack--shared) .mobile-menu {
+        inset-block-end: var(--panel-stack-viewport-space);
+        max-block-size: calc(var(--stack-menu-viewport) - var(--panel-stack-viewport-space));
+    }
+
+    .site-shell--paper:has(.floating-panel-stack--reader-visible.floating-panel-stack--reader-raised) .mobile-menu {
+        inset-block-end: calc(var(--reader-hotbar-viewport-space) + var(--size-tap) + var(--space-6));
+        max-block-size: calc(var(--stack-menu-viewport) - var(--reader-hotbar-viewport-space) - var(--size-tap) - var(--space-6));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .floating-panel-stack,
+    .floating-panel-stack__player,
+    .floating-panel-stack__reader,
+    .floating-panel-stack__switch {
+        transition: none;
+    }
+}

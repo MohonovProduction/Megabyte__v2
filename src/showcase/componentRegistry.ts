@@ -41,6 +41,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       embedded('EditorialInline', 'Редакционный текст внутри ArticleBody.', 'organisms'),
       example('EditorialSkeleton', 'layout', 'Скелетоны в редакционной раскладке.'),
       example('IconButton', 'atoms', 'Круглая кнопка с иконкой для каруселей и плеера.'),
+      routeTested('PdfToolbarSkeleton', 'Плейсхолдер панели PDF при загрузке API и модуля; совпадает с размерами контролов.'),
       embedded('PdfSheet', 'Рендер локальной страницы PDF, состояние загрузки и ошибки.', 'pdf-reader-demo'),
       embedded('SocialIcon', 'Фирменные SVG-иконки соцсетей Simple Icons внутри SocialLinks; названия сетей доступны по ссылкам.', 'layout'),
     ],

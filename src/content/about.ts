@@ -15,7 +15,7 @@ export const about = {
   work: 'Делаем репортажи о жизни университета и города, говорим с исследователями и объясняем, как работают новые технологии. Проводим ScienceMedia — форум о научной журналистике.',
   formats: [
     { title: 'Публикации', to: '/', description: 'Материалы о науке, учёбе, студенческой жизни и Петербурге.' },
-    { title: 'Газета и NewTone', to: '/newspapers', description: 'Печатные выпуски: газета «Мегабайт» и научно-популярный журнал NewTone.' },
+    { title: 'Газета и NewTone', to: '/paper-materials', description: 'Печатные выпуски: газета «Мегабайт» и научно-популярный журнал NewTone.' },
     { title: 'Подкасты', to: '/podcasts', description: 'Аудиосерии редакции: новые выпуски и предыдущие эпизоды.' },
     { title: 'Большие истории', to: '/stories', description: 'Мультимедийные спецпроекты редакции.' },
   ] as readonly { title: string; to: string; description?: string }[],

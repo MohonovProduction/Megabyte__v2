@@ -42,7 +42,7 @@ async function mockPapers(page: Page, failOptimizer = false, pdf = false, pdfBod
 
 test('paper archives and home cover stacks load responsive optimizer candidates', async ({ page }) => {
   const requests = await mockPapers(page)
-  for (const [path, original] of [['/newspapers?type=newspaper', newspaperCover], ['/newspapers?type=newton', journalCover]]) {
+  for (const [path, original] of [['/paper-materials/newspaper', newspaperCover], ['/paper-materials/newtone', journalCover]]) {
     await page.goto(path)
     const cover = page.locator('.editorial-card--paper img').first()
     await cover.scrollIntoViewIfNeeded()
@@ -65,7 +65,7 @@ test('paper archives and home cover stacks load responsive optimizer candidates'
 
 test('archive and release stack gracefully fall back to original cover when optimizer fails', async ({ page }) => {
   await mockPapers(page, true)
-  await page.goto('/newspapers?type=newton')
+  await page.goto('/paper-materials/newtone')
   const cover = page.locator('.editorial-card--paper img').first()
   await page.locator('.editorial-card--paper').first().scrollIntoViewIfNeeded()
   await expect(cover).toHaveAttribute('src', journalCover)
@@ -81,7 +81,7 @@ test('archive and release stack gracefully fall back to original cover when opti
 
 test('reader retains optimized preview and original PDF link after PDF loading failure', async ({ page }) => {
   const requests = await mockPapers(page, false, true)
-  await page.goto('/newspapers/292')
+  await page.goto('/paper-materials/newspaper/292')
   const preview = page.locator('.pdf-sheet--preview img')
   await expect(preview).toHaveAttribute('srcset', /1920w/)
   await expect(preview).toHaveAttribute('fetchpriority', 'high')
@@ -94,7 +94,7 @@ test('reader retains optimized preview and original PDF link after PDF loading f
 
 test('reader keeps fallback when asynchronous reader mounts and PDF fails', async ({ page }) => {
   await mockPapers(page, true, true)
-  await page.goto('/newspapers/283')
+  await page.goto('/paper-materials/newtone/283')
   const preview = page.locator('.pdf-sheet--preview img')
   await expect(preview).toHaveAttribute('src', journalCover)
   await expect(preview).not.toHaveAttribute('srcset', /.+/)
@@ -107,7 +107,7 @@ test('optimized issue preview hands off to the real PDF canvas without downloadi
   const pdfBody = Buffer.from(await (await fetch(blobUrl)).arrayBuffer())
   URL.revokeObjectURL(blobUrl)
   const requests = await mockPapers(page, false, true, pdfBody)
-  await page.goto('/newspapers/292')
+  await page.goto('/paper-materials/newspaper/292')
   await expect(page.locator('.pdf-sheet--preview img')).toHaveAttribute('srcset', /1920w/)
   await expect(page.locator('.pdf-sheet canvas').first()).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('.pdf-sheet').first()).toHaveAttribute('aria-busy', 'false')

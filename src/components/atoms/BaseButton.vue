@@ -68,7 +68,8 @@ function activate(event: MouseEvent, navigate?: (event: MouseEvent) => unknown) 
   transition: background var(--motion-feedback) var(--motion-easing), color var(--motion-feedback) var(--motion-easing);
 }
 
-.ds-button--segment[aria-current='page'] {
+.ds-button--segment[aria-current='page'],
+.ds-button--segment[aria-pressed='true'] {
   background: var(--surface-selected);
   color: var(--text-on-selected);
 }

@@ -40,6 +40,13 @@ function preventExternalNavigation(event: MouseEvent) {
   if (link && /^https?:/.test(link.href) && new URL(link.href).origin !== window.location.origin) event.preventDefault()
 }
 const demoSegment = ref('first')
+const demoIconSegment = ref('single')
+const demoDisabledSegment = ref('single')
+const demoIconSegments = [
+  {value: 'single', label: 'Одна страница', icon: 'article'},
+  {value: 'spread', label: 'Две страницы', icon: 'menu_book'},
+  {value: 'flip', label: 'Перелистывание', icon: 'auto_stories'},
+]
 const demoClicks = ref(0)
 const demoSheet = ref<InstanceType<typeof DialogSheet>>()
 const iconSelected = ref(false)
@@ -90,6 +97,11 @@ const samplePaper = { title: 'Как студенческая редакция �
               <p role="status">Нажатий: {{ demoClicks }}</p>
               <BaseChip removable label="Тема"/>
               <SegmentedControl v-model="demoSegment" label="Пример сегментов" :options="[{value:'first',label:'Первый'},{value:'second',label:'Второй'}]"/>
+              <h3>SegmentedControl · иконки</h3>
+              <div class="showcase__row">
+                <SegmentedControl v-model="demoIconSegment" variant="icons" label="Пример режимов чтения" :options="demoIconSegments"/>
+                <SegmentedControl v-model="demoDisabledSegment" variant="icons" label="Пример недоступного режима" :options="demoIconSegments.map(option => ({...option, disabled: option.value === 'spread'}))"/>
+              </div>
             </div>
             <StateMatrix id="chip-states" title="BaseChip · фильтр" :states="chipStates">
               <template #sample="{ state }">
@@ -192,7 +204,7 @@ const samplePaper = { title: 'Как студенческая редакция �
               </div>
               <LatestReleaseHero id="release-paper-demo" format="newspaper" label="Газета «Мегабайт»"
                                  :release="releaseState === 'ready' ? samplePaper : undefined" :status="releaseState"
-                                 catalog-label="К выпускам газеты" :catalog-to="{ name: 'newspapers', query: { type: 'newspaper' } }">
+                                 catalog-label="К выпускам газеты" :catalog-to="'/paper-materials/newspaper'">
                 <template #action><BaseButton type="button" variant="primary">Читать выпуск</BaseButton></template>
               </LatestReleaseHero>
               <LatestReleaseHero id="release-podcast-demo" format="podcast" label="Подкасты"
