@@ -97,7 +97,7 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <div ref="sheet" class="pdf-sheet" :style="{ aspectRatio: actualRatio ?? initialRatio }" :class="{ 'editorial-shimmer': !ready && !failed && (!cover || coverFailed) }"
+  <div ref="sheet" class="pdf-sheet" :style="{ aspectRatio: actualRatio ?? initialRatio, '--pdf-sheet-ratio': actualRatio ?? initialRatio }" :class="{ 'editorial-shimmer': !ready && !failed && (!cover || coverFailed) }"
        :aria-busy="!ready && !failed">
     <Transition name="pdf-cover">
       <DecodedImage v-if="cover && !coverFailed && !ready" class="pdf-sheet__cover" :src="coverPreview?.src ?? cover"

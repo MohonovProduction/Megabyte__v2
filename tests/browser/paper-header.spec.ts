@@ -103,7 +103,7 @@ for (const [type, routeName] of [['newspaper', 'newspaper'], ['newton', 'newtone
       await expect(skeleton).toHaveCount(0)
       await expect(toolbar).toHaveCount(1)
       const readyToolbarBox = (await toolbar.boundingBox())!
-      for (const key of ['x','y','width'] as const) {
+      for (const key of ['x','y','width','height'] as const) {
         expect(Math.abs(readyToolbarBox[key] - apiToolbarBox[key]), key).toBeLessThan(2)
       }
     } finally {
@@ -130,4 +130,30 @@ test('failed reader module leaves a useful error instead of a permanent toolbar 
   fail = false
   await page.getByRole('button',{name:'Попробовать ещё раз'}).click()
   await expect(page.locator('.pdf-sheet canvas').first()).toBeVisible({timeout:10_000})
+})
+
+test('PDF metadata pending retains toolbar skeleton with the ready toolbar bounds', async ({page}) => {
+  const blob=makeDemoPdf(6)
+  const pdf=Buffer.from(await (await fetch(blob)).arrayBuffer())
+  URL.revokeObjectURL(blob)
+  const issue={id:291,title:'Выпуск 392',date:'2026-11-30',type:'newspaper',pdf:'https://mbradio.ru/delayed-metadata.pdf'}
+  await page.route('https://mbradio.ru/api/**',route=>route.fulfill({json:new URL(route.request().url()).pathname.endsWith('/291')?issue:{count:0,results:[],next:null},headers:{'Access-Control-Allow-Origin':'*'}}))
+  let release!:()=>void
+  const gate=new Promise<void>(resolve=>{release=resolve})
+  await page.route(issue.pdf,async route=>{await gate;return route.fulfill({body:pdf,contentType:'application/pdf',headers:{'Access-Control-Allow-Origin':'*'}})})
+  try {
+    await page.goto('/paper-materials/newspaper/291',{waitUntil:'domcontentloaded'})
+    // Wait specifically for the async reader to have mounted and begun PDF loading.
+    await expect(page.getByText('Загружаем страницы выпуска')).toBeAttached()
+    const skeleton=page.locator('[data-pdf-toolbar-skeleton]')
+    await expect(skeleton).toHaveCount(1)
+    await expect(skeleton).toBeVisible()
+    const before=(await skeleton.boundingBox())!
+    expect(before.height).toBe(68)
+    release()
+    await expect(page.getByRole('group',{name:'Режим просмотра'})).toBeVisible()
+    await expect(skeleton).toHaveCount(0)
+    const after=(await page.locator('.pdf-reader__toolbar').boundingBox())!
+    for(const key of ['x','y','width','height'] as const) expect(Math.abs(after[key]-before[key]),key).toBeLessThan(2)
+  } finally {release()}
 })
