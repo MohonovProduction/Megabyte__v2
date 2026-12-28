@@ -1,0 +1,58 @@
+/** CSS custom properties are the source of truth. No numeric fallback hides missing tokens. */
+export type TokenReader = (name: string) => string
+
+function parseToken(read: TokenReader, name: string, pattern: RegExp): number {
+  const raw = read(name).trim()
+  if (!pattern.test(raw)) throw new Error(`Invalid motion token ${name}: "${raw}"`)
+  const value = Number.parseFloat(raw)
+  if (!Number.isFinite(value)) throw new Error(`Invalid motion token ${name}: "${raw}"`)
+  return value
+}
+
+const numberPattern = /^(?:\d+(?:\.\d+)?|\.\d+)$/
+const timePattern = /^(?:\d+(?:\.\d+)?|\.\d+)(?:ms|s)$/
+const pxPattern = /^(?:\d+(?:\.\d+)?|\.\d+)px$/
+
+export function seconds(read: TokenReader, name: string): number {
+  const value = parseToken(read, name, timePattern)
+  return read(name).trim().endsWith('ms') ? value / 1000 : value
+}
+
+function bounded(read: TokenReader, name: string, min: number, max: number): number {
+  const value = parseToken(read, name, numberPattern)
+  if (value < min || value > max) throw new Error(`Motion token ${name} is outside [${min}, ${max}]`)
+  return value
+}
+
+export function readMotionTokens(read: TokenReader) {
+  return {
+    control: {
+      hoverScale: bounded(read, '--motion-control-hover-scale', 1, 1.1),
+      pressScale: bounded(read, '--motion-control-press-scale', .85, 1),
+      hoverDuration: seconds(read, '--motion-control-hover-visual-duration'),
+      pressDuration: seconds(read, '--motion-control-press-visual-duration'),
+      releaseDuration: seconds(read, '--motion-control-release-visual-duration'),
+      releaseBounce: bounded(read, '--motion-control-release-bounce', 0, .5),
+    },
+    segment: {
+      duration: seconds(read, '--motion-segment-visual-duration'),
+      bounce: bounded(read, '--motion-segment-bounce', 0, .5),
+    },
+    resize: {
+      duration: seconds(read, '--motion-resize-visual-duration'),
+      bounce: bounded(read, '--motion-resize-bounce', 0, .5),
+      anticipationDuration: seconds(read, '--motion-resize-anticipation-duration'),
+      anticipationRatio: bounded(read, '--motion-resize-anticipation-ratio', 0, .2),
+      anticipationMax: parseToken(read, '--motion-resize-anticipation-max', pxPattern),
+    },
+    contentSwap: seconds(read, '--motion-content-swap'),
+    spatialPanel: seconds(read, '--motion-spatial-panel'),
+  }
+}
+export type MotionTokens = ReturnType<typeof readMotionTokens>
+
+/** Read once at setup or when a local token scope/preferences change, never per frame. */
+export function resolveMotionTokens(scope: Element): MotionTokens {
+  const style = getComputedStyle(scope)
+  return readMotionTokens(name => style.getPropertyValue(name))
+}

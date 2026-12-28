@@ -1,0 +1,101 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { MotionConfig, motion } from 'motion-v'
+import BaseButton from '@/components/atoms/BaseButton.vue'
+import AppIcon from '@/components/atoms/AppIcon.vue'
+import SegmentedControl from '@/components/molecules/SegmentedControl.vue'
+import MotionControlPreview from './MotionControlPreview.vue'
+import MotionSegmentPreview from './MotionSegmentPreview.vue'
+import MotionSizePreview from './MotionSizePreview.vue'
+import { useMotionPreferences } from '@/motion/preferences'
+import { useMotionLabTokens } from './useMotionLabTokens'
+import './motion-profiles.css'
+
+const profiles = [
+  { value: 'calm', label: 'Без захлёста' },
+  { value: 'soft', label: 'Мягкий' },
+  { value: 'lively', label: 'Выразительный' },
+]
+const controlProfile = ref('soft')
+const segmentProfile = ref('soft')
+const resizeProfile = ref('soft')
+const controlScope = ref<HTMLElement>()
+const segmentScope = ref<HTMLElement>()
+const resizeScope = ref<HTMLElement>()
+const { reduced, preciseHover } = useMotionPreferences()
+const control = useMotionLabTokens(controlScope, controlProfile, reduced)
+const segment = useMotionLabTokens(segmentScope, segmentProfile, reduced)
+const resize = useMotionLabTokens(resizeScope, resizeProfile, reduced)
+const clicks = ref(0)
+const panel = ref(false)
+</script>
+
+<template>
+  <MotionConfig reduced-motion="user">
+    <div class="motion-lab tw:grid tw:gap-4">
+      <p class="editorial-meta">Эксперимент, не production. Выбирай параметры независимо для каждой роли. Здесь нет Motion Studio: пружины работают непосредственно через Motion for Vue.</p>
+      <p class="editorial-meta" role="status">Reduced motion: {{ reduced ? 'включён' : 'выключен' }} · {{ preciseHover ? 'Точный указатель' : 'Touch / без hover' }}</p>
+      <section ref="controlScope" class="motion-lab__example" :data-motion-profile="controlProfile" aria-labelledby="motion-control-title">
+        <h3 id="motion-control-title">01 · Кнопки: hover / press / release</h3>
+        <p class="editorial-meta">Наведи, удерживай, отпусти или нажми с клавиатуры. Размер зоны нажатия не меняется.</p>
+        <SegmentedControl v-model="controlProfile" label="Характер кнопок" :options="profiles"/>
+        <div v-if="control" class="tw:flex tw:flex-wrap tw:items-center tw:gap-3">
+          <MotionControlPreview :tokens="control" :reduced="reduced" :precise-hover="preciseHover" variant="primary" @click="clicks++">Открыть выпуск <AppIcon name="chevron_right"/></MotionControlPreview>
+          <MotionControlPreview :tokens="control" :reduced="reduced" :precise-hover="preciseHover" @click="clicks++">К архиву</MotionControlPreview>
+          <MotionControlPreview :tokens="control" :reduced="reduced" :precise-hover="preciseHover" size="icon" label="Добавить в закладки" @click="clicks++"><AppIcon name="bookmark"/></MotionControlPreview>
+          <MotionControlPreview :tokens="control" :reduced="reduced" :precise-hover="preciseHover" disabled>Недоступна</MotionControlPreview>
+          <MotionControlPreview :tokens="control" :reduced="reduced" :precise-hover="preciseHover" busy>Загрузка</MotionControlPreview>
+        </div>
+        <p v-if="control" class="editorial-meta">
+          Hover ×{{ control.control.hoverScale }} · Press ×{{ control.control.pressScale }} ·
+          Release {{ Math.round(control.control.releaseDuration * 1000) }} мс · Bounce {{ control.control.releaseBounce }} · <span role="status">Нажатий: {{ clicks }}</span>
+        </p>
+      </section>
+      <section ref="segmentScope" class="motion-lab__example" :data-motion-profile="segmentProfile" aria-labelledby="motion-segment-title">
+        <h3 id="motion-segment-title">02 · SegmentedControl: движение индикатора</h3>
+        <p class="editorial-meta">Переключай одной или несколькими вкладками подряд. Индикатор движется горизонтально, сами кнопки остаются неподвижными.</p>
+        <SegmentedControl v-model="segmentProfile" label="Характер индикатора" :options="profiles"/>
+        <MotionSegmentPreview v-if="segment" :tokens="segment" :reduced="reduced"/>
+        <p v-if="segment" class="editorial-meta">{{ Math.round(segment.segment.duration * 1000) }} мс · Bounce {{ segment.segment.bounce }}</p>
+      </section>
+      <section ref="resizeScope" class="motion-lab__example" :data-motion-profile="resizeProfile" aria-labelledby="motion-resize-title">
+        <h3 id="motion-resize-title">03 · Смена содержимого и геометрии</h3>
+        <p class="editorial-meta">При росте — пружина к новому размеру. При сжатии — небольшое предварительное расширение, затем движение к цели. В спокойном варианте подготовка и захлёст отключены.</p>
+        <SegmentedControl v-model="resizeProfile" label="Характер размера" :options="profiles"/>
+        <template v-if="resize">
+          <MotionSizePreview :tokens="resize" :reduced="reduced" axis="width"/>
+          <MotionSizePreview :tokens="resize" :reduced="reduced" axis="height"/>
+          <p class="editorial-meta">{{ Math.round(resize.resize.duration * 1000) }} мс · Bounce {{ resize.resize.bounce }} · Anticipation {{ Math.round(resize.resize.anticipationDuration * 1000) }} мс</p>
+        </template>
+      </section>
+      <section class="motion-lab__example" aria-labelledby="motion-panel-title">
+        <h3 id="motion-panel-title">04 · Спокойный пространственный переход</h3>
+        <p class="editorial-meta">Большая поверхность без захлёста. Это ориентир, а не переработка PDF-ридера.</p>
+        <BaseButton class="tw:justify-self-start" :aria-expanded="panel" @click="panel=!panel">Переключить панель</BaseButton>
+        <motion.div v-if="resize" layout class="motion-lab__panel tw:p-4 tw:rounded-card tw:bg-control"
+                    :class="{ 'motion-lab__panel--right': panel }"
+                    :transition="{ layout:{type:'tween', duration: reduced ? 0 : resize.spatialPanel, ease:'easeInOut'} }">
+          <motion.div layout class="tw:rounded-small tw:p-4 tw:bg-paper"
+                      :transition="{layout:{type:'tween', duration: reduced ? 0 : resize.spatialPanel,ease:'easeInOut'}}">
+            Пространственное движение
+          </motion.div>
+        </motion.div>
+      </section>
+    </div>
+  </MotionConfig>
+</template>
+
+<style scoped>
+.motion-lab__example {
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+.motion-lab__example h3, .motion-lab__example p { margin: 0; }
+.motion-lab__panel { display: flex; justify-content: flex-start; }
+.motion-lab__panel--right { justify-content: flex-end; }
+</style>

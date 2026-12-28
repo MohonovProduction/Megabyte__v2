@@ -1,0 +1,23 @@
+/* Temporary showcase-only overrides, never production tokens. The "soft" sample
+   reads the provisional defaults from tokens.motion.css. Roles are independent. */
+.motion-lab__example[data-motion-profile="calm"] {
+    --motion-control-hover-scale: 1.02;
+    --motion-control-press-scale: .98;
+    --motion-control-release-visual-duration: 200ms;
+    --motion-control-release-bounce: 0;
+    --motion-segment-visual-duration: 240ms;
+    --motion-segment-bounce: 0;
+    --motion-resize-visual-duration: 290ms;
+    --motion-resize-bounce: 0;
+    --motion-resize-anticipation-ratio: 0;
+}
+.motion-lab__example[data-motion-profile="lively"] {
+    --motion-control-hover-scale: 1.035;
+    --motion-control-press-scale: .95;
+    --motion-control-release-visual-duration: 270ms;
+    --motion-control-release-bounce: .25;
+    --motion-segment-visual-duration: 320ms;
+    --motion-segment-bounce: .28;
+    --motion-resize-visual-duration: 390ms;
+    --motion-resize-bounce: .24;
+}

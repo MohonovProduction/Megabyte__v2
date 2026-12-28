@@ -1,0 +1,39 @@
+/* Provisional motion roles. Tune them in the showcase before production rollout.
+   Existing list/panel/flip/scroll tokens and curves stay intact. */
+:root {
+    --motion-control-hover-scale: 1.025;
+    --motion-control-press-scale: .97;
+    --motion-control-hover-visual-duration: 160ms;
+    --motion-control-press-visual-duration: 100ms;
+    --motion-control-release-visual-duration: 240ms;
+    --motion-control-release-bounce: .15;
+
+    --motion-segment-visual-duration: 280ms;
+    --motion-segment-bounce: .19;
+
+    --motion-resize-visual-duration: 340ms;
+    --motion-resize-bounce: .16;
+    --motion-resize-anticipation-duration: 80ms;
+    --motion-resize-anticipation-ratio: .08;
+    --motion-resize-anticipation-max: 6px;
+    --motion-content-swap: var(--motion-feedback);
+    --motion-spatial-panel: var(--motion-panel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --motion-control-hover-scale: 1;
+        --motion-control-press-scale: 1;
+        --motion-control-hover-visual-duration: 0ms;
+        --motion-control-press-visual-duration: 0ms;
+        --motion-control-release-visual-duration: 0ms;
+        --motion-control-release-bounce: 0;
+        --motion-segment-visual-duration: 0ms;
+        --motion-segment-bounce: 0;
+        --motion-resize-visual-duration: 0ms;
+        --motion-resize-bounce: 0;
+        --motion-resize-anticipation-duration: 0ms;
+        --motion-resize-anticipation-ratio: 0;
+        --motion-resize-anticipation-max: 0px;
+    }
+}

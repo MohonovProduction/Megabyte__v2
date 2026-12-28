@@ -23,6 +23,7 @@ import SiteHeader from '@/components/layout/SiteHeader.vue'
 import MobileMenu from '@/components/layout/MobileMenu.vue'
 import StateMatrix from './StateMatrix.vue'
 import TokenGallery from './TokenGallery.vue'
+import MotionLab from './MotionLab.vue'
 import ComponentRegistry from './ComponentRegistry.vue'
 import PodcastExamples from './PodcastExamples.vue'
 import LoadingExample from './LoadingExample.vue'
@@ -230,6 +231,7 @@ const samplePaper = { title: 'Как студенческая редакция �
             <PodcastExamples level="layout"/>
           </template>
 
+          <MotionLab v-else-if="section.id === 'motion'"/>
           <TokenGallery v-else/>
         </section>
         <ComponentRegistry/>

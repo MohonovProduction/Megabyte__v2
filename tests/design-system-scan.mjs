@@ -46,6 +46,10 @@ export function scanDesignSystem() {
     if (name.startsWith('components/') && name.endsWith('.vue')) components.push(name)
     if (name.startsWith('showcase/')) continue
     for (const match of source.matchAll(/['"](--[\w-]+)['"]\s*[:,)]/g)) dynamic.add(match[1])
+    // The typed motion token bridge reads literal central token names via a validated reader.
+    if (name === 'motion/tokens.ts') {
+      for (const match of source.matchAll(/(?:seconds|bounded|parseToken)\(read,\s*['"](--[\w-]+)['"]/g)) refs.add(match[1])
+    }
     // Also cover var() strings used in Vue's style bindings or TS.
     const styles = path.endsWith('.vue') ? parse(source, { filename: path }).descriptor.styles.map(x => x.content) : path.endsWith('.css') ? [source] : []
     for (const match of source.matchAll(/var\(\s*(--[\w-]+)(?=\s*[,)]|\s*\+)/g)) refs.add(match[1])
