@@ -39,11 +39,6 @@
     aspect-ratio: var(--issue-preview-ratio, var(--paper-ratio));
 }
 
-.issue__download-placeholder {
-    block-size: var(--size-tap);
-    inline-size: min(100%, var(--author-avatar-size));
-}
-
 .pdf-sheet__cover {
     z-index: 1;
     pointer-events: none;
