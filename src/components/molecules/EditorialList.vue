@@ -13,6 +13,7 @@ const props = defineProps<{
   placeholders: number
   pagination?: SwipePagination
   variant?: 'paper' | 'episode' | 'article' | 'series'
+  compactMobileRows?: boolean
 }>()
 const columnClass = computed(() => {
   const names = props.gridClass.split(/\s+/)
@@ -164,7 +165,7 @@ onScopeDispose(() => {
        :class="{ 'editorial-list-frame--swipe': pagination && pagination.pages > 1, 'editorial-list-frame--dragging': dragging, 'editorial-list-frame--changing': pageTransition }"
        @pointerdown="swipe.pointerDown" @wheel="swipe.wheel" @dragstart="preventNativeDrag" @click.capture="swipe.suppressClick">
     <TransitionGroup :id="id" tag="div" name="editorial-list" :css="!pageTransition" @leave="finishLeave"
-                     class="editorial-grid tw:grid tw:gap-y-8 tw:gap-x-column tw:items-start" :class="[gridClass, columnClass]" :style="pagination ? { '--page-swipe-offset': `${offset}px` } : undefined" :aria-busy="loading">
+                     class="editorial-grid tw:grid tw:gap-x-column tw:items-start" :class="[gridClass, columnClass, compactMobileRows ? 'tw:gap-y-4 tw:content:gap-y-8' : 'tw:gap-y-8']" :style="pagination ? { '--page-swipe-offset': `${offset}px` } : undefined" :aria-busy="loading">
       <slot/>
       <EditorialSkeleton v-for="index in placeholders" :key="`skeleton-${index}`" :variant="variant" :aligned-paper="variant === 'paper'"/>
     </TransitionGroup>
