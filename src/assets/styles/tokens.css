@@ -132,7 +132,7 @@
     --reader-gallery-height: min(70svh, 36rem, var(--reader-photo-max-height));
     --reader-min-height: 60vh;
     --author-avatar-size: 112px;
-    --author-content-min: 240px;
+    --author-content-width: calc(var(--space-24) * 5);
 }
 
 @media (max-width: 800px) {

@@ -27,6 +27,8 @@ test('author profile uses responsive centered composition, hierarchy and matchin
   const readySize=await avatar.boundingBox()
   expect(readySize?.width).toBe(loadingSize?.width)
   expect(readySize?.height).toBe(loadingSize?.height)
+  expect(Math.abs(readySize!.x-loadingSize!.x)).toBeLessThan(1)
+  expect(Math.abs(readySize!.y-loadingSize!.y)).toBeLessThan(1)
   await expect(profile.getByText('Биография редактора.')).toBeVisible()
   await expect(profile.getByRole('link',{name:'Профиль 1'})).toHaveAttribute('href','https://example.com/1')
   await profile.getByRole('link',{name:'Профиль 2'}).focus()

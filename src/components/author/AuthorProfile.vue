@@ -6,7 +6,7 @@ withDefaults(defineProps<{ author?: Author; as?: 'h1' | 'h3' }>(), {as: 'h1'})
 </script>
 
 <template>
-  <header class="author-heading tw:flex tw:flex-col tw:items-center tw:justify-center tw:gap-column tw:min-w-0 tw:content:flex-row" :aria-hidden="!author || undefined">
+  <header class="author-heading tw:flex tw:flex-col tw:items-center tw:justify-center tw:gap-column tw:min-w-0 tw:content:flex-row tw:content:items-start" :aria-hidden="!author || undefined">
     <AvatarImage v-if="author" :src="author.avatar" size="profile" class="author-heading__avatar"/>
     <span v-else class="author-heading__avatar editorial-shimmer tw:w-author-avatar tw:aspect-cover-square tw:rounded-card tw:flex-none"/>
     <div v-if="author" class="author-heading__copy tw:grid tw:gap-1 tw:min-w-0 tw:text-center tw:content:text-left">
@@ -29,10 +29,11 @@ withDefaults(defineProps<{ author?: Author; as?: 'h1' | 'h3' }>(), {as: 'h1'})
 <style scoped>
 .author-heading__name { font: var(--type-section); text-wrap: balance; }
 .author-heading__bio { white-space: pre-line; }
-.author-heading__placeholder { inline-size: min(100%, var(--author-content-min)); }
+.author-heading__copy { inline-size: min(100%, var(--author-content-width)); }
 .author-heading__placeholder-name, .author-heading__placeholder-role { min-block-size: 1lh; }
 .author-heading__placeholder .editorial-skeleton__line--short { justify-self: center; }
 @media (min-width: 768px) {
+  .author-heading__copy { min-block-size: var(--author-avatar-size); align-content: center; }
   .author-heading__placeholder .editorial-skeleton__line--short { justify-self: start; }
 }
 </style>
