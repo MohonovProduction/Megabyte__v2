@@ -9,6 +9,7 @@
     --motion-segment-bounce: 0;
     --motion-resize-visual-duration: 290ms;
     --motion-resize-bounce: 0;
+    --motion-resize-grow-bounce: 0;
     --motion-resize-anticipation-ratio: 0;
 }
 .motion-lab__example[data-motion-profile="lively"] {
@@ -20,4 +21,5 @@
     --motion-segment-bounce: .28;
     --motion-resize-visual-duration: 390ms;
     --motion-resize-bounce: .24;
+    --motion-resize-grow-bounce: .42;
 }

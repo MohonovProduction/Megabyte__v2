@@ -30,6 +30,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       example('BrandLogo', 'brand-logo-demo', 'Один локальный знак бренда для светлых и тёмных поверхностей.'),
       embedded('MotionSwap', 'Переключение панелей и уважение reduced motion.', 'podcast-rail-demo'),
       example('AppIcon', 'atoms', 'Иконки в интерактивных примерах.'),
+      embedded('ControlContent', 'Смена визуального содержимого с одним доступным именем.', 'podcast-button-states'),
       example('BaseButton', 'base-button-demo', 'Действия, ссылки, disabled и busy.'),
       example('BaseChip', 'chip-states', 'Обычное, выбранное и недоступное состояния.'),
       example('AvatarImage', 'avatar-demo', 'Четыре размера, загрузка и резервное изображение.'),

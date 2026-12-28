@@ -24,8 +24,8 @@ export function segmentTransition(tokens: MotionTokens, reduced = false) {
   return springTransition(tokens.segment.duration, tokens.segment.bounce, reduced)
 }
 
-export function resizeTransition(tokens: MotionTokens, reduced = false) {
-  return springTransition(tokens.resize.duration, tokens.resize.bounce, reduced)
+export function resizeTransition(tokens: MotionTokens, reduced = false, growing = false) {
+  return springTransition(tokens.resize.duration, growing ? tokens.resize.growBounce : tokens.resize.bounce, reduced)
 }
 
 /** A distinct anticipation phase is only used for local shrinking surfaces. */

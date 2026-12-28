@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ControlContent from '@/components/atoms/ControlContent.vue'
 import {computed, nextTick, ref, watch} from 'vue'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 
@@ -26,9 +27,9 @@ watch(showAction, async visible => {
   <div ref="root" class="editorial-status" :class="align === 'center' ? 'editorial-status--center tw:grid tw:justify-items-center tw:text-center tw:gap-2' : 'tw:flex tw:flex-wrap tw:items-center tw:gap-3'">
     <p ref="status" :class="{ 'tw:empty:not-focus:hidden': align === 'center' }" role="status" tabindex="-1" :data-loading="loading && !visibleLoading || undefined">
       {{ message }}</p>
-    <BaseButton v-if="showAction" :busy="loading" :soft-disabled="!canLoad" :aria-controls="listId"
+    <BaseButton v-if="showAction" :busy="loading" :soft-disabled="!canLoad" :aria-controls="listId" :aria-label="error ? retryLabel : moreLabel" :content-resize-key="error ? retryLabel : moreLabel"
                 @focus="emit('actionFocus', true)" @blur="emit('actionFocus', false)" @click="emit('load')">
-      {{ error ? retryLabel : moreLabel }}
+      <ControlContent :state="error ? retryLabel : moreLabel">{{ error ? retryLabel : moreLabel }}</ControlContent>
     </BaseButton>
   </div>
 </template>

@@ -3,6 +3,7 @@ import {computed} from 'vue'
 import IconButton from './IconButton.vue'
 import BaseButton from './BaseButton.vue'
 import AppIcon from './AppIcon.vue'
+import ControlContent from './ControlContent.vue'
 import {playbackAction} from '@/utils/playbackAction'
 import type {PlaybackStatus} from '@/types/content'
 
@@ -21,9 +22,11 @@ const action = computed(() => playbackAction(props.status, props.idleText))
 
 <template>
   <BaseButton v-if="presentation === 'text'" variant="primary" :disabled="disabled"
-              :aria-label="`${action.text}: ${episodeTitle}`" @click="$emit('toggle')">
-    <AppIcon :name="action.icon"/>
-    {{ action.text }}
+              :aria-label="`${action.text}: ${episodeTitle}`" :content-resize-key="action.text" @click="$emit('toggle')">
+    <ControlContent :state="action.text + action.icon">
+      <AppIcon :name="action.icon"/>
+      {{ action.text }}
+    </ControlContent>
   </BaseButton>
   <IconButton v-else
               class="podcast-play-button"

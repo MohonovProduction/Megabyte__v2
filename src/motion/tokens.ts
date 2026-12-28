@@ -41,6 +41,7 @@ export function readMotionTokens(read: TokenReader) {
     resize: {
       duration: seconds(read, '--motion-resize-visual-duration'),
       bounce: bounded(read, '--motion-resize-bounce', 0, .5),
+      growBounce: bounded(read, '--motion-resize-grow-bounce', 0, .5),
       anticipationDuration: seconds(read, '--motion-resize-anticipation-duration'),
       anticipationRatio: bounded(read, '--motion-resize-anticipation-ratio', 0, .2),
       anticipationMax: parseToken(read, '--motion-resize-anticipation-max', pxPattern),

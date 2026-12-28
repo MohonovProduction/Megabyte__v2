@@ -60,12 +60,12 @@ const panel = ref(false)
       </section>
       <section ref="resizeScope" class="motion-lab__example" :data-motion-profile="resizeProfile" aria-labelledby="motion-resize-title">
         <h3 id="motion-resize-title">03 · Смена содержимого и геометрии</h3>
-        <p class="editorial-meta">При росте — пружина к новому размеру. При сжатии — небольшое предварительное расширение, затем движение к цели. В спокойном варианте подготовка и захлёст отключены.</p>
+        <p class="editorial-meta">При росте — более заметный захлёст за новый размер. При сжатии — небольшое предварительное расширение, затем движение к цели. В спокойном варианте подготовка и захлёст отключены.</p>
         <SegmentedControl v-model="resizeProfile" label="Характер размера" :options="profiles"/>
         <template v-if="resize">
           <MotionSizePreview :tokens="resize" :reduced="reduced" axis="width"/>
           <MotionSizePreview :tokens="resize" :reduced="reduced" axis="height"/>
-          <p class="editorial-meta">{{ Math.round(resize.resize.duration * 1000) }} мс · Bounce {{ resize.resize.bounce }} · Anticipation {{ Math.round(resize.resize.anticipationDuration * 1000) }} мс</p>
+          <p class="editorial-meta">{{ Math.round(resize.resize.duration * 1000) }} мс · Рост {{ resize.resize.growBounce }} · Сжатие {{ resize.resize.bounce }} · Anticipation {{ Math.round(resize.resize.anticipationDuration * 1000) }} мс</p>
         </template>
       </section>
       <section class="motion-lab__example" aria-labelledby="motion-panel-title">

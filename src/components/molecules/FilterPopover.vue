@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {onMounted, onUnmounted, ref, useId, watch} from 'vue'
 import BaseButton from '../atoms/BaseButton.vue'
+import ControlContent from '../atoms/ControlContent.vue'
 import AppIcon from '../atoms/AppIcon.vue'
 
 const props = defineProps<{ label: string; icon: string; unavailable?: string }>()
@@ -41,11 +42,13 @@ onUnmounted(() => {
   <div ref="root" class="filter-pop tw:relative tw:min-w-0" @keydown.esc="onEscape">
     <div class="switches">
       <BaseButton data-filter-trigger class="filter-trigger" :disabled="Boolean(unavailable)"
-                  :aria-describedby="unavailable ? reasonId : undefined"
+                  :aria-label="label" :content-resize-key="label" :aria-describedby="unavailable ? reasonId : undefined"
                   :aria-expanded="unavailable ? undefined : open" :aria-controls="open ? panelId : undefined" @click="open = !open">
-        <AppIcon :name="icon"/>
-        {{ label }}
-        <AppIcon name="expand_more"/>
+        <ControlContent :state="label">
+          <AppIcon :name="icon"/>
+          {{ label }}
+          <AppIcon name="expand_more"/>
+        </ControlContent>
       </BaseButton>
     </div>
     <p v-if="unavailable" :id="reasonId" class="editorial-meta filter-unavailable">{{ unavailable }}</p>

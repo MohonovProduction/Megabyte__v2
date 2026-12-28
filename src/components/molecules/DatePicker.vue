@@ -41,7 +41,7 @@ function shift(delta: number) {
 </template>
 <style scoped>
 .days button {
-  transition: background var(--motion-feedback), color var(--motion-feedback)
+  transition: background var(--motion-feedback) var(--motion-easing), color var(--motion-feedback) var(--motion-easing)
 }
 
 .days button:hover {

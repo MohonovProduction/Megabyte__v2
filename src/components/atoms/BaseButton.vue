@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {vControlFeedback} from '@/motion/controlFeedback'
+import {vContentResize} from '@/motion/contentResize'
 import {RouterLink, type RouteLocationRaw} from 'vue-router'
 
 defineOptions({inheritAttrs: false})
@@ -14,6 +15,7 @@ const props = withDefaults(defineProps<{
   busy?: boolean
   softDisabled?: boolean
   motionFeedback?: boolean
+  contentResizeKey?: string | number | boolean
 }>(), {variant: 'secondary', size: 'md', type: 'button', disabled: false, busy: false, motionFeedback: true})
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const blocked = computed(() => props.disabled || props.busy || props.softDisabled)
@@ -31,7 +33,7 @@ const sizes = {
   icon: 'tw:min-h-tap tw:size-tap tw:p-0 tw:flex-none',
 }
 const classes = computed(() => [
-  'ds-button', 'motion-control', `ds-button--${props.variant}`, `ds-button--${props.size}`,
+  'ds-button', 'motion-control', { 'motion-control--resize': props.contentResizeKey !== undefined }, `ds-button--${props.variant}`, `ds-button--${props.size}`,
   'tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:no-border tw:rounded-pill tw:type-badge tw:cursor-pointer',
   variants[props.variant], sizes[props.size],
 ])
@@ -48,18 +50,18 @@ function activate(event: MouseEvent, navigate?: (event: MouseEvent) => unknown) 
 
 <template>
   <RouterLink v-if="to" :to="to" custom v-slot="{ href: routeHref, navigate }">
-    <a v-control-feedback="{ enabled: motionFeedback && variant !== 'segment', blocked: Boolean(blocked) }" v-bind="$attrs" :class="classes" :href="blocked ? undefined : routeHref"
+    <a v-content-resize="contentResizeKey" v-control-feedback="{ enabled: motionFeedback && variant !== 'segment', blocked: Boolean(blocked) }" v-bind="$attrs" :class="classes" :href="blocked ? undefined : routeHref"
        :role="blocked ? 'link' : undefined" :tabindex="disabled ? -1 : blocked ? 0 : undefined"
        :aria-disabled="blocked || undefined" :aria-busy="busy || undefined" @click="activate($event, navigate)">
       <span class="motion-control__content"><slot/></span>
     </a>
   </RouterLink>
-  <a v-else-if="href" v-control-feedback="{ enabled: motionFeedback && variant !== 'segment', blocked: Boolean(blocked) }" v-bind="$attrs" :class="classes" :href="blocked ? undefined : href"
+  <a v-else-if="href" v-content-resize="contentResizeKey" v-control-feedback="{ enabled: motionFeedback && variant !== 'segment', blocked: Boolean(blocked) }" v-bind="$attrs" :class="classes" :href="blocked ? undefined : href"
      :role="blocked ? 'link' : undefined" :tabindex="disabled ? -1 : blocked ? 0 : undefined"
      :aria-disabled="blocked || undefined" :aria-busy="busy || undefined" @click="activate($event)">
     <span class="motion-control__content"><slot/></span>
   </a>
-  <button v-else v-control-feedback="{ enabled: motionFeedback && variant !== 'segment', blocked: Boolean(blocked) }" v-bind="$attrs" :class="classes" :type="type" :disabled="disabled"
+  <button v-else v-content-resize="contentResizeKey" v-control-feedback="{ enabled: motionFeedback && variant !== 'segment', blocked: Boolean(blocked) }" v-bind="$attrs" :class="classes" :type="type" :disabled="disabled"
           :aria-disabled="blocked || undefined" :aria-busy="busy || undefined" @click="activate($event)">
     <span class="motion-control__content"><slot/></span>
   </button>
@@ -68,7 +70,7 @@ function activate(event: MouseEvent, navigate?: (event: MouseEvent) => unknown) 
 <style scoped>
 .ds-button {
   --control-surface: var(--surface-control);
-  transition: color var(--motion-feedback) var(--motion-easing);
+  transition: color var(--motion-feedback) var(--motion-easing), opacity var(--motion-feedback) var(--motion-easing);
 }
 
 .ds-button--primary { --control-surface: var(--surface-accent); }

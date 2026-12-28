@@ -78,7 +78,7 @@ test('size preview grows with overshoot and shrinks with preparation, then relea
     return {start,target,max:Math.max(...frames)}
   })
   expect(growth.target).toBeGreaterThan(growth.start)
-  expect(growth.max).toBeGreaterThan(growth.target + .05)
+  expect(growth.max).toBeGreaterThan(growth.target + 2)
   await expect.poll(() => shell.evaluate(el => (el as HTMLElement).style.height)).toBe('')
   const shrink = await shell.evaluate(async el => {
     const start = el.getBoundingClientRect().height

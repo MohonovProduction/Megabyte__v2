@@ -74,3 +74,11 @@
   transform: scale(var(--control-visual-scale));
   pointer-events: none;
 }
+
+/* Only opted-in changing labels resize; fixed geometry controls such as the
+   PDF toolbar and player hot bar do not acquire a width transition. */
+.motion-control--resize { max-inline-size: 100%; }
+.motion-control[data-content-resizing] > .motion-control__content {
+  overflow: clip;
+  white-space: nowrap;
+}

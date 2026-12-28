@@ -23,9 +23,9 @@ function reset() {
   if (shell.value) shell.value.style.removeProperty(props.axis)
 }
 
-function startSpring(to: number, version: number) {
+function startSpring(to: number, version: number, growing: boolean) {
   if (version !== generation) return
-  const transition = resizeTransition(props.tokens, props.reduced)
+  const transition = resizeTransition(props.tokens, props.reduced, growing)
   controls = animate(dimension, to, {
     ...transition,
     onComplete: () => { if (version === generation) reset() },
@@ -56,10 +56,10 @@ async function toggle() {
   if (preparation !== undefined) {
     controls = animate(dimension, preparation, {
       type: 'tween', duration: props.tokens.resize.anticipationDuration, ease: 'easeOut',
-      onComplete: () => startSpring(to, version),
+      onComplete: () => startSpring(to, version, to > from),
     })
   } else {
-    startSpring(to, version)
+    startSpring(to, version, to > from)
   }
 }
 const unsubscribe = dimension.on('change', value => {

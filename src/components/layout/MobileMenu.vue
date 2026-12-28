@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ControlContent from '@/components/atoms/ControlContent.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import {useId, ref} from 'vue'
 
@@ -35,6 +36,6 @@ function closeMenu() {
     </nav>
   </Transition>
   <button ref="trigger" class="mobile-menu-button" :aria-controls="open ? menuId : undefined" @keydown.esc.prevent="closeMenu" type="button" :aria-expanded="open" :aria-label="open ? 'Закрыть меню' : 'Открыть меню'" @click="$emit('toggle')">
-    <AppIcon :name="open ? 'close' : 'menu'" size="lg"/>
+    <ControlContent :state="open"><AppIcon :name="open ? 'close' : 'menu'" size="lg"/></ControlContent>
   </button>
 </template>

@@ -29,7 +29,7 @@ const isRemove = computed(() => props.removable)
 <style scoped>
 .base-chip {
   --control-surface: var(--surface-control);
-  transition: color var(--motion-feedback) var(--motion-easing);
+  transition: color var(--motion-feedback) var(--motion-easing), opacity var(--motion-feedback) var(--motion-easing);
 }
 
 .base-chip--filter:hover:not(:disabled) {
