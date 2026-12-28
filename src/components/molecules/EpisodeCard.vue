@@ -42,7 +42,7 @@ defineEmits<{ toggle: [] }>()
   padding: var(--space-4);
   border-radius: var(--radius-card);
   overflow-wrap: anywhere;
-  transition: background-color var(--motion-feedback) var(--motion-easing);
+  transition: background-color var(--motion-ink) var(--motion-easing);
 }
 
 .episode-detail[aria-current] {

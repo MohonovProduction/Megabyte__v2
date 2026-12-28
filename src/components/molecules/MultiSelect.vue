@@ -30,7 +30,7 @@ function toggle(id: string) {
       <button class="tw:w-full tw:flex tw:items-center tw:min-h-tap tw:gap-2 tw:p-2 tw:type-meta tw:text-left tw:text-primary tw:bg-transparent tw:no-border tw:rounded-small tw:cursor-pointer tw:aria-pressed:bg-control" v-for="item in choices" :key="item.id" type="button" :aria-pressed="selected.includes(item.id)" @click="toggle(item.id)">
         <AvatarImage v-if="people" :src="item.avatar" size="option"/>
         <span class="option-label tw:flex-1">{{ item.name }}</span>
-        <AppIcon v-if="selected.includes(item.id)" name="check"/>
+        <AppIcon name="check" class="option-check" :class="selected.includes(item.id) ? 'tw:opacity-100' : 'tw:opacity-0'"/>
       </button>
       <p v-if="!choices.length" class="editorial-meta">Ничего не найдено</p>
     </div>
@@ -42,8 +42,10 @@ function toggle(id: string) {
 }
 
 button {
-  transition: background var(--motion-feedback)
+  transition: background var(--motion-feedback) var(--motion-easing)
 }
+
+.option-check { transition: opacity var(--motion-content-swap) var(--motion-easing); }
 
 button:hover {
   background: var(--surface-control)

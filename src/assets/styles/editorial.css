@@ -73,7 +73,10 @@
 .editorial-grid:empty { display: none; }
 
 .editorial-card__copy p { margin-inline: 0; }
-.editorial-card:hover .editorial-card__title { color: var(--text-accent); }
+.editorial-card:focus-visible .editorial-card__title { color: var(--text-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .editorial-card:hover .editorial-card__title { color: var(--text-accent); }
+}
 .editorial-card--compact { grid-template-columns: var(--compact-cover) minmax(0, 1fr); align-items: center; }
 .editorial-meta { font: var(--type-meta); color: var(--text-muted); }
 
@@ -236,7 +239,7 @@
   overflow-clip-margin: var(--space-2);
 }
 
-.editorial-list-enter-active { transition: opacity var(--motion-list) var(--motion-easing); }
+.editorial-list-enter-active { transition: opacity var(--motion-spatial-list) var(--motion-easing); }
 
 .editorial-list-enter-from { opacity: 0; }
 
@@ -294,7 +297,15 @@
   }
 
   [data-shimmer-active] [data-shimmer-visible]::before { animation-play-state: running; }
-  .decoded-image--loading, .decoded-image--ready { transition: opacity var(--motion-feedback) var(--motion-easing); }
+  .decoded-image--loading, .decoded-image--ready {
+    transition: opacity var(--motion-image-reveal) var(--motion-easing);
+  }
+  /* The surrounding placeholder fades at the same time as the decoded image.
+     Paper archive frames and article figures are transparent at rest; never
+     remove their loading background abruptly while opacity is still low. */
+  .editorial-card--paper .editorial-cover__surface, .reader-figure__media {
+    transition: background-color var(--motion-image-reveal) var(--motion-easing);
+  }
 }
 
 @keyframes editorial-shimmer {
@@ -345,22 +356,19 @@
 
 :is(.editorial-home, .editorial-section) .editorial-status:has([data-loading]):not(:has(button)) { position: absolute; }
 
-.editorial-home :is(.editorial-card__title, .content-pagination button),
-.site-shell--editorial :is(.header a, .header button, .mobile-menu a, .mobile-menu-button, .footer a) {
-  transition: color var(--motion-feedback) var(--motion-easing),
-    background-color var(--motion-feedback) var(--motion-easing),
-    box-shadow var(--motion-feedback) var(--motion-easing),
-    transform var(--motion-feedback) var(--motion-easing);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .editorial-home *,
-  .site-shell--editorial :is(.header a, .header button, .mobile-menu a, .mobile-menu-button, .footer a) { transition: none; }
+/* Header controls own their own color/opacity transitions. Do not override
+   BaseButton's motion contract from an editorial page ancestor. */
+@media (prefers-reduced-motion: no-preference) {
+  .site-shell--editorial .mobile-menu-button {
+    transition: color var(--motion-ink) var(--motion-easing),
+      background-color var(--motion-ink) var(--motion-easing),
+      transform var(--motion-feedback) var(--motion-easing);
+  }
 }
 
 .content-pagination--pending button { visibility: hidden; }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .site-shell--editorial .mobile-menu-button:hover {
     transform: translateY(calc(-1 * var(--space-1)));
   }

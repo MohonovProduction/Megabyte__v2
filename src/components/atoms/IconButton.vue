@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppIcon, {type IconSize} from './AppIcon.vue'
 import BaseButton from './BaseButton.vue'
+import ControlContent from './ControlContent.vue'
 
 withDefaults(defineProps<{
   icon: string;
@@ -17,6 +18,8 @@ defineEmits<{ click: [event: MouseEvent] }>()
 
 <template>
   <BaseButton class="icon-button" size="icon" :variant="variant" :disabled="disabled" :busy="busy" :aria-label="label" :aria-pressed="pressed" @click="$emit('click', $event)">
-    <AppIcon :name="icon" :size="size" :filled="filled"/>
+    <ControlContent :state="icon + String(filled)">
+      <AppIcon :name="icon" :size="size" :filled="filled"/>
+    </ControlContent>
   </BaseButton>
 </template>

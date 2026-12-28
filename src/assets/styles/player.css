@@ -56,7 +56,7 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     inline-size: var(--size-tap);
     block-size: var(--size-tap);
     padding: 0;
-    background: transparent;
+    --control-surface: transparent;
     border: none;
     border-radius: var(--radius-pill);
     color: var(--text-primary);
@@ -64,7 +64,7 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
 }
 
 .mini-player__close:hover {
-    background: var(--color-ink);
+    --control-surface: var(--color-ink);
     color: var(--color-surface);
 }
 

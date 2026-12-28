@@ -64,7 +64,7 @@ test('shared icon and cover variants have a single token-driven geometry; byline
   await author.click()
   await expect(author).toHaveAttribute('aria-pressed', 'true')
   await page.mouse.move(0, 0)
-  const control = await page.locator('#base-button-demo').getByRole('button', { name: 'Вторичная кнопка' }).evaluate(el => getComputedStyle(el).backgroundColor)
+  const control = await page.locator('#base-button-demo').getByRole('button', { name: 'Вторичная кнопка' }).evaluate(el => getComputedStyle(el, '::before').backgroundColor)
   await expect(author).toHaveCSS('background-color', control)
   await author.click()
   await expect(author).toHaveAttribute('aria-pressed', 'false')

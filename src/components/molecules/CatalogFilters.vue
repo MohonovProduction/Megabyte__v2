@@ -18,10 +18,12 @@ const media = window.matchMedia(contentCompactQuery)
 const mobile = ref(media.matches)
 const sheet = ref('')
 const opener = ref<HTMLElement>()
+const sheetPanel = ref<InstanceType<typeof BottomSheet>>()
 
 function showSheet(label: string, event: MouseEvent) {
   opener.value = event.currentTarget as HTMLElement
-  sheet.value = label
+  if (sheet.value === label) sheetPanel.value?.open(opener.value)
+  else sheet.value = label
 }
 
 function resize() {
@@ -47,7 +49,7 @@ const selectedTags = computed(() => props.tags?.filter(tag => filters.value.tags
         Сортировка
       </BaseButton>
     </div>
-    <component :is="mobile ? BottomSheet : 'div'" v-if="!mobile || sheet" :label="sheet" :opener="mobile ? opener : undefined" @close="sheet = ''">
+    <component :is="mobile ? BottomSheet : 'div'" v-if="!mobile || sheet" ref="sheetPanel" :key="mobile ? sheet : 'desktop'" :label="sheet" :opener="mobile ? opener : undefined" @close="sheet = ''">
       <div v-if="!mobile || sheet === 'Фильтрация'" class="fields tw:grid tw:gap-4">
         <SearchInput v-model="filters.query" label="Поиск по статьям"/>
         <div class="selectors tw:grid tw:grid-cols-1 tw:gap-2 tw:content:grid-cols-3 tw:content:gap-column">

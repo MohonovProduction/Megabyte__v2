@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import {vControlFeedback} from '@/motion/controlFeedback'
 import AppIcon from './AppIcon.vue'
 
 const props = withDefaults(defineProps<{
@@ -15,36 +16,39 @@ const isRemove = computed(() => props.removable)
 </script>
 
 <template>
-  <button class="base-chip tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:min-h-tap tw:py-2 tw:px-4 tw:no-border tw:rounded-pill tw:bg-control tw:text-primary tw:type-badge tw:cursor-pointer" type="button" :class="[`base-chip--${variant}`, { 'base-chip--removable': isRemove, active }]"
+  <button v-control-feedback="{ enabled: variant !== 'segment', blocked: Boolean(disabled) }" class="base-chip motion-control tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:min-h-tap tw:py-2 tw:px-4 tw:no-border tw:rounded-pill tw:text-primary tw:type-badge tw:cursor-pointer" type="button" :class="[`base-chip--${variant}`, { 'base-chip--removable': isRemove, active }]"
           :disabled="disabled" :aria-pressed="isRemove ? undefined : Boolean(active)"
           :aria-label="isRemove ? removeLabel ?? `Убрать ${label}` : undefined" @click="$emit('select')">
-    <slot name="leading"/>
-    {{ label }}
-    <AppIcon v-if="isRemove" name="close" size="sm"/>
+    <span class="motion-control__content">
+      <slot name="leading"/>
+      {{ label }}
+      <AppIcon v-if="isRemove" name="close" size="sm"/>
+    </span>
   </button>
 </template>
 <style scoped>
 .base-chip {
-  transition: background-color var(--motion-feedback) var(--motion-easing), color var(--motion-feedback) var(--motion-easing);
+  --control-surface: var(--surface-control);
+  transition: color var(--motion-feedback) var(--motion-easing), opacity var(--motion-feedback) var(--motion-easing);
 }
 
 .base-chip--filter:hover:not(:disabled) {
-  background: var(--surface-control-hover);
+  --control-surface: var(--surface-control-hover);
   color: var(--text-on-selected);
 }
 
 .base-chip--filter[aria-pressed='true'] {
-  background: var(--surface-accent);
+  --control-surface: var(--surface-accent);
   color: var(--text-on-accent);
 }
 
 .base-chip--segment:hover:not(:disabled), .base-chip--removable:hover:not(:disabled) {
-  background: var(--border-subtle);
+  --control-surface: var(--border-subtle);
   color: var(--text-primary);
 }
 
 .base-chip--segment[aria-pressed='true'] {
-  background: var(--surface-selected);
+  --control-surface: var(--surface-selected);
   color: var(--text-on-selected);
 }
 

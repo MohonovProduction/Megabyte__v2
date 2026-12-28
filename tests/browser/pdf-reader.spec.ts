@@ -157,7 +157,7 @@ test('reader toolbar is in flow; local Material Symbols and toggle states use th
     expect(await button.evaluate(el => el.innerText.trim())).toBeTruthy()
   }
   // Every symbol must be a loaded ligature, not clipped fallback text.
-  const ligatures = await modes.locator('.material-symbols-rounded').evaluateAll(async icons => {
+  const ligatures = await modes.locator('button .material-symbols-rounded').evaluateAll(async icons => {
     await document.fonts.ready
     const canvas = document.createElement('canvas').getContext('2d')!
     return icons.map(el => {
@@ -171,15 +171,18 @@ test('reader toolbar is in flow; local Material Symbols and toggle states use th
   const single = modes.getByRole('button', { name: 'Одна страница' })
   const spread = modes.getByRole('button', { name: 'Две страницы' })
   await expect(single).toHaveAttribute('aria-pressed', 'true')
-  const selectedColor = await single.evaluate(el => getComputedStyle(el).backgroundColor)
-  const unselectedColor = await spread.evaluate(el => getComputedStyle(el).backgroundColor)
+  const indicator = modes.locator('.segmented-control__indicator')
+  await expect(indicator).toBeVisible()
+  const selectedColor = await indicator.evaluate(el => getComputedStyle(el).backgroundColor)
+  const unselectedColor = await spread.evaluate(el => getComputedStyle(el, '::before').backgroundColor)
   expect(selectedColor).not.toBe(unselectedColor)
   await spread.focus()
   await page.keyboard.press('Enter')
   await expect(spread).toHaveAttribute('aria-pressed', 'true')
   await expect(single).toHaveAttribute('aria-pressed', 'false')
-  await expect(spread).toHaveCSS('background-color', selectedColor)
-  await expect(single).toHaveCSS('background-color', unselectedColor)
+  await expect.poll(async () => Math.abs((await indicator.boundingBox())!.x - (await spread.boundingBox())!.x)).toBeLessThan(1)
+  await expect(indicator).toHaveCSS('background-color', selectedColor)
+  await expect.poll(() => single.evaluate(el => getComputedStyle(el, '::before').backgroundColor)).toBe(unselectedColor)
   const before = await toolbar.boundingBox()
   await page.getByRole('button', { name: 'Следующая страница' }).click()
   await expect(page.locator('.pdf-reader__counter')).toContainText('2–3 из 6')

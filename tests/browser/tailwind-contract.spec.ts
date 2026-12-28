@@ -8,7 +8,7 @@ test('Tailwind utilities use existing token values and dynamic accents without a
   await expect(primary).toHaveCSS('border-radius', '999px')
   await expect(primary).toHaveCSS('font-weight', '600')
   await expect(primary).toHaveCSS('font-size', '13px')
-  await expect(primary).toHaveCSS('background-color', 'rgb(181, 43, 29)')
+  await expect.poll(() => primary.evaluate(el => getComputedStyle(el, '::before').backgroundColor)).toBe('rgb(181, 43, 29)')
   const result = await page.evaluate(() => {
     const parent = document.createElement('div')
     parent.className = 'reader-page'

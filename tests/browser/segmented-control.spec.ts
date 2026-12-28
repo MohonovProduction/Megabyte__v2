@@ -21,8 +21,8 @@ test('icon segments form one rounded, accessible, exclusively selected toggle gr
   await expect(group.getByRole('button', { pressed: true })).toHaveCount(1)
   if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
     await spread.hover()
-    const activeBackground = await single.evaluate(button => getComputedStyle(button).backgroundColor)
-    await expect(spread).not.toHaveCSS('background-color', activeBackground)
+    const activeBackground = await group.locator('.segmented-control__indicator').evaluate(el => getComputedStyle(el).backgroundColor)
+    await expect.poll(() => spread.evaluate(button => getComputedStyle(button, '::before').backgroundColor)).not.toBe(activeBackground)
   }
   await single.focus()
   await expect(single).toHaveCSS('outline-style', 'solid')

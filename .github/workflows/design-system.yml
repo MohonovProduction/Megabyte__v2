@@ -30,6 +30,8 @@ jobs:
       - run: npm run showcase:build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui -- --workers=2
+      - run: npx playwright install --with-deps webkit
+      - run: npm run test:motion:webkit -- --workers=2
       - name: Save browser screenshots and traces
         if: always()
         uses: actions/upload-artifact@v4

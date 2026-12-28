@@ -80,7 +80,7 @@
 }
 
 .toc {
-    --toc-motion: var(--motion-list) var(--motion-easing);
+    --toc-motion: var(--motion-spatial-list) var(--motion-easing);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     width: max-content;
@@ -158,8 +158,8 @@
     border-radius: var(--radius-pill);
     background: var(--color-muted);
     justify-self: end;
-    transition: width var(--motion-feedback) var(--motion-easing),
-    background-color var(--motion-feedback) var(--motion-easing);
+    transition: width var(--motion-progress) var(--motion-easing),
+    background-color var(--motion-ink) var(--motion-easing);
 }
 
 .toc [aria-current] i, .toc-trigger i.active {

@@ -148,7 +148,7 @@ watch(episodes, items => chart.loadDurations(items), {immediate: true})
 
 @media (prefers-reduced-motion: no-preference) {
   .episode-order-move {
-    transition: transform var(--motion-panel) var(--motion-easing);
+    transition: transform var(--motion-spatial-panel) var(--motion-easing);
   }
 }
 </style>

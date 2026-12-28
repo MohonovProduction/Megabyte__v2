@@ -1,3 +1,5 @@
+@import "./tokens.motion.css";
+
 :root {
     --font-primary: "Commissioner", system-ui, sans-serif;
     --font-heading: "Evolventa", var(--font-primary);

@@ -5,6 +5,7 @@ export const sections = [
   { id: 'molecules', title: 'Молекулы', description: 'Переиспользуемые сочетания нескольких элементов.' },
   { id: 'organisms', title: 'Организмы', description: 'Цельные редакционные блоки на демонстрационных данных.' },
   { id: 'layout', title: 'Layout', description: 'Общий каркас и раскладки, не копии маршрутов.' },
+  { id: 'motion', title: 'Motion', description: 'Сравнение пружин Apple-inspired, без платных инструментов.' },
   { id: 'tokens', title: 'Дизайн-токены', description: 'Значения берутся из действующего CSS и обновляются при изменении ширины.' },
 ] as const
 

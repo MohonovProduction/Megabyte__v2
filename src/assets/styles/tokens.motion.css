@@ -1,0 +1,56 @@
+/* Control and segment profile B approved on 2026-12-28. Resize and panel roles
+   use directional size roles; growth has a stronger, independently tuned overshoot.
+   Existing list/panel/flip/scroll tokens and curves stay intact. */
+:root {
+    --motion-control-hover-scale: 1.025;
+    --motion-control-press-scale: .97;
+    --motion-control-hover-visual-duration: 160ms;
+    --motion-control-press-visual-duration: 100ms;
+    --motion-control-release-visual-duration: 240ms;
+    --motion-control-release-bounce: .15;
+
+    --motion-segment-visual-duration: 280ms;
+    --motion-segment-bounce: .19;
+
+    --motion-resize-visual-duration: 340ms;
+    --motion-resize-bounce: .16;
+    --motion-resize-grow-bounce: .35;
+    --motion-resize-anticipation-duration: 80ms;
+    --motion-resize-anticipation-ratio: .08;
+    --motion-resize-anticipation-max: 6px;
+    --motion-content-swap: var(--motion-feedback);
+    /* Monotonic CSS roles. These aliases keep today's timings while allowing
+       content reveals, ink, and true-value indicators to evolve separately. */
+    --motion-ink: var(--motion-feedback);
+    --motion-image-reveal: var(--motion-feedback);
+    --motion-progress: var(--motion-feedback);
+    --motion-spatial-panel: var(--motion-panel);
+    --motion-spatial-list: var(--motion-list);
+    --motion-spatial-exit: var(--motion-feedback);
+    --motion-spatial-offset: var(--motion-list-offset);
+    /* Local positional spring only: never drive the surrounding layout with it. */
+    --motion-filter-reveal-visual-duration: var(--motion-list);
+    --motion-filter-reveal-bounce: .4;
+    --motion-filter-reveal-offset: var(--space-6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --motion-control-hover-scale: 1;
+        --motion-control-press-scale: 1;
+        --motion-control-hover-visual-duration: 0ms;
+        --motion-control-press-visual-duration: 0ms;
+        --motion-control-release-visual-duration: 0ms;
+        --motion-control-release-bounce: 0;
+        --motion-segment-visual-duration: 0ms;
+        --motion-segment-bounce: 0;
+        --motion-resize-visual-duration: 0ms;
+        --motion-resize-bounce: 0;
+        --motion-resize-grow-bounce: 0;
+        --motion-resize-anticipation-duration: 0ms;
+        --motion-resize-anticipation-ratio: 0;
+        --motion-resize-anticipation-max: 0px;
+        --motion-filter-reveal-visual-duration: 0ms;
+        --motion-filter-reveal-bounce: 0;
+    }
+}

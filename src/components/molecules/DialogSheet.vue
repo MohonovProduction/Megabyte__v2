@@ -9,29 +9,97 @@ const props = withDefaults(defineProps<{
   opener?: HTMLElement;
   closeLabel?: string
 }>(), {variant: 'filter', autoOpen: false, closeLabel: 'Закрыть'})
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; afterClose: [] }>()
 const panel = ref<HTMLDialogElement>()
 let returnTarget: HTMLElement | undefined
 let restore = true
+let generation = 0
 
 function open(opener?: HTMLElement) {
   const dialog = panel.value
-  if (!dialog || dialog.open) return dialog
+  if (!dialog) return dialog
+  if (dialog.open) {
+    // A close can be reversed while a fallback engine still owns the modal.
+    if (dialog.hasAttribute('data-sheet-closing')) {
+      generation++
+      dialog.removeAttribute('data-sheet-closing')
+      dialog.inert = false
+      dialog.removeAttribute('aria-hidden')
+      restore = true
+      dialog.querySelector<HTMLElement>('button, [tabindex="0"]')?.focus({preventScroll:true})
+    }
+    return dialog
+  }
   returnTarget = opener ?? props.opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : undefined)
   restore = true
+  generation++
+  dialog.inert = false
+  dialog.removeAttribute('aria-hidden')
   dialog.showModal()
   return dialog
 }
 
+function canAnimateNativeExit() {
+  return CSS.supports('overlay:auto') && CSS.supports('transition-behavior: allow-discrete')
+}
+
 function close(restoreFocus = true) {
+  const dialog = panel.value
+  if (!dialog?.open) return
   restore = restoreFocus
-  if (panel.value?.open) panel.value.close()
+  // Navigation needs the modal released synchronously for heading focus.
+  // Normal dismissal in engines without CSS top-layer overlay support (WebKit)
+  // plays the visual exit while still modal, then performs native close.
+  if (!restoreFocus || canAnimateNativeExit() || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    generation++
+    dialog.removeAttribute('data-sheet-closing')
+    dialog.close()
+    return
+  }
+  if (dialog.hasAttribute('data-sheet-closing')) return
+  const version = ++generation
+  dialog.setAttribute('data-sheet-closing','')
+  dialog.inert = true
+  dialog.setAttribute('aria-hidden','true')
+  const finish = () => {
+    if (generation !== version || panel.value !== dialog || !dialog.open) return
+    dialog.removeAttribute('data-sheet-closing')
+    dialog.close()
+  }
+  const transitions = ownTransitions(dialog)
+  if (transitions.length) void Promise.allSettled(transitions.map(animation=>animation.finished)).then(finish)
+  else finish()
+}
+
+function cancel(event: Event) {
+  // Native Escape still closes the native modal, with the same visual path.
+  event.preventDefault()
+  close()
+}
+
+function ownTransitions(dialog: HTMLDialogElement) {
+  // Flush the discrete display/overlay transition after the native close.
+  void getComputedStyle(dialog).display
+  return dialog.getAnimations().filter(animation =>
+    ['opacity','transform','display','overlay'].includes((animation as CSSTransition).transitionProperty))
 }
 
 function onClose() {
+  const dialog = panel.value
+  if (!dialog || dialog.open) return
+  const version = ++generation
+  dialog.inert = true
+  dialog.setAttribute('aria-hidden','true')
   if (restore && returnTarget?.isConnected) returnTarget.focus({preventScroll: true})
   returnTarget = undefined
   emit('close')
+  // Functionality and focus are already closed. Keep only the visual sheet
+  // mounted until its CSS exit finishes; unsupported engines close instantly.
+  const transitions = ownTransitions(dialog)
+  if (!transitions.length) emit('afterClose')
+  else void Promise.allSettled(transitions.map(animation => animation.finished)).then(() => {
+    if (generation === version && panel.value === dialog && !dialog.open) emit('afterClose')
+  })
 }
 
 function backdrop(event: MouseEvent) {
@@ -44,6 +112,7 @@ onMounted(() => {
   if (props.autoOpen) open()
 })
 onBeforeUnmount(() => {
+  generation++
   if (panel.value?.open) {
     panel.value.close()
     if (restore && returnTarget?.isConnected) returnTarget.focus({preventScroll: true})
@@ -53,7 +122,7 @@ defineExpose({open, close})
 </script>
 <template>
   <dialog ref="panel" class="dialog-sheet" :class="variant === 'toc' ? 'toc-sheet' : 'dialog-sheet--filter'"
-          :aria-label="label" @close="onClose" @click="backdrop">
+          :aria-label="label" @close="onClose" @cancel="cancel" @click="backdrop">
     <div :class="{ 'dialog-sheet__body': variant === 'filter' }">
       <header :class="{ 'dialog-sheet__header': variant === 'filter' }">
         <slot name="heading"><h2 v-if="variant === 'filter'">{{ label }}</h2><span v-else>{{ label }}</span></slot>
@@ -105,23 +174,67 @@ defineExpose({open, close})
 }
 
 .toc-sheet .toc-sheet__close {
-  background: transparent;
+  --control-surface: transparent;
 }
 
 .toc-sheet .toc-sheet__close:hover {
-  background: var(--surface-control);
+  --control-surface: var(--surface-control);
   color: var(--text-primary);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dialog-sheet--filter {
-    transition: transform var(--motion-panel) var(--motion-easing);
+  .dialog-sheet {
+    --sheet-closed-offset: var(--motion-spatial-offset);
+    opacity: 0;
+    transform: translateY(var(--sheet-closed-offset));
+    transition: opacity var(--motion-spatial-exit) var(--motion-easing),
+                transform var(--motion-spatial-exit) var(--motion-easing);
   }
-
-  @starting-style {
-    .dialog-sheet--filter[open] {
-      transform: translateY(100%);
+  .dialog-sheet--filter { --sheet-closed-offset: 100%; }
+  .dialog-sheet[open] {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--motion-spatial-panel);
+  }
+  .dialog-sheet:not([open]), .dialog-sheet[data-sheet-closing] { pointer-events: none; }
+  .dialog-sheet[open][data-sheet-closing] {
+    opacity: 0;
+    transform: translateY(var(--sheet-closed-offset));
+    transition-duration: var(--motion-spatial-exit);
+  }
+  .dialog-sheet::backdrop {
+    opacity: 0;
+    transition: opacity var(--motion-spatial-exit) var(--motion-easing);
+    pointer-events: none;
+  }
+  .dialog-sheet[open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--motion-spatial-panel);
+    pointer-events: auto;
+  }
+  .dialog-sheet[open][data-sheet-closing]::backdrop {
+    opacity: 0;
+    transition-duration: var(--motion-spatial-exit);
+    pointer-events: none;
+  }
+  /* Native close() happens immediately. Modern engines keep the visual top
+     layer until the discrete exit completes; older engines close natively. */
+  @supports (transition-behavior: allow-discrete) and (overlay: auto) {
+    .dialog-sheet {
+      transition-property: opacity, transform, display, overlay;
+      transition-behavior: normal, normal, allow-discrete, allow-discrete;
     }
+    .dialog-sheet::backdrop {
+      transition-property: opacity, display, overlay;
+      transition-behavior: normal, allow-discrete, allow-discrete;
+    }
+  }
+  @starting-style {
+    .dialog-sheet[open] {
+      opacity: 0;
+      transform: translateY(var(--sheet-closed-offset));
+    }
+    .dialog-sheet[open]::backdrop { opacity: 0; }
   }
 }
 </style>
