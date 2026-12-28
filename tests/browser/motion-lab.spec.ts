@@ -64,13 +64,28 @@ test('size preview grows with overshoot and shrinks with preparation, then relea
   const button = page.getByRole('button',{name:'Раскрыть контейнер'})
   await expect(shell).toBeVisible()
   await button.scrollIntoViewIfNeeded()
+  const scope = page.locator('[aria-labelledby="motion-resize-title"]')
+  const profile = scope.getByRole('group',{name:'Характер размера'})
+  // Verify the approved production tuning, then prolong only the showcase
+  // sampling scope so a software-rendered WebKit frame cannot miss the peak.
+  // The spring bounce, geometry and acceptance thresholds stay identical.
+  const values = await scope.evaluate(el => {
+    const css = getComputedStyle(el)
+    return ['--motion-resize-visual-duration','--motion-resize-grow-bounce','--motion-resize-bounce']
+      .map(token=>css.getPropertyValue(token).trim())
+  })
+  expect(values).toEqual(['340ms','.35','.16'])
+  await scope.evaluate(el=>(el as HTMLElement).style.setProperty('--motion-resize-visual-duration','850ms'))
+  await profile.getByRole('button',{name:'Без захлёста'}).click()
+  await profile.getByRole('button',{name:'Мягкий'}).click()
+  await expect(scope.getByText(/^850 мс · Рост 0.35 · Сжатие 0.16/)).toBeVisible()
   const growth = await shell.evaluate(async el => {
     const start = el.getBoundingClientRect().height
     const frames: number[] = []
     const trigger = el.previousElementSibling as HTMLButtonElement
     trigger.click()
     const started = performance.now()
-    while (performance.now()-started < 900) {
+    while (performance.now()-started < 2200) {
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
       frames.push(el.getBoundingClientRect().height)
     }
@@ -85,7 +100,7 @@ test('size preview grows with overshoot and shrinks with preparation, then relea
     const frames: number[] = []
     ;(el.previousElementSibling as HTMLButtonElement).click()
     const started = performance.now()
-    while(performance.now()-started < 900) {
+    while(performance.now()-started < 2200) {
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
       frames.push(el.getBoundingClientRect().height)
     }

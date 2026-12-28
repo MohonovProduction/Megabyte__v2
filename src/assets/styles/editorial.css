@@ -239,7 +239,7 @@
   overflow-clip-margin: var(--space-2);
 }
 
-.editorial-list-enter-active { transition: opacity var(--motion-list) var(--motion-easing); }
+.editorial-list-enter-active { transition: opacity var(--motion-spatial-list) var(--motion-easing); }
 
 .editorial-list-enter-from { opacity: 0; }
 

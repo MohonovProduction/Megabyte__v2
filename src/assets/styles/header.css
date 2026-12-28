@@ -2,8 +2,8 @@
     top: var(--header-top);
     width: min(var(--header-max-width), calc(100% - 2 * var(--header-inline-gutter)));
     height: var(--header-height);
-    transition: width var(--motion-panel) var(--motion-easing), background-color var(--motion-list) var(--motion-easing),
-      transform var(--motion-list) var(--motion-easing), opacity var(--motion-list) var(--motion-easing)
+    transition: width var(--motion-spatial-panel) var(--motion-easing), background-color var(--motion-spatial-list) var(--motion-easing),
+      transform var(--motion-spatial-list) var(--motion-easing), opacity var(--motion-spatial-list) var(--motion-easing)
 }
 
 .header--scroll-hidden:not(:has(:focus-visible)) {

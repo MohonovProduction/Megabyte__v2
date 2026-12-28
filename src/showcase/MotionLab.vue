@@ -3,6 +3,7 @@ import { onScopeDispose, reactive, ref } from 'vue'
 import { MotionConfig, motion } from 'motion-v'
 import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
 import type { PlaybackStatus } from '@/types/content'
+import MotionSwap from '@/components/atoms/MotionSwap.vue'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SegmentedControl from '@/components/molecules/SegmentedControl.vue'
@@ -30,6 +31,13 @@ const segment = useMotionLabTokens(segmentScope, segmentProfile, reduced)
 const resize = useMotionLabTokens(resizeScope, resizeProfile, reduced)
 const clicks = ref(0)
 const panel = ref(false)
+const spatialState = ref('short')
+const extraSpatialRows = ref(false)
+const spatialOptions = [
+  {value:'short',label:'Короткая'},
+  {value:'medium',label:'Средняя'},
+  {value:'long',label:'Развёрнутая'},
+]
 const playbackCases = reactive<{ label: string; delay: number; status: PlaybackStatus }[]>([
   { label: 'Быстрая загрузка', delay: 80, status: 'idle' },
   { label: 'Медленная загрузка', delay: 700, status: 'idle' },
@@ -118,6 +126,21 @@ onScopeDispose(() => playbackTimers.forEach(timer => clearTimeout(timer)))
           <a class="tw:underline" href="#podcast-covers">обложки и skeleton</a>,
           <a class="tw:underline" href="#article-body-demo">фотографии и индикаторы галереи</a>.
           Цвет и прозрачность меняются без пружины; при перетаскивании шкала следует за указателем.</p>
+      </section>
+      <section class="motion-lab__example" aria-labelledby="motion-spatial-title">
+        <h3 id="motion-spatial-title">07 · Реальный пространственный переход</h3>
+        <p class="editorial-meta">Меняй панели подряд или добавляй строки во время роста. MotionSwap меняет настоящую высоту без захлёста, прерывается и возвращается к естественному размеру.</p>
+        <SegmentedControl v-model="spatialState" label="Высота панели" :options="spatialOptions"/>
+        <BaseButton class="tw:justify-self-start" :disabled="spatialState !== 'long'" @click="extraSpatialRows=!extraSpatialRows">Добавить / убрать строки</BaseButton>
+        <MotionSwap :state="spatialState">
+          <div :key="spatialState" class="tw:grid tw:gap-3 tw:p-4 tw:rounded-card tw:bg-control">
+            <p v-for="row in spatialState === 'short' ? 1 : spatialState === 'medium' ? 3 : extraSpatialRows ? 9 : 6" :key="row" class="tw:p-3 tw:rounded-small tw:bg-paper">{{ spatialOptions.find(option => option.value === spatialState)?.label }} панель · {{ row }}</p>
+          </div>
+        </MotionSwap>
+      </section>
+      <section class="motion-lab__example" aria-labelledby="motion-filter-title">
+        <h3 id="motion-filter-title">08 · Раскрытие фильтров</h3>
+        <p class="editorial-meta">В <a class="tw:underline" href="#catalog-filters">реальном компоненте фильтров</a> панель движется вниз с лёгким захлёстом и возвратом. Масштаб, высота мобильной раскладки, непрозрачность и закрытие не пружинят.</p>
       </section>
     </div>
   </MotionConfig>
