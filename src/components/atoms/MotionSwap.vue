@@ -1,21 +1,20 @@
 <script setup lang="ts">
-import {animateHeight} from '@/utils/motion'
+import {useMeasuredHeight} from '@/motion/measuredHeight'
+import {useLeavingPresence} from '@/motion/presence'
 import {nextTick, ref, watch} from 'vue'
 
 const props = defineProps<{ state: string | number | boolean }>()
 const frame = ref<HTMLElement>()
+const height = useMeasuredHeight(frame, 'panel')
+const presence = useLeavingPresence()
 
 // Both panels stay mounted when named slots are used, preserving playback and pagination.
 watch(() => props.state, async (_, __, onCleanup) => {
-  const host = frame.value
-  if (!host || !host.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const from = host.getBoundingClientRect().height
+  const from = height.capture()
   let stale = false
-  onCleanup(() => {
-    stale = true
-  })
+  onCleanup(() => { stale = true })
   await nextTick()
-  if (!stale) animateHeight(host, from, '--motion-panel')
+  if (!stale) height.play(from)
 })
 </script>
 
@@ -23,17 +22,18 @@ watch(() => props.state, async (_, __, onCleanup) => {
   <div ref="frame" class="motion-swap">
     <template v-if="$slots.alternate">
       <Transition name="panel-swap">
-        <div v-show="!state" :inert="!!state">
+        <div v-show="!state" :inert="!!state" :aria-hidden="!!state || undefined">
           <slot/>
         </div>
       </Transition>
       <Transition name="panel-swap">
-        <div v-show="state" :inert="!state">
+        <div v-show="state" :inert="!state" :aria-hidden="!state || undefined">
           <slot name="alternate"/>
         </div>
       </Transition>
     </template>
-    <Transition v-else name="panel-swap">
+    <Transition v-else name="panel-swap" @before-enter="presence.enter" @before-leave="presence.leave"
+                @after-leave="presence.done" @leave-cancelled="presence.enter">
       <slot/>
     </Transition>
   </div>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { readMotionTokens, seconds } from '../src/motion/tokens.ts'
-import { controlScale, controlTransition, resizeAnticipation, resizeTransition, segmentTransition } from '../src/motion/presets.ts'
+import { controlScale, controlTransition, resizeAnticipation, resizeTransition, segmentTransition, spatialTransition } from '../src/motion/presets.ts'
 
 const styles = readFileSync(new URL('../src/assets/styles/tokens.motion.css', import.meta.url), 'utf8')
 const oldStyles = readFileSync(new URL('../src/assets/styles/tokens.css', import.meta.url), 'utf8')
@@ -29,6 +29,8 @@ test('motion runtime consumes central token values and converts CSS time units',
   assert.equal(tokens.control.releaseBounce, 0.15)
   assert.equal(tokens.contentSwap, .18)
   assert.equal(tokens.spatialPanel, .4)
+  assert.equal(tokens.spatialList, .32)
+  assert.deepEqual(tokens.spatialEasing, [.22,1,.36,1])
   assert.equal(seconds(() => '0.32s', '--sample'), .32)
   assert.throws(() => seconds(() => '300px', '--sample'), /Invalid motion token/)
   assert.throws(() => readMotionTokens(reader(false, { '--motion-control-press-scale': '2' })), /outside/)
@@ -57,6 +59,9 @@ test('reduced motion is instant even when a candidate scope overrides CSS values
   assert.equal(tokens.control.pressScale, 1)
   assert.equal(tokens.contentSwap, 0)
   assert.equal(tokens.spatialPanel, 0)
+  assert.equal(tokens.spatialList, 0)
+  assert.equal(spatialTransition(tokens, 'panel').duration, 0)
+  assert.equal(spatialTransition(readMotionTokens(reader()), 'list', true).duration, 0)
   assert.deepEqual(controlTransition(tokens, 'release'), {type:'tween',duration:0})
   assert.deepEqual(segmentTransition(tokens), {type:'tween',duration:0})
   assert.deepEqual(resizeTransition(tokens), {type:'tween',duration:0})
@@ -77,4 +82,12 @@ test('foundation uses only the free runtime and no Studio or agent dependencies'
   assert.ok(!deps['motion-studio'])
   assert.ok(!deps['@openai/codex-sdk'])
   assert.ok(!deps['@cursor/sdk'])
+})
+
+test('spatial tweens use shared monotonic timing without a control spring', () => {
+  const tokens = readMotionTokens(reader())
+  assert.deepEqual(spatialTransition(tokens,'panel'),{type:'tween',duration:.4,ease:[.22,1,.36,1]})
+  assert.deepEqual(spatialTransition(tokens,'list'),{type:'tween',duration:.32,ease:[.22,1,.36,1]})
+  assert.throws(()=>readMotionTokens(reader(false,{'--motion-easing':'cubic-bezier(.2,1.3,.4,1)'})),/Invalid spatial easing/)
+  assert.throws(()=>readMotionTokens(reader(false,{'--motion-easing':'cubic-bezier(,1,.4,1)'})),/Invalid spatial easing/)
 })

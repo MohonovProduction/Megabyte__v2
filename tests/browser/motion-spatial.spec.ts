@@ -1,0 +1,342 @@
+import { expect, test } from '@playwright/test'
+
+test('actual MotionSwap retargets natural height without overshoot and clears constraints', async ({page}) => {
+  await page.goto('/showcase.html#motion')
+  const sample=page.getByRole('region',{name:/Реальный пространственный переход/})
+  const frame=sample.locator('.motion-swap')
+  await frame.scrollIntoViewIfNeeded()
+  const trace=await sample.evaluate(async el=>{
+    const host=el.querySelector<HTMLElement>('.motion-swap')!
+    const controls=[...el.querySelectorAll<HTMLButtonElement>('[role="group"] button')]
+    const extra=[...el.querySelectorAll<HTMLButtonElement>('button')].find(button=>button.textContent?.includes('Добавить / убрать'))!
+    const from=host.getBoundingClientRect().height
+    const duration=getComputedStyle(host).getPropertyValue('--motion-spatial-panel').trim()
+    // Test scope is prolonged after verifying its production role; slower
+    // software WebKit must still sample intermediate layout frames.
+    host.style.setProperty('--motion-spatial-panel','800ms')
+    controls[2].click()
+    const heights:number[]=[]
+    let changed=false, minActive=100, maxActive=0
+    const start=performance.now()
+    while(performance.now()-start<1800) {
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+      heights.push(host.getBoundingClientRect().height)
+      const active=[...host.children].filter(child=>!(child as HTMLElement).inert && getComputedStyle(child).display!=='none')
+      minActive=Math.min(minActive,active.length);maxActive=Math.max(maxActive,active.length)
+      if(!changed && performance.now()-start>180) { extra.click();changed=true }
+    }
+    const final=host.getBoundingClientRect().height
+    const natural=host.firstElementChild!.getBoundingClientRect().height
+    host.style.removeProperty('--motion-spatial-panel')
+    return {duration,from,final,natural,heights,minActive,maxActive}
+  })
+  expect(trace.duration).toBe('400ms')
+  expect(trace.final).toBeGreaterThan(trace.from+100)
+  expect(trace.heights.length).toBeGreaterThan(5)
+  expect(trace.heights.some(height=>height>trace.from+5 && height<trace.final-5)).toBe(true)
+  expect(trace.heights.every((height,i)=>height>=trace.from-2&&height<=trace.final+2&&(!i||height>=trace.heights[i-1]-2))).toBe(true)
+  expect(trace.minActive).toBe(1)
+  expect(trace.maxActive).toBe(1)
+  expect(trace.final).toBeCloseTo(trace.natural,0)
+  await expect(frame).not.toHaveAttribute('data-spatial-resizing','')
+  await expect.poll(()=>frame.evaluate(el=>(el as HTMLElement).style.blockSize)).toBe('')
+})
+
+test('keyed and mounted panel swaps keep one accessible surface through interruption and reduced motion', async ({page})=>{
+  await page.goto('/showcase.html#motion')
+  const sample=page.getByRole('region',{name:/Реальный пространственный переход/})
+  const frame=sample.locator('.motion-swap')
+  await frame.scrollIntoViewIfNeeded()
+  const result=await sample.evaluate(async el=>{
+    const host=el.querySelector<HTMLElement>('.motion-swap')!
+    const buttons=[...el.querySelectorAll<HTMLButtonElement>('[role="group"] button')]
+    host.style.setProperty('--motion-spatial-panel','800ms')
+    host.style.setProperty('--motion-spatial-exit','400ms')
+    const samples:{active:number;departing:number;exposed:number}[]=[]
+    const start=performance.now()
+    const states=[2,1,0,2]
+    let step=0
+    while(performance.now()-start<900) {
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+      if(step<states.length && performance.now()-start>step*70) {
+        buttons[states[step++]].click()
+        await Promise.resolve()
+      }
+      const panels=[...host.children] as HTMLElement[]
+      samples.push({active:panels.filter(p=>!p.inert).length,
+        departing:panels.filter(p=>p.inert&&getComputedStyle(p).visibility!=='hidden').length,
+        exposed:panels.filter(p=>p.inert&&p.getAttribute('aria-hidden')!=='true').length})
+    }
+    return samples
+  })
+  expect(result.every(s=>s.active===1 && s.departing<=1 && s.exposed===0)).toBe(true)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(frame).not.toHaveAttribute('data-spatial-resizing','')
+  await expect.poll(()=>frame.evaluate(el=>(el as HTMLElement).style.blockSize)).toBe('')
+  await expect(frame.locator(':scope > *')).toHaveCount(1)
+
+  const rail=page.locator('#podcast-rail-demo')
+  const tabs=rail.getByRole('group',{name:'Подкасты'})
+  const panels=rail.locator('.motion-swap').first()
+  await tabs.getByRole('button',{name:'Серии'}).click()
+  await expect(panels.locator(':scope > [inert]')).toHaveCount(1)
+  await expect(panels.locator(':scope > [inert]')).toHaveAttribute('aria-hidden','true')
+  await expect(panels.locator(':scope > *')).toHaveCount(2)
+  await tabs.getByRole('button',{name:'Свежие выпуски'}).click()
+  await expect(panels.locator(':scope > *')).toHaveCount(2)
+  await expect(panels.locator(':scope > [inert]')).toHaveCount(1)
+})
+
+test('pagination retains current visual offset, only one inert snapshot, and snaps on reduced motion', async ({page})=>{
+  const papers=Array.from({length:80},(_,i)=>({id:i+1,title:`Выпуск ${i+1}`,date:'2026-12-01',type:'newspaper'}))
+  await page.route('https://mbradio.ru/api/**', route=>{
+    const url=new URL(route.request().url()),offset=Number(url.searchParams.get('offset')??0),limit=Number(url.searchParams.get('limit')??10)
+    const result=url.pathname.startsWith('/api/papers/newspaper')?{count:papers.length,results:papers.slice(offset,offset+limit),next:offset+limit<papers.length?'next':null}:{count:0,results:[],next:null}
+    return route.fulfill({json:result,headers:{'Access-Control-Allow-Origin':'*'}})
+  })
+  await page.goto('/paper-materials/newspaper')
+  const nav=page.getByRole('navigation',{name:'Пагинация — Газета'})
+  const next=nav.getByRole('button',{name:'Следующая страница'})
+  const grid=page.locator('#newspapers-list')
+  const frame=grid.locator('..')
+  await expect(grid.locator('.editorial-card')).not.toHaveCount(0)
+  await frame.evaluate(el=>(el as HTMLElement).style.setProperty('--motion-pagination','1200ms'))
+  await next.evaluate((button:HTMLButtonElement)=>button.click())
+  await expect(nav.getByRole('button',{name:'Страница 2'})).toHaveAttribute('aria-current','page')
+  await expect(frame.locator('.editorial-page-snapshot')).toHaveCount(1)
+  await expect(frame.locator('.editorial-page-snapshot')).toHaveAttribute('aria-hidden','true')
+  await expect(frame.locator('.editorial-page-snapshot')).toHaveAttribute('inert','')
+  await expect.poll(()=>grid.evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).m41)).toBeGreaterThan(30)
+  await next.evaluate((button:HTMLButtonElement)=>button.click())
+  await expect(nav.getByRole('button',{name:'Страница 3'})).toHaveAttribute('aria-current','page')
+  await expect(frame.locator('.editorial-page-snapshot')).toHaveCount(1)
+  await expect(frame.locator('.editorial-page-snapshot [id]')).toHaveCount(0)
+  await expect.poll(()=>frame.locator('.editorial-page-snapshot').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).m41)).toBeGreaterThan(5)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(frame.locator('.editorial-page-snapshot')).toHaveCount(0)
+  await expect(frame).not.toHaveClass(/editorial-list-frame--changing/)
+  await expect(frame).not.toHaveAttribute('data-spatial-resizing','')
+  await expect(nav.getByRole('button',{name:'Страница 3'})).toHaveAttribute('aria-current','page')
+})
+
+test('native sheet has a real bounded visual exit on both engines and can reopen without stale callbacks', async ({page})=>{
+  await page.goto('/showcase.html')
+  const opener=page.getByRole('button',{name:'Открыть пример диалога'})
+  const dialog=page.locator('dialog[aria-label="Пример панели"]')
+  await opener.click()
+  await expect(dialog).toHaveAttribute('open','')
+  // Native top-layer focus is immediate.
+  await expect(dialog.getByRole('button',{name:'Закрыть'})).toBeFocused()
+  await expect(dialog).toHaveCSS('opacity','1')
+  const result=await dialog.evaluate(async el=>{
+    const sheet=el as HTMLDialogElement
+    const overlay=CSS.supports('overlay:auto')
+    const actual=getComputedStyle(sheet).getPropertyValue('--motion-spatial-exit').trim()
+    sheet.style.setProperty('--motion-spatial-exit','800ms')
+    sheet.querySelector<HTMLButtonElement>('button')!.click()
+    const samples:{open:boolean;display:string;opacity:number;closing:boolean}[]=[]
+    const start=performance.now()
+    while(performance.now()-start<1400) {
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+      const style=getComputedStyle(sheet)
+      samples.push({open:sheet.open,display:style.display,opacity:Number(style.opacity),closing:sheet.hasAttribute('data-sheet-closing')})
+      if(!sheet.open && style.display==='none')break
+    }
+    sheet.style.removeProperty('--motion-spatial-exit')
+    return {overlay,actual,samples}
+  })
+  expect(result.actual).toBe('180ms')
+  const intermediate=result.samples.filter(frame=>frame.display!=='none'&&frame.opacity>.01&&frame.opacity<.99)
+  expect(intermediate.length).toBeGreaterThan(0)
+  expect(intermediate.every(frame=>result.overlay ? !frame.open : frame.open&&frame.closing)).toBe(true)
+  expect(result.samples.at(-1)?.open).toBe(false)
+  await expect(dialog).not.toHaveAttribute('open','')
+  await expect(opener).toBeFocused()
+  await expect(dialog).toHaveAttribute('inert','')
+  await expect(dialog).toHaveAttribute('aria-hidden','true')
+  await opener.evaluate((button:HTMLButtonElement)=>button.click())
+  await expect(dialog).toHaveAttribute('open','')
+  await expect(dialog).not.toHaveAttribute('inert','')
+  await expect(dialog).not.toHaveAttribute('aria-hidden','true')
+  await page.waitForTimeout(500)
+  await expect(dialog).toHaveAttribute('open','')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await dialog.getByRole('button',{name:'Закрыть'}).click()
+  await expect(dialog).not.toHaveAttribute('open','')
+  await expect(opener).toBeFocused()
+})
+
+test('filter popup keeps desktop overlay and animates mobile inline flow without stale interactive panels', async ({page})=>{
+  await page.goto('/showcase.html')
+  const sample=page.locator('#catalog-filters')
+  const mobile=await sample.getByRole('button',{name:'Фильтрация'}).isVisible()
+  if(mobile) await sample.getByRole('button',{name:'Фильтрация'}).click()
+  const trigger=sample.getByRole('button',{name:'Авторы',exact:true})
+  const flow=sample.locator('.filter-pop').first().locator('.filter-panel-flow')
+  await trigger.click()
+  const panel=flow.locator('.filter-panel')
+  await expect(panel).toBeVisible()
+  if(mobile) {
+    await expect(flow).toHaveAttribute('data-spatial-resizing','')
+    await expect(flow).not.toHaveAttribute('data-spatial-resizing','')
+    expect(await flow.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThan(0)
+  } else {
+    await expect(flow).toHaveCSS('display','contents')
+    await expect(panel).toHaveCSS('position','absolute')
+    await expect(flow).not.toHaveAttribute('data-spatial-resizing','')
+  }
+  await trigger.press('Escape')
+  await expect(trigger).toBeFocused()
+  await expect(trigger).toHaveAttribute('aria-expanded','false')
+  // The leaving surface, if still painted, is not interactive.
+  if(await panel.count()) await expect(panel).toHaveAttribute('inert','')
+  await expect(panel).toHaveCount(0)
+  await expect(flow).not.toHaveAttribute('data-spatial-resizing','')
+  if(mobile) {
+    const opener=sample.getByRole('button',{name:'Фильтрация'})
+    const dialog=sample.locator('dialog')
+    await page.keyboard.press('Escape')
+    await expect(sample.locator('dialog[open]')).toHaveCount(0)
+    await expect(opener).toBeFocused()
+    await opener.evaluate((button:HTMLButtonElement)=>button.click())
+    await expect(dialog).toHaveAttribute('open','')
+    await page.waitForTimeout(450)
+    await expect(dialog).toHaveAttribute('open','')
+  }
+})
+
+test('search and mobile navigation leave inaccessible surfaces, restoring focus on Escape', async ({page})=>{
+  await page.route('https://mbradio.ru/api/**',route=>route.fulfill({json:route.request().url().includes('/authors')?[]:{count:0,results:[],next:null},headers:{'Access-Control-Allow-Origin':'*'}}))
+  await page.goto('/articles')
+  const header=page.locator('.header')
+  const search=header.getByRole('button',{name:'Открыть поиск'})
+  await header.evaluate(el=>(el as HTMLElement).style.setProperty('--motion-spatial-exit','600ms'))
+  await search.evaluate((button:HTMLButtonElement)=>button.click())
+  const outgoing=header.locator('.header-content')
+  await expect(outgoing).toHaveAttribute('inert','')
+  await expect(outgoing).toHaveAttribute('aria-hidden','true')
+  await expect(header.getByRole('button',{name:'Открыть поиск'})).toHaveCount(0)
+  const input=header.getByRole('searchbox',{name:'Поиск по статьям'})
+  await expect(input).toBeFocused()
+  await input.press('Escape')
+  const form=header.locator('.header-search')
+  await expect(form).toHaveAttribute('inert','')
+  await expect(form).toHaveAttribute('aria-hidden','true')
+  await expect(search).toBeFocused()
+  await expect(form).toHaveCount(0)
+  const toggle=page.getByRole('button',{name:'Открыть меню'})
+  if(await toggle.isVisible()) {
+    await page.locator('.site-shell').evaluate(el=>(el as HTMLElement).style.setProperty('--motion-spatial-exit','600ms'))
+    await toggle.click()
+    const menu=page.locator('.mobile-menu')
+    await expect(menu).toBeVisible()
+    await menu.getByRole('link',{name:'Статьи'}).focus()
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveAttribute('inert','')
+    await expect(menu).toHaveAttribute('aria-hidden','true')
+    await expect(toggle).toBeFocused()
+    await toggle.click()
+    await expect(menu).not.toHaveAttribute('inert','')
+    await expect(menu).not.toHaveAttribute('aria-hidden','true')
+    await expect(menu.getByRole('link',{name:'Статьи'})).toBeVisible()
+  }
+})
+
+test('episode sorting uses bounded FLIP movement and retains the actual episode nodes', async ({page})=>{
+  const series={id:1,title:'Проверочная серия',description:'Проверка',episodes_count:3,
+    series:[1,2,3].map(id=>({id,title:`Эпизод ${id}`,releaseDate:`2026-12-0${id}`,source:`https://fixture.invalid/${id}.wav`}))}
+  await page.route('https://mbradio.ru/api/**',route=>route.fulfill({json:new URL(route.request().url()).pathname==='/api/podcasts/1'?series:{count:0,results:[],next:null},headers:{'Access-Control-Allow-Origin':'*'}}))
+  await page.route('https://fixture.invalid/**',route=>route.abort())
+  await page.goto('/podcasts/1')
+  const list=page.locator('.episode-list')
+  await expect(list.locator('.episode-card')).toHaveCount(3)
+  await list.scrollIntoViewIfNeeded()
+  await expect.poll(()=>list.evaluate(el=>el.getAnimations().length)).toBe(0)
+  const sort=page.getByRole('group',{name:'Сортировка выпусков'})
+  const result=await sort.evaluate(async el=>{
+    const list=document.querySelector<HTMLElement>('.episode-list')!
+    list.style.setProperty('--motion-spatial-panel','800ms')
+    const first=list.firstElementChild as HTMLElement
+    const last=list.lastElementChild as HTMLElement
+    const a=first.getBoundingClientRect().top,b=last.getBoundingClientRect().top
+    const fromIds=[...list.children]
+    ;(el.querySelectorAll('button')[1] as HTMLButtonElement).click()
+    const values:number[]=[]
+    const start=performance.now()
+    while(performance.now()-start<1300) {
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+      values.push(first.getBoundingClientRect().top)
+    }
+    list.style.removeProperty('--motion-spatial-panel')
+    return {a,b,values,retained:fromIds.every(node=>list.contains(node)),reordered:list.lastElementChild===first}
+  })
+  expect(result.retained&&result.reordered).toBe(true)
+  expect(result.values.length).toBeGreaterThan(5)
+  expect(result.values.every(value=>value>=result.a-2&&value<=result.b+2)).toBe(true)
+  expect(result.values.at(-1)).toBeCloseTo(result.b,0)
+  await expect(sort.getByRole('button',{name:'Сначала старые'})).toHaveAttribute('aria-pressed','true')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await sort.getByRole('button',{name:'Сначала новые'}).click()
+  await expect(list.locator('.episode-card').first()).toContainText('Эпизод 3')
+})
+
+test('paper categories keep the archive shell mounted and swap the real content, not the route surface', async ({page})=>{
+  await page.route('https://mbradio.ru/api/**',route=>{
+    const url=new URL(route.request().url())
+    const isMagazine=url.pathname.startsWith('/api/papers/newton')
+    const isPaper=url.pathname.startsWith('/api/papers/')
+    const papers=Array.from({length:isMagazine?6:1},(_,i)=>({id:i+1,title:`${isMagazine?'Журнал':'Газета'} ${i+1}`,date:'2026-12-01',type:isMagazine?'newton':'newspaper'}))
+    return route.fulfill({json:isPaper?{count:papers.length,results:papers,next:null}:{count:0,results:[],next:null},headers:{'Access-Control-Allow-Origin':'*'}})
+  })
+  await page.goto('/paper-materials/newspaper')
+  const shell=page.locator('.print-catalog')
+  await expect(shell.getByRole('heading',{name:'Газета',exact:true})).toBeVisible()
+  await expect(shell.locator('#newspapers-list .editorial-card')).toHaveCount(1)
+  await shell.evaluate(el=>{
+    el.setAttribute('data-test-kept','')
+    ;(el.querySelector('.motion-swap') as HTMLElement).style.setProperty('--motion-spatial-panel','800ms')
+  })
+  const tabs=shell.getByRole('navigation',{name:'Тип издания'})
+  await tabs.getByRole('link',{name:'NewTone'}).click()
+  await expect(page).toHaveURL(/\/paper-materials\/newtone$/)
+  await expect(shell).toHaveAttribute('data-test-kept','')
+  await expect(shell.getByRole('heading',{name:'Журнал NewTone'})).toBeVisible()
+  await expect(shell.getByRole('heading',{name:'Газета',exact:true})).toHaveCount(0)
+  await expect(shell.locator('#magazine-list .editorial-card')).toHaveCount(6)
+  await expect(shell.locator('.motion-swap')).not.toHaveAttribute('data-spatial-resizing','')
+  await expect(tabs.getByRole('link',{name:'NewTone'})).toHaveAttribute('aria-current','page')
+  await tabs.getByRole('link',{name:'Газета'}).click()
+  await expect(page).toHaveURL(/\/paper-materials\/newspaper$/)
+  await expect(shell).toHaveAttribute('data-test-kept','')
+  await expect(shell.getByRole('heading',{name:'Газета',exact:true})).toBeVisible()
+})
+
+test('TOC navigation releases the native modal synchronously, including without overlay support', async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  const article={id:1,title:'Проверка оглавления',generation:2,tag:[],authors:[],body:{blocks:[
+    {type:'header',data:{text:'Начало',level:2}},
+    {type:'paragraph',data:{text:'Первый параграф. '.repeat(80)}},
+    {type:'header',data:{text:'Продолжение',level:2}},
+    {type:'paragraph',data:{text:'Второй параграф. '.repeat(40)}}
+  ]}}
+  await page.route('https://mbradio.ru/api/**',route=>route.fulfill({
+    json:new URL(route.request().url()).pathname.endsWith('/recommended/')?[]:article,
+    headers:{'Access-Control-Allow-Origin':'*'}
+  }))
+  await page.goto('/publication/1')
+  const trigger=page.getByRole('button',{name:'Оглавление'})
+  await trigger.click()
+  const dialog=page.getByRole('dialog',{name:'Оглавление'})
+  await expect(dialog).toBeVisible()
+  const nativeClosed=await dialog.getByRole('link',{name:'Продолжение'}).evaluate(el=>{
+    const modal=el.closest('dialog')!
+    ;(el as HTMLAnchorElement).click()
+    return !modal.open
+  })
+  expect(nativeClosed).toBe(true)
+  await expect(page.getByRole('heading',{name:'Продолжение'})).toBeFocused()
+  await expect(trigger).toHaveAttribute('aria-expanded','false')
+  await trigger.click()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+})

@@ -25,6 +25,9 @@
     --motion-image-reveal: var(--motion-feedback);
     --motion-progress: var(--motion-feedback);
     --motion-spatial-panel: var(--motion-panel);
+    --motion-spatial-list: var(--motion-list);
+    --motion-spatial-exit: var(--motion-feedback);
+    --motion-spatial-offset: var(--motion-list-offset);
 }
 
 @media (prefers-reduced-motion: reduce) {

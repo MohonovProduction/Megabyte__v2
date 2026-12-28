@@ -1,14 +1,26 @@
 <script setup lang="ts">
-import {onMounted, onUnmounted, ref, useId, watch} from 'vue'
+import {nextTick, onMounted, onUnmounted, ref, useId, watch} from 'vue'
+import {useMeasuredHeight} from '@/motion/measuredHeight'
+import {useLeavingPresence} from '@/motion/presence'
 import BaseButton from '../atoms/BaseButton.vue'
 import ControlContent from '../atoms/ControlContent.vue'
 import AppIcon from '../atoms/AppIcon.vue'
 
 const props = defineProps<{ label: string; icon: string; unavailable?: string }>()
 const root = ref<HTMLElement>()
+const flow = ref<HTMLElement>()
+const height = useMeasuredHeight(flow, 'panel')
+const presence = useLeavingPresence()
 const panelId = useId()
 const reasonId = useId()
 const open = ref(false)
+watch(open, async (_, __, onCleanup) => {
+  const from = height.capture()
+  let stale = false
+  onCleanup(() => { stale = true })
+  await nextTick()
+  if (!stale) height.play(from)
+})
 watch(() => props.unavailable, unavailable => {
   if (unavailable) open.value = false
 })
@@ -52,11 +64,14 @@ onUnmounted(() => {
       </BaseButton>
     </div>
     <p v-if="unavailable" :id="reasonId" class="editorial-meta filter-unavailable">{{ unavailable }}</p>
-    <Transition name="filter">
-      <div v-if="open && !unavailable" :id="panelId" class="filter-panel tw:w-full tw:bg-paper tw:p-4 tw:rounded-card tw:shadow-floating-panel" data-lenis-prevent>
-        <slot :close="close"/>
-      </div>
-    </Transition>
+    <div ref="flow" class="filter-panel-flow">
+      <Transition name="filter" @before-enter="presence.enter" @before-leave="presence.leave"
+                  @after-leave="presence.done" @leave-cancelled="presence.enter">
+        <div v-if="open && !unavailable" :id="panelId" class="filter-panel tw:w-full tw:bg-paper tw:p-4 tw:rounded-card tw:shadow-floating-panel" data-lenis-prevent>
+          <slot :close="close"/>
+        </div>
+      </Transition>
+    </div>
   </div>
 </template>
 <style scoped>
@@ -79,6 +94,8 @@ button.filter-trigger[aria-expanded=true] {
   color: var(--text-on-selected)
 }
 
+.filter-panel-flow { display: contents; }
+
 .filter-panel {
   position: absolute;
   inset-block-start: calc(100% + var(--space-2));
@@ -100,8 +117,11 @@ button.filter-trigger[aria-expanded=true] {
 }
 
 .filter-enter-active, .filter-leave-active {
-  transition: opacity var(--motion-feedback), transform var(--motion-list) var(--motion-easing)
+  transition: opacity var(--motion-spatial-exit) var(--motion-easing),
+    transform var(--motion-spatial-list) var(--motion-easing)
 }
+
+.filter-leave-active { pointer-events: none; }
 
 .filter-enter-from, .filter-leave-to {
   opacity: 0;
@@ -109,6 +129,7 @@ button.filter-trigger[aria-expanded=true] {
 }
 
 @media (width < 768px) {
+  .filter-panel-flow { display: flow-root; position: relative; }
   .filter-panel {
     position: relative;
     inset: auto;
@@ -117,6 +138,10 @@ button.filter-trigger[aria-expanded=true] {
     box-shadow: none;
     padding: var(--space-2);
     margin-top: var(--space-2)
+  }
+  .filter-panel-flow > .filter-leave-active {
+    position: absolute;
+    inset: 0 0 auto;
   }
 }
 

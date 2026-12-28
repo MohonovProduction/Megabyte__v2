@@ -24,6 +24,19 @@ function bounded(read: TokenReader, name: string, min: number, max: number): num
   return value
 }
 
+/** The shared spatial curve is monotonic. A spring or overshooting curve
+ * must never replace it globally (it is also the existing scroll easing). */
+export function spatialBezier(read: TokenReader): [number, number, number, number] {
+  const raw = read('--motion-easing').trim()
+  const match = raw.match(/^cubic-bezier\(([^)]+)\)$/)
+  const parts = match?.[1].split(',').map(value => value.trim())
+  const values = parts?.map(value => Number(value))
+  if (!parts?.every(Boolean) || !values || values.length !== 4 || values.some(value => !Number.isFinite(value) || value < 0 || value > 1)) {
+    throw new Error(`Invalid spatial easing: "${raw}"`)
+  }
+  return values as [number, number, number, number]
+}
+
 export function readMotionTokens(read: TokenReader) {
   return {
     control: {
@@ -48,6 +61,8 @@ export function readMotionTokens(read: TokenReader) {
     },
     contentSwap: seconds(read, '--motion-content-swap'),
     spatialPanel: seconds(read, '--motion-spatial-panel'),
+    spatialList: seconds(read, '--motion-spatial-list'),
+    spatialEasing: spatialBezier(read),
   }
 }
 export type MotionTokens = ReturnType<typeof readMotionTokens>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {useLeavingPresence} from '@/motion/presence'
 import BrandLogo from '@/components/atoms/BrandLogo.vue'
 import {onMounted, onUnmounted, ref, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
@@ -9,6 +10,7 @@ import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import MobileMenu, {type MobileNavLink} from './MobileMenu.vue'
 import {useReaderPanelsStore} from '@/stores/readerPanels'
 
+const presence = useLeavingPresence()
 const router = useRouter()
 const route = useRoute()
 const readerPanels = useReaderPanelsStore()
@@ -99,7 +101,7 @@ function submitSearch() {
 <template>
   <header ref="header" class="header tw:sticky tw:block tw:mx-auto tw:px-3 tw:py-2 tw:overflow-hidden tw:layer-header tw:no-border tw:rounded-pill tw:bg-page tw:shadow-header"
           :class="{ 'header--search': searchOpen, 'header--scroll-hidden': hiddenOnScroll && !searchOpen && !menuOpen }">
-    <Transition name="header-swap" mode="out-in" @after-enter="afterSwap">
+    <Transition name="header-swap" mode="out-in" @after-enter="afterSwap" @before-leave="presence.leave" @before-enter="presence.enter" @after-leave="presence.done" @leave-cancelled="presence.enter">
       <form v-if="searchOpen" key="search" class="header-search tw:w-full tw:h-full tw:grid tw:items-center tw:gap-2" role="search" @submit.prevent="submitSearch">
         <SearchInput ref="searchInput" v-model="query" variant="header" label="Поиск по статьям" @keydown.esc="closeSearch()"/>
         <BaseButton variant="primary" size="sm" type="submit">Найти</BaseButton>

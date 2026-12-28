@@ -34,3 +34,16 @@ export function resizeAnticipation(tokens: MotionTokens, from: number, to: numbe
       from <= to || tokens.resize.anticipationRatio === 0) return undefined
   return from + Math.min((from - to) * tokens.resize.anticipationRatio, tokens.resize.anticipationMax)
 }
+
+
+export type SpatialRole = 'panel' | 'list'
+
+/** Actual layout height drives neighbours, so use a bounded tween rather
+ * than scaling the whole surface or applying a local-control spring. */
+export function spatialTransition(tokens: MotionTokens, role: SpatialRole, reduced = false) {
+  return {
+    type: 'tween' as const,
+    duration: reduced ? 0 : role === 'panel' ? tokens.spatialPanel : tokens.spatialList,
+    ease: tokens.spatialEasing,
+  }
+}

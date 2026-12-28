@@ -1,0 +1,61 @@
+# Motion system — stage 5C: measured spatial transitions
+
+Base: `1a8a1c7` (`motion-microinteractions`, [PR #24](https://github.com/MohonovProduction/Megabyte__v2/pull/24)). Separate stacked PR for section C. Control B, segment B and directional **local** resize springs remain unchanged. No paid tooling, additional runtime dependency, or global easing change.
+
+## Spatial ownership
+
+| Surface | Executor and decision |
+| --- | --- |
+| `MotionSwap`, hero tabs, PodcastRail, release caption, paper archive categories | Shared `useMeasuredHeight` in `src/motion/measuredHeight.ts`. Motion-v owns **actual logical block-size** with a bounded tween; neighbouring content moves in layout, not via parent-scale distortion. Vue/CSS owns opacity and translation of panels. The live slot and data are authoritative; original size and clipping are restored. Mounted alternate panels retain pagination and playback. Keyed outgoing surfaces are inert/aria-hidden, and an older departing surface is concealed if a rapid second change arrives. |
+| Paper category URLs | Sibling newspaper/NewTone routes share the archive component key; switches use MotionSwap, not a simultaneous route-page fade and remount of the whole shell. Category content/request ownership and existing router scroll behavior remain intact. The protected paper-issue key and old URL compatibility remain unchanged. |
+| `EditorialList` | Same measured Motion-v tween, using the list role. Existing WAAPI directional pagination/swipe remains: it is appropriate for two exact coordinated displaced grids. Capture current CSS translate + actual WAAPI transform **before** cancelling a prior animation. An inert, aria-hidden old-grid snapshot has no duplicate IDs; the live grid is the only interaction target. Remove the stale snapshot, retarget from the current visual offset, and clear snapshots/exits when reduced motion changes or the component unmounts. Retain skeleton→content fade and actual request/gesture behavior. |
+| `PodcastPage` episode ordering | Existing Vue TransitionGroup FLIP, using the panel role; reorders real node identities with no spring/overshoot. Do not move to a second simultaneous layout transform executor. |
+| `SiteHeader`, `MobileMenu`, route page | Keep current CSS choreography, native links, search focus restoration, header scroll suppression. Explicit spatial timing roles: list enter (320ms), exit (180ms), panel (400ms). Route-page is opacity-only. Leaving surfaces are marked inert/aria-hidden until removal or transition cancellation, not merely pointer-events:none. Header geometry uses existing calm tokens; no new width or scroll behavior. |
+| `FilterPopover` | Desktop stays anchored absolute overlay. On compact layout use a real in-flow wrapper, shared measured height (no snap in neighbouring filters), and CSS enter/exit. Outgoing panel is inert/aria-hidden. |
+| `DialogSheet`, `BottomSheet`, catalog filters, article TOC | Native dialog, not a custom overlay. Calm translate/opacity entry; short exit. With CSS overlay/discrete support (confirmed Chromium) close immediately releases modal/focus while CSS keeps a visual, inert exit. Linux WebKit supports discrete transitions but **not** CSS overlay; normal dismissal there first plays the actual short exit while the native modal remains inert, then closes it and restores focus. No timeout guesses; use the actual transition promises and guard stale completion/reopening. Reduced motion closes immediately. Navigation (`close(false)`, such as TOC jump) always releases the native modal synchronously, including WebKit; on engines without overlay support this navigation exit may be instant rather than block the heading focus. Conditional BottomSheet mounts until its visual exit finishes, not a second accessible dialog. |
+| TOC expanded/collapsed rail and heading links | Existing geometry and focus retained, use spatial list role for width/height/ink transitions. |
+| Cover tilt and release art stack | Audit only: specialized physical geometry already has appropriate motion and reduced-motion behavior; no competing transform or arbitrary overshoot added. |
+| Player / PDF hot bar stack, scroll/Lenis, PDF canvas and fullscreen, page flip/shadow | Protected. No changes to PDF reader/physical turn, global easing, scroll controller or player stack algorithms. Section D is regression-only; control changes inside reading UI remain the accepted local behavior. |
+
+## Measured layout contract
+
+- CSS tokens: `--motion-spatial-panel` remains alias of 400ms panel; new aliases for list (320ms), exit (180ms) and spatial offset (existing spacing). Reduced motion follows the original zero durations. TypeScript resolves the existing monotonic cubic-bezier, validates its control points, and selects a Motion-v tween (never a spring for a large surface). No new global easing.
+- Capture used block size before Vue updates; temporarily remove **only** the owned inline block-size constraint to measure the natural target in the same render turn. The MotionValue writes actual CSS block size. During the animation a direct-child ResizeObserver retargets from the current layout height to the newest natural target, using remaining time when possible, not a new anticipation effect. It does not observe its own animated host; it is disconnected when settled. Viewport listener exists only during an active resize.
+- Release size and clip attribute after reaching the actual current target. Restore on interruption, disappearing route/component, viewport reflow, and live reduced-motion change. Multiple native controls and domain state never depend on animation completion.
+- Preserve CSS and WAAPI when their ownership is already appropriate. In particular a generic FLIP/layout transform would only visually project height, leaving neighbouring content at the final position and stretching the panel, so measured height is more appropriate for this case. No new universal animation manager.
+- Existing `utils/motion.ts` retains shared duration parsing used by the PDF reader and page WAAPI; its old one-shot height animation is replaced by the shared measured-height owner. No change to PDF parsing.
+
+## Verification
+
+New `motion-spatial.spec.ts` covers the production MotionSwap and actual routes: normal and interrupted real-height changes, async content retargeting, mounted and keyed panels, snapshot direction/reversal, reduced-motion cleanup, native dialog visual exit and focus (including WebKit without overlay), in-flow mobile filter, desktop overlay, rapid search/mobile menu state, episode FLIP, canonical archive-sibling swap without remount, and native TOC navigation before heading focus. Tests use actual CSS roles; a prolonged local test scope samples slow software WebKit without changing production values. Existing PDF, fullscreen masks, flip, hot bar, header focus, routes, image/fallback and playback regression suites are retained.
+
+A diagnostic sampled actual 180ms sheet dismissal: Chromium kept a painted closed dialog and interpolated opacity/translate until hidden; WebKit's native immediate close initially hid it at once, so the capability-based fallback above was added. Repeated sampling confirmed a continuous opacity/translate exit in both engines, with WebKit native close occurring after its real transitions. This is native Linux WebKit with Safari-like emulation, not real macOS/iOS Safari.
+
+Final Chromium regression: **212/212** (4.4 min, complete desktop/mobile including all protected PDF checks), followed by 2/2 targeted Chromium tests on the corrected selector. All 18 new spatial cases pass in both engines. In the first complete WebKit run, 71/72 passed; the mobile bottom-sheet assertion incorrectly required a dialog element to still exist just after its correct removal. Changed the assertion to count open dialogs (zero), without changing production code. Second complete WebKit run: 71/72, all new spatial tests green; the pre-existing showcase height-preview sampling test measured 107.8125px rather than a required peak above 108px for a 106px target. The approved B/.35 growth tuning and its production regression tests were unchanged. Original isolated desktop WebKit repeats were 2/3 (one shrink-undershoot sample also missed the existing fractional threshold). The preview test now first asserts exactly the production 340ms/.35/.16 tokens, then prolongs only its local showcase test scope to 850ms, preserving both original overshoot thresholds and the physical spring. Desktop WebKit repeats 3/3, mobile WebKit 1/1 and both Chromium profiles 2/2 passed on the updated sampling. The corrected bottom-sheet check also passed in both Chromium profiles and the second full WebKit run. All 72 distinct WebKit cases have therefore passed across runs; a single final clean full WebKit run with the two test-only improvements has not been claimed, and the PR CI runs that complete suite.
+
+Static checks passed: 61 components, 192 central tokens, 39 documented pre-existing literal allowances, zero unexpected literals, unresolved or unused central tokens, or registry errors. Typecheck, lint, 50/50 unit tests, production and showcase builds passed. No package or lockfile change.
+
+| Production artifact | 5B | 5C |
+| --- | ---: | ---: |
+| Initial JS (Vite, kB / gzip kB) | 351.72 / 130.45 | 352.84 / 130.79 |
+| Recursive JS (B / gzip B) | 1,375,337 / 433,683 | 1,380,364 / 435,577 |
+| Recursive CSS (B / gzip B) | 100,652 / 22,536 | 102,857 / 22,887 |
+
+Initial entry adds 0.34 kB gzip; the cumulative compressed JS artifact grows by 1,894 bytes; CSS by 351 bytes. Same measurement method as 5B: recursive files compressed individually, worker `.mjs` excluded; not device performance. The shared runtime was already present.
+
+Controlled headless Chromium comparison of the optimized showcase builds, 5B vs 5C: same actual PodcastRail, warmed fonts, six fast alternating tab actions (120ms apart), three 1.8-second samples per device profile. Median per-run p95 of RAF intervals and total observed long tasks:
+
+| Profile | 5B p95 / max frame / long tasks | 5C p95 / max frame / long tasks |
+| --- | ---: | ---: |
+| Desktop | 17.8 / 29.1 ms / 0 | 18.2 / 50.7 ms / 2 |
+| Pixel 7 emulation | 40.3 / 113.7 ms / 8 | 46.4 / 67.0 ms / 9 |
+
+Median interval stayed ~16.7ms in all samples; median mobile frame count improved from 91 to 97 per sequence, but p95 and long-task counts are mixed. Both versions already have substantially slower outliers on the mobile-emulated heavy showcase in this stress scenario. Do not claim performance improvement from the new runtime or infer real iPhone behavior; real-device profiling is a useful follow-up. The reason for the measured-height migration is verified interruption, retargeting and cleanup correctness, not a promised frame-rate improvement.
+
+## Manual acceptance
+
+1. `/showcase.html#motion` → **07**: switch among three panel heights quickly, add/remove rows during growth, and verify reduced motion. There is no bounce on the large panel; it settles to its natural height.
+2. Actual home: switch hero tabs and podcast series, load more and return to the playing releases. Verify playback and preserved mounted panel state.
+3. `/paper-materials/newspaper` ↔ `/paper-materials/newtone`: one archive shell, smooth list/content swaps. Turn pages rapidly with controls or swipe/trackpad, and interrupt with a reverse direction or resize.
+4. `/articles`: open/close header search, mobile menu and filters; use Escape and Tab, reopen quickly. Actual Safari/iOS: confirm native dialog exit, focus and article TOC navigation. Podcast-series page: change sorting repeatedly.
+5. Check PDF single/spread/flip, both covers, fullscreen entry/exit, smooth scroll, and player/hot bar coexistence: their previously agreed behavior must be unchanged. Merge the stacked PRs only after acceptance.

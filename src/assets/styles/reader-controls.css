@@ -80,7 +80,7 @@
 }
 
 .toc {
-    --toc-motion: var(--motion-list) var(--motion-easing);
+    --toc-motion: var(--motion-spatial-list) var(--motion-easing);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     width: max-content;
