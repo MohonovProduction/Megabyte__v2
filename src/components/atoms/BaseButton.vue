@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import {vControlFeedback} from '@/motion/controlFeedback'
 import {RouterLink, type RouteLocationRaw} from 'vue-router'
 
 defineOptions({inheritAttrs: false})
@@ -12,15 +13,16 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   busy?: boolean
   softDisabled?: boolean
-}>(), {variant: 'secondary', size: 'md', type: 'button', disabled: false, busy: false})
+  motionFeedback?: boolean
+}>(), {variant: 'secondary', size: 'md', type: 'button', disabled: false, busy: false, motionFeedback: true})
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const blocked = computed(() => props.disabled || props.busy || props.softDisabled)
 const variants = {
-  primary: 'tw:bg-accent tw:text-on-accent',
-  secondary: 'tw:bg-control tw:text-primary',
-  ghost: 'tw:bg-transparent tw:text-primary',
-  quiet: 'tw:bg-transparent tw:text-primary',
-  segment: 'tw:bg-control tw:text-primary',
+  primary: 'tw:text-on-accent',
+  secondary: 'tw:text-primary',
+  ghost: 'tw:text-primary',
+  quiet: 'tw:text-primary',
+  segment: 'tw:text-primary',
 }
 const sizes = {
   sm: 'tw:min-h-nav-target tw:px-2',
@@ -29,7 +31,7 @@ const sizes = {
   icon: 'tw:min-h-tap tw:size-tap tw:p-0 tw:flex-none',
 }
 const classes = computed(() => [
-  'ds-button', `ds-button--${props.variant}`, `ds-button--${props.size}`,
+  'ds-button', 'motion-control', `ds-button--${props.variant}`, `ds-button--${props.size}`,
   'tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:no-border tw:rounded-pill tw:type-badge tw:cursor-pointer',
   variants[props.variant], sizes[props.size],
 ])
@@ -46,46 +48,50 @@ function activate(event: MouseEvent, navigate?: (event: MouseEvent) => unknown) 
 
 <template>
   <RouterLink v-if="to" :to="to" custom v-slot="{ href: routeHref, navigate }">
-    <a v-bind="$attrs" :class="classes" :href="blocked ? undefined : routeHref"
+    <a v-control-feedback="{ enabled: motionFeedback && variant !== 'segment', blocked: Boolean(blocked) }" v-bind="$attrs" :class="classes" :href="blocked ? undefined : routeHref"
        :role="blocked ? 'link' : undefined" :tabindex="disabled ? -1 : blocked ? 0 : undefined"
        :aria-disabled="blocked || undefined" :aria-busy="busy || undefined" @click="activate($event, navigate)">
-      <slot/>
+      <span class="motion-control__content"><slot/></span>
     </a>
   </RouterLink>
-  <a v-else-if="href" v-bind="$attrs" :class="classes" :href="blocked ? undefined : href"
+  <a v-else-if="href" v-control-feedback="{ enabled: motionFeedback && variant !== 'segment', blocked: Boolean(blocked) }" v-bind="$attrs" :class="classes" :href="blocked ? undefined : href"
      :role="blocked ? 'link' : undefined" :tabindex="disabled ? -1 : blocked ? 0 : undefined"
      :aria-disabled="blocked || undefined" :aria-busy="busy || undefined" @click="activate($event)">
-    <slot/>
+    <span class="motion-control__content"><slot/></span>
   </a>
-  <button v-else v-bind="$attrs" :class="classes" :type="type" :disabled="disabled"
+  <button v-else v-control-feedback="{ enabled: motionFeedback && variant !== 'segment', blocked: Boolean(blocked) }" v-bind="$attrs" :class="classes" :type="type" :disabled="disabled"
           :aria-disabled="blocked || undefined" :aria-busy="busy || undefined" @click="activate($event)">
-    <slot/>
+    <span class="motion-control__content"><slot/></span>
   </button>
 </template>
 
 <style scoped>
 .ds-button {
-  transition: background var(--motion-feedback) var(--motion-easing), color var(--motion-feedback) var(--motion-easing);
+  --control-surface: var(--surface-control);
+  transition: color var(--motion-feedback) var(--motion-easing);
 }
+
+.ds-button--primary { --control-surface: var(--surface-accent); }
+.ds-button--quiet, .ds-button--ghost { --control-surface: transparent; }
 
 .ds-button--segment[aria-current='page'],
 .ds-button--segment[aria-pressed='true'] {
-  background: var(--surface-selected);
+  --control-surface: var(--surface-selected);
   color: var(--text-on-selected);
 }
 
 .ds-button:hover:not([aria-disabled='true']):not(:disabled) {
-  background: var(--surface-control-hover);
+  --control-surface: var(--surface-control-hover);
   color: var(--text-on-selected);
 }
 
 .ds-button--primary:hover:not([aria-disabled='true']):not(:disabled) {
-  background: var(--surface-accent-hover);
+  --control-surface: var(--surface-accent-hover);
   color: var(--text-on-accent);
 }
 
 .ds-button--quiet:hover:not([aria-disabled='true']):not(:disabled) {
-  background: var(--surface-control);
+  --control-surface: var(--surface-control);
   color: var(--text-primary);
 }
 

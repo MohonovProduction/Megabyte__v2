@@ -72,7 +72,7 @@ onUnmounted(() => {
 }
 
 button.filter-trigger[aria-expanded=true] {
-  background: var(--surface-selected);
+  --control-surface: var(--surface-selected);
   color: var(--text-on-selected)
 }
 

@@ -77,10 +77,10 @@ onScopeDispose(() => teardown?.())
 <template>
   <div ref="host" class="tw:inline-flex tw:flex-none">
     <BaseButton class="motion-lab-control" :class="'motion-lab-control--' + variant"
-                :variant="variant" :size="size" :aria-label="label"
+                :motion-feedback="false" :variant="variant" :size="size" :aria-label="label"
                 :disabled="disabled" :busy="busy" @click="emit('click')">
       <motion.span class="motion-lab-control__surface"
-                   :class="size === 'icon' ? 'tw:size-tap tw:p-0' : 'tw:min-h-tap tw:px-4'"
+                   :class="[size === 'icon' ? 'tw:size-tap tw:p-0' : 'tw:min-h-tap tw:px-4', variant === 'primary' ? 'tw:bg-accent' : 'tw:bg-control']"
                    :initial="false" :animate="{ scale }" :transition="transition">
         <slot/>
       </motion.span>
@@ -97,6 +97,7 @@ onScopeDispose(() => teardown?.())
 .motion-lab-control.ds-button.ds-button--primary:hover:not([aria-disabled='true']):not(:disabled) {
   background: transparent;
   padding: 0;
+  --control-surface: transparent;
   transition: none;
 }
 .motion-lab-control__surface {
@@ -105,13 +106,11 @@ onScopeDispose(() => teardown?.())
   justify-content: center;
   gap: var(--space-2);
   border-radius: var(--radius-pill);
-  background: var(--surface-control);
   color: var(--text-primary);
   transition: background-color var(--motion-feedback) var(--motion-easing), color var(--motion-feedback) var(--motion-easing);
   pointer-events: none;
 }
 .motion-lab-control--primary .motion-lab-control__surface {
-  background: var(--surface-accent);
   color: var(--text-on-accent);
 }
 @media (hover: hover) and (pointer: fine) {

@@ -47,7 +47,8 @@
     padding: 0 var(--space-2);
     border: 0;
     border-radius: var(--radius-pill);
-    background: transparent;
+    --header-control-background: transparent;
+    background: var(--header-control-background);
     white-space: nowrap;
     cursor: pointer;
     transition: color var(--motion-feedback) var(--motion-easing), background-color var(--motion-feedback) var(--motion-easing);
@@ -58,11 +59,11 @@
 }
 
 .header .nav > :where(a, button):is(:hover, :focus-visible), .header-search .ds-button:is(:hover, :focus-visible) {
-    background: var(--color-cover-placeholder);
+    --header-control-background: var(--color-cover-placeholder);
 }
 
 .header .nav > a.router-link-active, .header-search .ds-button[type=submit], .header button:active, .header .nav a:active {
-    background: var(--color-ink);
+    --header-control-background: var(--color-ink);
     color: var(--color-surface);
 }
 
@@ -72,7 +73,12 @@
 }
 
 .header-search .ds-button[type=submit]:hover {
-    background: var(--color-muted);
+    --header-control-background: var(--color-muted);
+}
+
+.header .motion-control {
+    --control-surface: var(--header-control-background);
+    background: transparent;
 }
 
 .nav--primary {

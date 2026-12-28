@@ -105,11 +105,11 @@ defineExpose({open, close})
 }
 
 .toc-sheet .toc-sheet__close {
-  background: transparent;
+  --control-surface: transparent;
 }
 
 .toc-sheet .toc-sheet__close:hover {
-  background: var(--surface-control);
+  --control-surface: var(--surface-control);
   color: var(--text-primary);
 }
 

@@ -165,7 +165,7 @@
         opacity: 1;
     }
 
-    .podcast-chart__row:not(:hover, :focus-within, [aria-current]) .podcast-play-button > .app-icon {
+    .podcast-chart__row:not(:hover, :focus-within, [aria-current]) .podcast-play-button .app-icon {
         opacity: 0;
     }
 }

@@ -77,7 +77,7 @@ onScopeDispose(() => {
 <template>
   <div v-if="axis === 'width'" ref="shell" class="motion-lab-size motion-lab-size--width" data-motion-size="width">
     <div ref="natural" class="motion-lab-size__natural">
-      <BaseButton class="motion-lab-size__play" variant="primary" :aria-label="action.text" @click="toggle">
+      <BaseButton class="motion-lab-size__play" :motion-feedback="false" variant="primary" :aria-label="action.text" @click="toggle">
         <motion.span :key="String(expanded)" class="tw:inline-flex tw:items-center tw:gap-2"
                      :initial="reduced ? false : { opacity: 0 }" :animate="{ opacity: 1 }"
                      :transition="{ type:'tween', duration: reduced ? 0 : tokens.contentSwap }">
@@ -116,7 +116,7 @@ onScopeDispose(() => {
 .motion-lab-size__natural { display: inline-flex; inline-size: max-content; flex: none; }
 .motion-lab-size__play.ds-button,
 .motion-lab-size__play.ds-button.ds-button--primary:hover:not(:disabled):not([aria-disabled='true']) {
-  background: transparent;
+  --control-surface: transparent;
   white-space: nowrap;
 }
 .motion-lab-size__play.ds-button:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }

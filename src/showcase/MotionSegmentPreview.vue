@@ -77,7 +77,7 @@ onScopeDispose(() => observer?.disconnect())
 .motion-lab-segments .motion-lab-segments__button.ds-button,
 .motion-lab-segments .motion-lab-segments__button.ds-button:hover:not(:disabled),
 .motion-lab-segments .motion-lab-segments__button.ds-button[aria-pressed='true'] {
-  background: transparent;
+  --control-surface: transparent;
 }
 .motion-lab-segments .motion-lab-segments__button.ds-button[aria-pressed='true'] {
   color: var(--text-on-selected);

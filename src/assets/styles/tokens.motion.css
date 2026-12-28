@@ -1,5 +1,5 @@
-/* Provisional motion roles. Tune them in the showcase before production rollout.
-   Existing list/panel/flip/scroll tokens and curves stay intact. */
+/* Control and segment profile B approved on 2026-12-28. Resize and panel roles
+   remain separate; existing list/panel/flip/scroll tokens and curves stay intact. */
 :root {
     --motion-control-hover-scale: 1.025;
     --motion-control-press-scale: .97;

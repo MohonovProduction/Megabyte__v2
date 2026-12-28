@@ -40,21 +40,21 @@ const action = computed(() => playbackAction(props.status, props.idleText))
   display: grid;
   place-items: center;
   color: var(--text-on-accent);
-  background: var(--surface-accent);
+  --control-surface: var(--surface-accent);
 }
 
 .podcast-play-button.ds-button:hover:not(:disabled) {
-  background: var(--surface-accent-hover);
+  --control-surface: var(--surface-accent-hover);
 }
 
 .podcast-play-button.podcast-play-button--plain {
   color: var(--text-primary);
-  background: transparent;
+  --control-surface: transparent;
 }
 
 .podcast-play-button.podcast-play-button--plain:is(:hover, :focus-visible):not(:disabled) {
   color: var(--text-on-selected);
-  background: var(--surface-selected);
+  --control-surface: var(--surface-selected);
 }
 
 .podcast-play-button:disabled {

@@ -4,7 +4,7 @@ import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
 import {formatPodcastTime} from '@/utils/podcastTime'
 import type {Episode, PlaybackStatus} from '@/types/content'
 
-defineProps<{
+const props = defineProps<{
   episode: Episode;
   seriesId?: number;
   status: PlaybackStatus;
@@ -13,11 +13,17 @@ defineProps<{
   current?: boolean;
   layout?: 'chart' | 'release'
 }>()
-defineEmits<{ toggle: [] }>()
+const emit = defineEmits<{ toggle: [] }>()
+function activateRelease(event: MouseEvent) {
+  if (props.layout !== 'release' || !props.episode.source) return
+  const target = event.target as HTMLElement | null
+  if (target?.closest('button, a')) return
+  emit('toggle')
+}
 </script>
 
 <template>
-  <li class="podcast-chart__row" :class="{ 'podcast-chart__row--release': layout === 'release' }" :aria-current="current ? 'true' : undefined">
+  <li class="podcast-chart__row" :class="{ 'podcast-chart__row--release': layout === 'release' }" :aria-current="current ? 'true' : undefined" @click="activateRelease">
     <div class="podcast-chart__row-control">
       <span class="podcast-chart__row-number editorial-meta" aria-hidden="true">{{ position }}</span>
       <PodcastPlayButton variant="plain" :status="status" :episode-title="episode.title"
@@ -84,9 +90,5 @@ defineEmits<{ toggle: [] }>()
   text-decoration: underline;
 }
 
-.podcast-chart__row--release .podcast-play-button::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
+.podcast-chart__row--release:has(.podcast-play-button:not(:disabled)) { cursor: pointer; }
 </style>

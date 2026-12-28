@@ -41,3 +41,36 @@
   .site-shell { transition: padding-bottom var(--motion-panel) var(--motion-easing); }
 }
 .motion-swap { position: relative; min-width: 0; }
+
+/* Motion owns only --control-visual-scale. The native button retains its actual
+   geometry, focus ring, accessibility, and events. CSS owns color/background. */
+.motion-control {
+  --control-surface-layer: -1;
+  --control-visual-scale: 1;
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+
+.motion-control::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: var(--control-surface-layer);
+  background-color: var(--control-surface);
+  transform: scale(var(--control-visual-scale));
+  transition: background-color var(--motion-feedback) var(--motion-easing);
+  pointer-events: none;
+}
+
+.motion-control__content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  min-inline-size: 0;
+  text-align: inherit;
+  transform: scale(var(--control-visual-scale));
+  pointer-events: none;
+}
