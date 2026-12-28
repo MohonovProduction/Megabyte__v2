@@ -7,9 +7,11 @@ import AppIcon from '@/components/atoms/AppIcon.vue'
 import SearchInput from '@/components/molecules/SearchInput.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import MobileMenu, {type MobileNavLink} from './MobileMenu.vue'
+import {useReaderPanelsStore} from '@/stores/readerPanels'
 
 const router = useRouter()
 const route = useRoute()
+const readerPanels = useReaderPanelsStore()
 const header = ref<HTMLElement | null>(null)
 const hiddenOnScroll = ref(false)
 const searchOpen = ref(false)
@@ -32,6 +34,13 @@ function updateHeaderVisibility() {
   const maxScroll = document.documentElement.scrollHeight - window.innerHeight
   const position = Math.max(0, Math.min(window.scrollY, maxScroll))
 
+  // Reader-driven scrolling/layout compensation is not the user's scroll intent.
+  // Keep the existing header state, but stay anchored to the new scroll position.
+  if (readerPanels.navigationActive || readerPanels.fullscreen) {
+    scrollAnchor = position
+    return
+  }
+
   if (position <= (header.value?.offsetHeight ?? 0) || searchOpen.value || menuOpen.value || header.value?.querySelector(':focus-visible')) {
     hiddenOnScroll.value = false
     scrollAnchor = position
@@ -51,6 +60,9 @@ onMounted(() => {
   window.addEventListener('scroll', updateHeaderVisibility, {passive: true})
 })
 onUnmounted(() => window.removeEventListener('scroll', updateHeaderVisibility))
+watch(() => readerPanels.navigationActive || readerPanels.fullscreen, () => {
+  scrollAnchor = window.scrollY
+}, {flush:'sync'})
 watch(() => route.fullPath, () => {
   hiddenOnScroll.value = false
   scrollAnchor = window.scrollY

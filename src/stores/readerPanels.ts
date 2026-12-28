@@ -1,9 +1,10 @@
 import {defineStore} from 'pinia'
 import {ref} from 'vue'
 
-/** Only presence and fullscreen belong to the app shell; PDF navigation stays in the reader. */
+/** Presence, fullscreen and programmatic-navigation activity coordinate the app shell. */
 export const useReaderPanelsStore = defineStore('readerPanels', () => {
     const readerVisible = ref(false)
     const fullscreen = ref(false)
-    return {readerVisible, fullscreen}
+    const navigationActive = ref(false)
+    return {readerVisible, fullscreen, navigationActive}
 })

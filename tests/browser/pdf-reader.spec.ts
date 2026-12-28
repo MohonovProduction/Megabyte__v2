@@ -25,13 +25,13 @@ function fixturePdf(count = 6, mixed = false) {
   return pdf + `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
 }
 
-async function openIssue(page: Page, type: 'newspaper' | 'newton', mixed = false) {
+async function openIssue(page: Page, type: 'newspaper' | 'newton', mixed = false, count = 6) {
   await page.route('https://mbradio.ru/api/papers/1', route => route.fulfill({
     json: { id: 1, title: 'Проверочный выпуск', date: '2026-12-01', type, pdf: 'https://mbradio.ru/fixture-reader.pdf' },
     headers: { 'Access-Control-Allow-Origin': '*' },
   }))
   await page.route('https://mbradio.ru/fixture-reader.pdf', route => route.fulfill({
-    body: fixturePdf(6, mixed), contentType: 'application/pdf', headers: { 'Access-Control-Allow-Origin': '*' },
+    body: fixturePdf(count, mixed), contentType: 'application/pdf', headers: { 'Access-Control-Allow-Origin': '*' },
   }))
   await page.goto('/paper-materials/' + (type === 'newton' ? 'newtone' : 'newspaper') + '/1')
   await expect(page.getByRole('group', { name: 'Режим просмотра' })).toBeVisible()
@@ -411,4 +411,86 @@ test('hot bar is only interactive while the PDF area is visible and fades out be
   await expect(stack).not.toHaveClass(/floating-panel-stack--reader-visible/)
   await expect(stack.locator('.floating-panel-stack__reader')).toHaveCSS('opacity','0')
   await expect(page.getByRole('group',{name:'Навигация по страницам'})).toHaveCount(0)
+})
+
+test('hot bar reserves one stable width across front, internal, double-digit and back pages', async ({page}) => {
+  await page.setViewportSize({width:1440,height:900})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await openIssue(page,'newton',false,12)
+  await page.getByRole('button',{name:'Перелистывание'}).click()
+  const nav=page.getByRole('group',{name:'Навигация по страницам'})
+  const counter=nav.locator('.pdf-reader__counter')
+  await expect(counter).toContainText('Страница 1 из 12')
+  const width=(await nav.boundingBox())!.width
+  for(const label of ['2–3','4–5','6–7','8–9','10–11','12']){
+    await nav.getByRole('button',{name:'Следующая страница'}).click()
+    await expect(counter).toContainText(`${label} из 12`)
+    expect(Math.abs((await nav.boundingBox())!.width-width)).toBeLessThan(1)
+  }
+  await nav.getByRole('button',{name:'Предыдущая страница'}).click()
+  await expect(counter).toContainText('10–11 из 12')
+  expect(Math.abs((await nav.boundingBox())!.width-width)).toBeLessThan(1)
+  await page.setViewportSize({width:390,height:844})
+  await expect(counter).toContainText('Страница 10 из 12')
+  const mobileWidth=(await nav.boundingBox())!.width
+  await nav.getByRole('button',{name:'Следующая страница'}).click()
+  await expect(counter).toContainText('Страница 11 из 12')
+  expect(Math.abs((await nav.boundingBox())!.width-mobileWidth)).toBeLessThan(1)
+})
+
+test('normal physical turns retain reading scroll and do not reveal a hidden site header', async ({page}) => {
+  await page.setViewportSize({width:1440,height:700})
+  await openIssue(page,'newspaper')
+  await page.getByRole('button',{name:'Перелистывание'}).click()
+  const book=page.getByRole('region',{name:'Перелистывание выпуска'})
+  await expect(book.locator('[data-pdf-page="1"]')).toHaveAttribute('aria-busy','false')
+  await expect(book.locator('[data-pdf-page="2"]')).toHaveAttribute('aria-busy','false')
+  await page.evaluate(()=>{
+    const box=document.querySelector('.pdf-book')!.getBoundingClientRect()
+    window.scrollTo({top:window.scrollY+box.top+110,behavior:'instant'})
+  })
+  const header=page.locator('.header')
+  await expect(header).toHaveClass(/header--scroll-hidden/)
+  const before=await page.evaluate(()=>window.scrollY)
+  const nav=page.getByRole('group',{name:'Навигация по страницам'})
+  await nav.getByRole('button',{name:'Следующая страница'}).click()
+  await expect(nav.locator('.pdf-reader__counter')).toContainText('2–3 из 6')
+  await expect(header).toHaveClass(/header--scroll-hidden/)
+  expect(Math.abs(await page.evaluate(()=>window.scrollY)-before)).toBeLessThan(2)
+  await nav.getByRole('button',{name:'Предыдущая страница'}).click()
+  await expect(nav.locator('.pdf-reader__counter')).toContainText('Страница 1 из 6')
+  await expect(header).toHaveClass(/header--scroll-hidden/)
+  expect(Math.abs(await page.evaluate(()=>window.scrollY)-before)).toBeLessThan(2)
+  // Genuine upward user scrolling still reveals the header.
+  await page.evaluate(()=>window.scrollBy({top:-90,behavior:'instant'}))
+  await expect(header).not.toHaveClass(/header--scroll-hidden/)
+})
+
+test('fullscreen entry and exit morph the visible page using shared motion timing', async ({page}) => {
+  await page.addInitScript(()=>Object.defineProperty(document,'fullscreenEnabled',{configurable:true,value:false}))
+  await page.setViewportSize({width:1440,height:900})
+  await openIssue(page,'newton')
+  await expect(page.locator('[data-pdf-page="1"]')).toHaveAttribute('aria-busy','false')
+  await page.addStyleTag({content:'.pdf-reader { --motion-panel: 1.5s; }'})
+  await page.getByRole('button',{name:'На весь экран'}).click()
+  const dialog=page.getByRole('dialog',{name:'Просмотр выпуска'})
+  await expect(dialog).toBeVisible()
+  const opening=dialog.locator('.pdf-mode-snapshot').first()
+  await expect(opening).toBeAttached()
+  expect(await opening.evaluate(el=>el.getAnimations().some(a=>a.effect?.getComputedTiming().duration===1500))).toBe(true)
+  await expect(dialog.locator('.pdf-mode-snapshot')).toHaveCount(0,{timeout:5000})
+  await dialog.getByRole('button',{name:'Выйти из полноэкранного режима'}).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('.pdf-fullscreen-veil')).toBeAttached()
+  await expect(page.locator('.pdf-mode-snapshot').first()).toBeAttached()
+  await expect(page.locator('.pdf-fullscreen-veil')).toHaveCount(0,{timeout:5000})
+  await expect(page.locator('.pdf-mode-snapshot')).toHaveCount(0,{timeout:5000})
+  await expect(page.locator('.pdf-reader__counter')).toContainText('Страница 1 из 6')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.getByRole('button',{name:'На весь экран'}).click()
+  await expect(dialog).toBeVisible()
+  await expect(page.locator('.pdf-mode-snapshot')).toHaveCount(0)
+  await dialog.getByRole('button',{name:'Выйти из полноэкранного режима'}).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('.pdf-fullscreen-veil')).toHaveCount(0)
 })

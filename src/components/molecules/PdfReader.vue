@@ -89,6 +89,12 @@ const stageStyle = computed(() => {
 const reducedMotion = ref(false)
 const soloPages = computed(() => new Set(pageGroups(pdf.value?.numPages ?? 0, true)
     .filter(group => group.length === 1).flat()))
+const counterReserve = computed(() => {
+  const count = pdf.value?.numPages ?? 0
+  // Reserve the widest possible spread label for this issue, also on solo covers.
+  const digits = '8'.repeat(String(count).length)
+  return `Страницы ${digits}–${digits} из ${count}`
+})
 const pageLabel = computed(() => {
   const group = groups.value[activeGroup.value] ?? [1]
   return group.length === 2
@@ -120,6 +126,11 @@ let smoothScrolling = false
 let snapshotAnimation: Animation[] = []
 let snapshots: HTMLCanvasElement[] = []
 const snapshotTargets = new Map<HTMLElement, string>()
+let fullscreenVeil: HTMLElement | undefined
+
+function markNavigation(active: boolean) {
+  if (hasHost.value) panels.navigationActive = active
+}
 
 function sheetFor(page: number) {
   return pages.value?.querySelector<HTMLElement>(`[data-pdf-page="${page}"]`)
@@ -181,6 +192,8 @@ function stopSmoothNavigation() {
 function clearSnapshots() {
   for (const animation of snapshotAnimation) animation.cancel()
   snapshotAnimation = []
+  fullscreenVeil?.remove()
+  fullscreenVeil = undefined
   for (const [target, opacity] of snapshotTargets) target.style.opacity = opacity
   snapshotTargets.clear()
   for (const image of snapshots) { image.remove(); image.width = image.height = 0 }
@@ -194,17 +207,19 @@ function interruptNavigation(event: Event) {
   revision++
   stopSmoothNavigation()
   restoring = false
+  markNavigation(false)
   schedulePosition()
 }
 
-function capturePages() {
+function capturePages(allowFullscreen = false) {
   clearSnapshots()
-  if (reducedMotion.value || fullscreen.value || !pages.value || !readerOnscreen()) return []
+  if (reducedMotion.value || (!allowFullscreen && fullscreen.value) || !pages.value || !readerOnscreen()) return []
+  const bottom = fullscreen.value ? pages.value.getBoundingClientRect().bottom : window.innerHeight
   const visible = [...pages.value.querySelectorAll<HTMLElement>('[data-pdf-page]')]
     .filter(sheet => {
       const box = sheet.getBoundingClientRect()
       return !sheet.closest('.pdf-book__spread--buffer, .pdf-book__spread--incoming') &&
-        box.bottom > readingLine() && box.top < window.innerHeight
+        box.bottom > readingLine() && box.top < bottom
     }).slice(0, 2)
   return visible.flatMap(sheet => {
     const canvas = sheet.querySelector('canvas')
@@ -281,6 +296,7 @@ async function restorePosition(page: number, offset = 0, scroll = true, smooth =
   const request = ++revision
   stopSmoothNavigation()
   restoring = true
+  markNavigation(true)
   activePage.value = page
   const controls = toolbar.value?.getBoundingClientRect()
   const controlsVisible = controls && controls.top >= readingLine() && controls.bottom < window.innerHeight
@@ -291,6 +307,7 @@ async function restorePosition(page: number, offset = 0, scroll = true, smooth =
     smoothScrolling = false
     cancelSmooth = undefined
     restoring = false
+    markNavigation(false)
   }
   if (fullscreen.value) {
     if (mode.value === 'flip' || !pages.value) { finish(); return }
@@ -397,6 +414,7 @@ function cancelTurn() {
   window.clearTimeout(turnTimer)
   turn.value = undefined
   turnBusy.value = false
+  markNavigation(false)
   gesture = undefined
 }
 
@@ -406,7 +424,9 @@ function finishTurn() {
   window.clearTimeout(turnTimer)
   turn.value = undefined
   turnBusy.value = false
-  void restorePosition(pending.page, 0, true, true)
+  // A physical turn takes place in the same slot. Do not scroll the document
+  // just because the next leaf has a different page number.
+  void restorePosition(pending.page, 0, false)
 }
 
 function changeMotion() {
@@ -439,18 +459,19 @@ function waitForBufferedGroups(indices: number[]) {
 async function turnBook(page: number, direction: -1 | 1) {
   if (turnBusy.value) return
   if (reducedMotion.value) {
-    await restorePosition(page)
+    await restorePosition(page, 0, false)
     return
   }
   const target = groupIndex(groups.value, page)
   const request = ++turnRevision
   turnBusy.value = true
+  markNavigation(true)
   const from = activeGroup.value
   await waitForBufferedGroups([from, target])
   if (request !== turnRevision || mode.value !== 'flip') return
   if (reducedMotion.value || !bufferedGroupsReady([from, target])) {
     turnBusy.value = false
-    await restorePosition(page)
+    await restorePosition(page, 0, false)
     return
   }
   const plan = bookTurnPlan(groups.value, from, target, paired.value)
@@ -458,7 +479,7 @@ async function turnBook(page: number, direction: -1 | 1) {
   const targetBox = pages.value?.querySelector<HTMLElement>(`[data-pdf-group="${target}"]`)
   if (!plan || !sourceBox || !targetBox) {
     turnBusy.value = false
-    await restorePosition(page)
+    await restorePosition(page, 0, false)
     return
   }
   turn.value = {from, to: target, page, direction, plan,
@@ -537,12 +558,57 @@ watch([inViewport, fullscreen, hasHost, status], () => {
   panels.fullscreen = fullscreen.value
 }, {immediate:true})
 
+function fullscreenTiming() {
+  const style = getComputedStyle(reader.value ?? document.documentElement)
+  return {
+    duration: milliseconds(style.getPropertyValue('--motion-panel')),
+    easing: style.getPropertyValue('--motion-easing').trim(),
+  }
+}
+
+function fadeOpening(host: HTMLElement) {
+  if (reducedMotion.value || !host.animate) return
+  const timing = fullscreenTiming()
+  if (!timing.duration) return
+  // Fade the surface independently from the already-rasterized morphing leaf.
+  const background = getComputedStyle(host).backgroundColor
+  snapshotAnimation.push(host.animate([{backgroundColor:'transparent'}, {backgroundColor:background}], timing))
+  const bar = navigation.value
+  if (bar) snapshotAnimation.push(bar.animate([
+    {opacity:0,translate:'0 var(--motion-list-offset)'},{opacity:1,translate:'0 0'},
+  ],timing))
+}
+
+function createExitVeil(captured: ReturnType<typeof capturePages>) {
+  if (reducedMotion.value || !reader.value?.animate) return
+  const veil = document.createElement('div')
+  veil.className = 'pdf-fullscreen-veil'
+  veil.setAttribute('aria-hidden','true')
+  Object.assign(veil.style,{
+    position:'fixed',inset:'0',background:'var(--color-background)',
+    pointerEvents:'none',zIndex:'var(--layer-reader-fullscreen)',
+  })
+  document.body.append(veil)
+  fullscreenVeil = veil
+  for (const {image} of captured) image.style.zIndex = 'calc(var(--layer-reader-fullscreen) + 1)'
+}
+
+function fadeExitVeil() {
+  const veil = fullscreenVeil
+  if (!veil?.isConnected) return
+  const animation = veil.animate([{opacity:1},{opacity:0}],fullscreenTiming())
+  snapshotAnimation.push(animation)
+  const remove = () => {veil.remove(); if (fullscreenVeil === veil) fullscreenVeil = undefined}
+  void animation.finished.then(remove,remove)
+}
+
 async function enterFullscreen() {
   const host = reader.value
-  if (fullscreen.value || !host || status.value !== 'ready') return
-  clearSnapshots()
+  if (fullscreen.value || exitingFullscreen || !host || status.value !== 'ready') return
+  const captured = capturePages()
   cancelTurn()
   stopSmoothNavigation()
+  markNavigation(true)
   entryPage = activePage.value
   entryOffset = readingOffset()
   entryScroll = window.scrollY
@@ -552,16 +618,20 @@ async function enterFullscreen() {
   document.documentElement.style.overflow = 'hidden'
   fullscreen.value = true
   nativeFullscreen = false
+  // The snapshots must be inside the native fullscreen top layer, not a body sibling.
+  for (const {image} of captured) host.append(image)
   // Start the optional native request synchronously during the user's click.
-  if (document.fullscreenEnabled && host.requestFullscreen) {
-    void host.requestFullscreen().then(() => {
-      if (!fullscreen.value || !host.isConnected) {
-        if (document.fullscreenElement === host) void document.exitFullscreen().catch(() => undefined)
-      } else nativeFullscreen = document.fullscreenElement === host
-    }).catch(() => undefined)
-  }
+  const request = document.fullscreenEnabled && host.requestFullscreen ? host.requestFullscreen().then(() => {
+    if (!fullscreen.value || !host.isConnected) {
+      if (document.fullscreenElement === host) void document.exitFullscreen().catch(() => undefined)
+    } else nativeFullscreen = document.fullscreenElement === host
+  }).catch(() => undefined) : Promise.resolve()
   await nextTick()
+  await request
+  if (!fullscreen.value || !host.isConnected || exitingFullscreen) return
   await restorePosition(entryPage)
+  fadeOpening(host)
+  animateCaptured(captured)
   navigation.value?.querySelector<HTMLElement>('[data-pdf-fullscreen-exit]')?.focus({preventScroll:true})
 }
 
@@ -569,9 +639,11 @@ async function exitFullscreen() {
   if (!fullscreen.value || exitingFullscreen) return
   exitingFullscreen = true
   const page = activePage.value
-  clearSnapshots()
   cancelTurn()
   stopSmoothNavigation()
+  markNavigation(true)
+  const captured = capturePages(true)
+  createExitVeil(captured)
   if (document.fullscreenElement === reader.value) await document.exitFullscreen().catch(() => undefined)
   nativeFullscreen = false
   fullscreen.value = false
@@ -580,8 +652,9 @@ async function exitFullscreen() {
   if (page === entryPage) {
     window.scrollTo({top:entryScroll, behavior:'instant'})
     await restorePosition(page,entryOffset,true,false,
-      Math.max(readingLine(),sheetFor(page)?.getBoundingClientRect().top ?? readingLine()))
-  } else await restorePosition(page)
+      Math.max(readingLine(),sheetFor(page)?.getBoundingClientRect().top ?? readingLine()),captured)
+  } else await restorePosition(page,0,true,false,undefined,captured)
+  fadeExitVeil()
   if (exitOpener?.isConnected) exitOpener.focus({preventScroll:true})
   exitingFullscreen = false
 }
@@ -670,7 +743,7 @@ onScopeDispose(() => {
   stopSmoothNavigation()
   clearSnapshots()
   viewObserver?.disconnect()
-  if (hasHost.value) {panels.readerVisible = false; panels.fullscreen = false}
+  if (hasHost.value) {panels.readerVisible = false; panels.fullscreen = false; panels.navigationActive = false}
   if (fullscreen.value) {
     document.documentElement.style.overflow = originalOverflow
     if (document.fullscreenElement === reader.value) void document.exitFullscreen().catch(() => undefined)
@@ -707,7 +780,10 @@ onScopeDispose(() => {
              class="pdf-reader__navigation tw:flex tw:items-center tw:gap-2 tw:p-2 tw:bg-paper tw:rounded-pill tw:shadow-floating-panel tw:min-w-0"
              :class="{ 'pdf-reader__navigation--standalone': standalone }" role="group" aria-label="Навигация по страницам" @keydown.stop="onKeydown">
           <IconButton icon="chevron_left" label="Предыдущая страница" :disabled="activeGroup === 0" :busy="turnBusy" @click="navigate(-1)"/>
-          <output class="pdf-reader__counter tw:min-w-0" aria-live="polite">{{ pageLabel }}</output>
+          <output class="pdf-reader__counter tw:min-w-0" aria-live="polite">
+            <span class="pdf-reader__counter-reserve" aria-hidden="true">{{ counterReserve }}</span>
+            <span>{{ pageLabel }}</span>
+          </output>
           <IconButton icon="chevron_right" label="Следующая страница" :disabled="activeGroup === groups.length - 1" :busy="turnBusy" @click="navigate(1)"/>
           <IconButton v-if="fullscreen" icon="fullscreen_exit" label="Выйти из полноэкранного режима" data-pdf-fullscreen-exit @click="exitFullscreen"/>
         </div>
@@ -779,6 +855,16 @@ onScopeDispose(() => {
   color: var(--text-muted);
   font: var(--type-meta);
   text-align: center;
+  display: grid;
+  font-variant-numeric: tabular-nums;
+}
+
+.pdf-reader__counter > span {
+  grid-area: 1 / 1;
+}
+
+.pdf-reader__counter-reserve {
+  visibility: hidden;
 }
 
 .pdf-reader__sheet--solo {
@@ -826,6 +912,10 @@ onScopeDispose(() => {
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   align-items: center;
+}
+
+.pdf-reader--fullscreen::backdrop {
+  background: var(--color-background);
 }
 
 .pdf-reader--fullscreen .pdf-book {
