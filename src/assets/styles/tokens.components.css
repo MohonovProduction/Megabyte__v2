@@ -40,3 +40,20 @@
   --header-logo-height: 28px;
   --header-nav-target: var(--space-8);
 }
+
+/* App-level PDF/podcast panel stack. The exposed rear edge and lower
+   viewport clearance together form a full-size, non-overlapping tap target. */
+:root {
+    --panel-stack-peek: var(--space-4);
+    --panel-stack-preview-lift: var(--space-3);
+    --panel-switch-tail: calc(var(--size-tap) - var(--panel-stack-peek));
+    --panel-stack-edge: max(var(--player-edge), var(--panel-switch-tail));
+    --reader-hotbar-viewport-space: calc(var(--player-edge) + var(--size-tap) + var(--space-4) + var(--space-2));
+    --panel-stack-viewport-space: calc(var(--player-viewport-space) + var(--panel-stack-edge) - var(--player-edge) + var(--panel-stack-peek) + var(--panel-stack-preview-lift));
+}
+
+@media (max-width: 800px) {
+    :root {
+        --panel-stack-peek: calc(var(--space-6) + var(--space-1));
+    }
+}
