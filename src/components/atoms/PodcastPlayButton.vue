@@ -18,14 +18,18 @@ const props = defineProps<{
 defineEmits<{ toggle: [] }>()
 
 const action = computed(() => playbackAction(props.status, props.idleText))
+// Keep the full accessible cancel action but use a compact visible loading
+// label. Transient loading must not initiate an anticipatory resize.
+const displayText = computed(() => props.status === 'loading' ? 'Отмена' : action.value.text)
+const resizeKey = computed(() => ({ key: displayText.value, transient: props.status === 'loading' }))
 </script>
 
 <template>
   <BaseButton v-if="presentation === 'text'" variant="primary" :disabled="disabled"
-              :aria-label="`${action.text}: ${episodeTitle}`" :content-resize-key="action.text" @click="$emit('toggle')">
-    <ControlContent :state="action.text + action.icon">
+              :aria-label="`${action.text}: ${episodeTitle}`" :content-resize-key="resizeKey" @click="$emit('toggle')">
+    <ControlContent :state="displayText + action.icon">
       <AppIcon :name="action.icon"/>
-      {{ action.text }}
+      {{ displayText }}
     </ControlContent>
   </BaseButton>
   <IconButton v-else

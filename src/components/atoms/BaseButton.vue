@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {vControlFeedback} from '@/motion/controlFeedback'
-import {vContentResize} from '@/motion/contentResize'
+import {vContentResize, type ContentResizeKey} from '@/motion/contentResize'
 import {RouterLink, type RouteLocationRaw} from 'vue-router'
 
 defineOptions({inheritAttrs: false})
@@ -15,7 +15,7 @@ const props = withDefaults(defineProps<{
   busy?: boolean
   softDisabled?: boolean
   motionFeedback?: boolean
-  contentResizeKey?: string | number | boolean
+  contentResizeKey?: ContentResizeKey
 }>(), {variant: 'secondary', size: 'md', type: 'button', disabled: false, busy: false, motionFeedback: true})
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const blocked = computed(() => props.disabled || props.busy || props.softDisabled)
