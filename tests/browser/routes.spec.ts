@@ -49,6 +49,29 @@ test('all application routes render fixture data without page exceptions or hori
     await page.goto(path)
     await expect(page.locator('main').getByRole('heading', { name: title, exact: true }).first(), path).toBeVisible()
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), { message: path }).toBe(true)
+    // Page-level route buttons belong to their own content grid, not a wider
+    // outer shell; centered tabs/carousels and toolbar overlays are intentional.
+    if (path === '/podcasts/1') {
+      const back = (await page.locator('.series-back').boundingBox())!
+      const grid = (await page.locator('.series-heading').boundingBox())!
+      expect(Math.abs(back.x - grid.x), path).toBeLessThan(2)
+    }
+    if (path === '/about') {
+      const button = (await page.locator('.about-intro__contact').boundingBox())!
+      const grid = (await page.locator('.about-intro').boundingBox())!
+      expect(Math.abs(button.x - grid.x), path).toBeLessThan(2)
+    }
+    if (path === '/publication/999' || path === '/no-such-route') {
+      const status = page.locator('.page-status')
+      const button = (await status.locator('a.ds-button').boundingBox())!
+      const heading = (await status.getByRole('heading').boundingBox())!
+      expect(Math.abs(button.x - heading.x), path).toBeLessThan(2)
+    }
+    if (/^\/(?:paper-materials\/(?:newspaper|newtone)|newspapers)\/\d+$/.test(path)) {
+      const back = (await page.getByRole('link', {name:'К архиву'}).boundingBox())!
+      const grid = (await page.locator('.issue').boundingBox())!
+      expect(Math.abs(back.x - grid.x), path).toBeLessThan(2)
+    }
     if (path === '/publication/1') {
       const byline = page.locator('.reader-byline li').first()
       await expect(byline).toHaveCSS('display', 'flex')
