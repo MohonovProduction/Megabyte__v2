@@ -7,7 +7,7 @@ import PdfSheet from '@/components/atoms/PdfSheet.vue'
 import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import {paperCover} from '@/utils/responsiveImage'
 import IconButton from '@/components/atoms/IconButton.vue'
-import {adjacentPage, bufferedGroups, groupIndex, pageGroups, type ReaderMode} from '@/utils/pdfReader'
+import {adjacentPage, bookLayout, bookShift, bookTurnPlan, bufferedGroups, groupIndex, pageGroups, type ReaderMode} from '@/utils/pdfReader'
 import {contentCompactQuery} from '@/utils/breakpoints'
 import {cancelWheelInertia} from '@/utils/wheelScroll'
 
@@ -48,9 +48,23 @@ const paired = computed(() => mode.value !== 'single' && !compact.value)
 const groups = computed(() => pageGroups(pdf.value?.numPages ?? 0, paired.value))
 const activeGroup = computed(() => groupIndex(groups.value, activePage.value))
 const bookGroups = computed(() => bufferedGroups(groups.value, activeGroup.value))
-const turn = ref<{ from: number; to: number; page: number; direction: -1 | 1 }>()
+type TurnPlan = NonNullable<ReturnType<typeof bookTurnPlan>>
+const turn = ref<{ from: number; to: number; page: number; direction: -1 | 1; plan: TurnPlan; fromHeight: number; toHeight: number }>()
 const turnBusy = ref(false)
-const bookBase = computed(() => turn.value?.to ?? activeGroup.value)
+const bookBase = activeGroup
+const stageStyle = computed(() => {
+  const pending = turn.value
+  const shift = bookShift(bookLayout(groups.value, activeGroup.value, paired.value))
+  return {
+    '--pdf-book-shift': `${shift}%`,
+    ...(pending ? {
+      '--pdf-book-shift-from': `${pending.plan.fromShift}%`,
+      '--pdf-book-shift-to': `${pending.plan.toShift}%`,
+      '--pdf-book-height-from': `${pending.fromHeight}px`,
+      '--pdf-book-height-to': `${pending.toHeight}px`,
+    } : {}),
+  }
+})
 const reducedMotion = ref(false)
 const soloPages = computed(() => new Set(pageGroups(pdf.value?.numPages ?? 0, true)
     .filter(group => group.length === 1).flat()))
@@ -227,17 +241,24 @@ function changeMotion() {
   if (reducedMotion.value && turn.value) finishTurn()
 }
 
-function waitForBufferedGroup(index: number) {
-  const buffer = pages.value?.querySelector<HTMLElement>(`[data-pdf-group="${index}"]`)
-  if (!buffer || !buffer.querySelector('[aria-busy="true"]')) return Promise.resolve()
-  // Neighbor canvases are normally pre-rendered. A slow page must not lock
-  // navigation indefinitely: reveal its loading/error state after a short wait.
+function bufferedGroupsReady(indices: number[]) {
+  return indices.every(index => {
+    const group = pages.value?.querySelector<HTMLElement>(`[data-pdf-group="${index}"]`)
+    return group && !group.querySelector('[aria-busy="true"], .pdf-sheet__error')
+  })
+}
+
+function waitForBufferedGroups(indices: number[]) {
+  const root = pages.value
+  if (!root || bufferedGroupsReady(indices)) return Promise.resolve()
+  // Both faces must be ready before a physical turn. Slow or failed pages
+  // fall back to normal navigation instead of animating an empty sheet.
   return new Promise<void>(resolve => {
     readyResolve = resolve
     readyObserver = new MutationObserver(() => {
-      if (!buffer.querySelector('[aria-busy="true"]')) cancelWait()
+      if (bufferedGroupsReady(indices)) cancelWait()
     })
-    readyObserver.observe(buffer, {subtree: true, attributes: true, attributeFilter: ['aria-busy']})
+    readyObserver.observe(root, {subtree: true, attributes: true, attributeFilter: ['aria-busy'], childList: true})
     readyTimer = window.setTimeout(cancelWait, 800)
   })
 }
@@ -251,14 +272,24 @@ async function turnBook(page: number, direction: -1 | 1) {
   const target = groupIndex(groups.value, page)
   const request = ++turnRevision
   turnBusy.value = true
-  await waitForBufferedGroup(target)
+  const from = activeGroup.value
+  await waitForBufferedGroups([from, target])
   if (request !== turnRevision || mode.value !== 'flip') return
-  if (reducedMotion.value) {
+  if (reducedMotion.value || !bufferedGroupsReady([from, target])) {
     turnBusy.value = false
     await restorePosition(page)
     return
   }
-  turn.value = {from: activeGroup.value, to: target, page, direction}
+  const plan = bookTurnPlan(groups.value, from, target, paired.value)
+  const sourceBox = pages.value?.querySelector<HTMLElement>(`[data-pdf-group="${from}"]`)
+  const targetBox = pages.value?.querySelector<HTMLElement>(`[data-pdf-group="${target}"]`)
+  if (!plan || !sourceBox || !targetBox) {
+    turnBusy.value = false
+    await restorePosition(page)
+    return
+  }
+  turn.value = {from, to: target, page, direction, plan,
+    fromHeight: sourceBox.offsetHeight, toHeight: targetBox.offsetHeight}
   await nextTick()
   if (request !== turnRevision) return
   // Animation end is authoritative. A timeout is a fallback if the browser
@@ -272,8 +303,12 @@ function onTurnEnd(event: AnimationEvent) {
   if (event.animationName.startsWith('pdf-page-turn')) finishTurn()
 }
 
-function isTurningSheet(group: number, page: number, spread: number[]) {
-  return turn.value?.from === group && page === (turn.value.direction === 1 ? spread.at(-1) : spread[0])
+function isTurningSheet(group: number, page: number) {
+  return turn.value?.from === group && page === turn.value.plan.front
+}
+
+function isReverseFace(group: number, page: number) {
+  return turn.value?.to === group && page === turn.value.plan.back
 }
 
 function navigate(direction: -1 | 1) {
@@ -377,22 +412,26 @@ onScopeDispose(() => {
     <div v-if="mode === 'flip'" ref="pages" class="pdf-book tw:relative tw:min-w-0 tw:isolate tw:overflow-clip" role="region" aria-label="Перелистывание выпуска"
          tabindex="0" :aria-busy="turnBusy" :data-turning="turn ? String(turn.direction) : undefined"
          @pointerdown="beginSwipe" @pointerup="finishSwipe" @pointercancel="gesture = undefined">
-      <div v-for="group in bookGroups" :key="group.index" class="pdf-reader__pages pdf-book__spread tw:grid tw:min-w-0 tw:gap-3"
-           :data-pdf-group="group.index" :aria-hidden="group.index !== bookBase" :inert="group.index !== bookBase"
-           :class="{
-          'pdf-reader__pages--spread tw:grid-cols-2 tw:items-start': paired,
-          'pdf-book__spread--base': group.index === bookBase,
-          'pdf-book__spread--outgoing': turn?.from === group.index,
-          'pdf-book__spread--buffer': group.index !== bookBase && turn?.from !== group.index,
-        }">
-        <PdfSheet v-for="page in group.pages" :key="page" :pdf="pdf" :page="page" :initial-ratio="initialRatio"
-                  :data-pdf-page="page" :class="{
-            'pdf-reader__sheet--solo': paired && soloPages.has(page),
-            'pdf-book__sheet--turn': isTurningSheet(group.index, page, group.pages),
-            'pdf-book__sheet--forward': isTurningSheet(group.index, page, group.pages) && turn?.direction === 1,
-            'pdf-book__sheet--backward': isTurningSheet(group.index, page, group.pages) && turn?.direction === -1,
-          }" :cover="page === 1 && !coverFailed ? cover : undefined" :cover-retry="coverRetry || retry"
-                  @cover-fallback="fallBackCover" @cover-error="failCover" @animationend="onTurnEnd"/>
+      <div class="pdf-book__stage tw:relative tw:min-w-0" :style="stageStyle" :class="{ 'pdf-book__stage--turn': turn }"
+           :data-turn-kind="turn?.plan.kind">
+        <div v-for="group in bookGroups" :key="group.index" class="pdf-reader__pages pdf-book__spread tw:grid tw:min-w-0"
+             :data-pdf-group="group.index" :data-book-layout="bookLayout(groups, group.index, paired)"
+             :aria-hidden="group.index !== bookBase" :inert="group.index !== bookBase"
+             :class="{
+            'pdf-reader__pages--spread tw:grid-cols-2 tw:items-start': paired,
+            'pdf-book__spread--base': group.index === bookBase,
+            'pdf-book__spread--incoming': turn?.to === group.index,
+            'pdf-book__spread--buffer': group.index !== bookBase && turn?.to !== group.index,
+          }">
+          <PdfSheet v-for="page in group.pages" :key="page" :pdf="pdf" :page="page" :initial-ratio="initialRatio"
+                    :data-pdf-page="page" :class="{
+              'pdf-book__sheet--turn': isTurningSheet(group.index, page),
+              'pdf-book__sheet--reverse': isReverseFace(group.index, page),
+              'pdf-book__sheet--forward': (isTurningSheet(group.index, page) || isReverseFace(group.index, page)) && turn?.direction === 1,
+              'pdf-book__sheet--backward': (isTurningSheet(group.index, page) || isReverseFace(group.index, page)) && turn?.direction === -1,
+            }" :cover="page === 1 && !coverFailed ? cover : undefined" :cover-retry="coverRetry || retry"
+                    @cover-fallback="fallBackCover" @cover-error="failCover" @animationend="onTurnEnd"/>
+        </div>
       </div>
     </div>
     <div v-else ref="pages" class="pdf-reader__pages tw:grid tw:min-w-0 tw:gap-3" :class="{ 'pdf-reader__pages--spread tw:grid-cols-2 tw:items-start': paired }">
@@ -433,34 +472,50 @@ onScopeDispose(() => {
 }
 
 .pdf-book {
-  --pdf-turn-layer: 1;
+  --pdf-book-static-layer: 1;
+  --pdf-turn-layer: 2;
   touch-action: pan-y pinch-zoom;
 }
 
-.pdf-book__spread {
-  perspective: var(--cover-tilt-depth);
-  transform-style: preserve-3d;
+/* A book always has two equal slots with a shared spine. A closed cover
+   centers by moving the whole coordinate system, never by resizing a page. */
+.pdf-book__stage {
+  transform: translateX(var(--pdf-book-shift));
 }
 
-.pdf-book__spread--buffer, .pdf-book__spread--outgoing {
+.pdf-book__stage--turn {
+  animation: pdf-book-shift var(--motion-flip) var(--motion-symmetric) both;
+}
+
+.pdf-book__spread[data-book-layout="front"] > .pdf-sheet {
+  grid-column: 2;
+}
+
+.pdf-book__spread[data-book-layout="back"] > .pdf-sheet {
+  grid-column: 1;
+}
+
+.pdf-book__spread--buffer, .pdf-book__spread--incoming {
   position: absolute;
   inset: 0 0 auto;
   pointer-events: none;
 }
 
 .pdf-book__spread--buffer {
-  visibility: hidden;
+  /* Canvas sets its own visibility once rendered. Opacity on the spread
+     isolates the complete buffer without disabling intersection rendering. */
+  opacity: 0;
 }
 
-.pdf-book__spread--outgoing {
+/* Stationary old leaf stays over the underlying destination until the
+   reverse face of the turning leaf settles onto it. Orthographic rotation
+   keeps the page height stable even at the edge-on midpoint. */
+.pdf-book__spread--base > .pdf-sheet {
+  z-index: var(--pdf-book-static-layer);
+}
+
+.pdf-book__spread > .pdf-book__sheet--turn, .pdf-book__spread > .pdf-book__sheet--reverse {
   z-index: var(--pdf-turn-layer);
-}
-
-.pdf-book__spread--outgoing .pdf-sheet:not(.pdf-book__sheet--turn) {
-  animation: pdf-page-reveal var(--motion-flip) var(--motion-symmetric) both;
-}
-
-.pdf-book__sheet--turn {
   backface-visibility: hidden;
   box-shadow: var(--shadow-paper);
   animation-duration: var(--motion-flip);
@@ -468,40 +523,74 @@ onScopeDispose(() => {
   animation-fill-mode: both;
 }
 
-.pdf-book__sheet--forward {
+.pdf-book__sheet--turn.pdf-book__sheet--forward {
   transform-origin: left center;
   animation-name: pdf-page-turn-forward;
 }
 
-.pdf-book__sheet--backward {
+.pdf-book__sheet--turn.pdf-book__sheet--backward {
   transform-origin: right center;
   animation-name: pdf-page-turn-backward;
 }
 
-@keyframes pdf-page-turn-forward {
+.pdf-book__sheet--reverse.pdf-book__sheet--forward {
+  transform-origin: right center;
+  animation-name: pdf-page-back-forward;
+}
+
+.pdf-book__sheet--reverse.pdf-book__sheet--backward {
+  transform-origin: left center;
+  animation-name: pdf-page-back-backward;
+}
+
+/* At compact widths the next page is behind the outgoing one: the leaf
+   leaves the visible half of the book, without rendering a phantom slot. */
+[data-turn-kind="single"] .pdf-book__sheet--turn.pdf-book__sheet--forward {
+  animation-name: pdf-page-turn-single-forward;
+}
+
+[data-turn-kind="single"] .pdf-book__sheet--turn.pdf-book__sheet--backward {
+  animation-name: pdf-page-turn-single-backward;
+}
+
+@keyframes pdf-book-shift {
   from {
-    transform: rotateY(0);
+    transform: translateX(var(--pdf-book-shift-from));
+    block-size: var(--pdf-book-height-from);
   }
   to {
-    transform: rotateY(-180deg);
+    transform: translateX(var(--pdf-book-shift-to));
+    block-size: var(--pdf-book-height-to);
   }
+}
+
+@keyframes pdf-page-turn-forward {
+  from { transform: rotateY(0); }
+  to { transform: rotateY(-180deg); }
 }
 
 @keyframes pdf-page-turn-backward {
-  from {
-    transform: rotateY(0);
-  }
-  to {
-    transform: rotateY(180deg);
-  }
+  from { transform: rotateY(0); }
+  to { transform: rotateY(180deg); }
 }
 
-@keyframes pdf-page-reveal {
-  0%, 45% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
+@keyframes pdf-page-back-forward {
+  from { transform: rotateY(180deg); }
+  to { transform: rotateY(0); }
+}
+
+@keyframes pdf-page-back-backward {
+  from { transform: rotateY(-180deg); }
+  to { transform: rotateY(0); }
+}
+
+@keyframes pdf-page-turn-single-forward {
+  from { transform: rotateY(0); }
+  to { transform: rotateY(-90deg); }
+}
+
+@keyframes pdf-page-turn-single-backward {
+  from { transform: rotateY(0); }
+  to { transform: rotateY(90deg); }
 }
 </style>

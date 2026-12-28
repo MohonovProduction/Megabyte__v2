@@ -217,3 +217,98 @@ test('mixed-page spread 4–5 survives flip › single › spread without return
   await expect(sheet(5)).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
   await expect(counter).toContainText('4–5 из 6')
 })
+
+test('front and back covers open and close on a shared spine with both physical faces', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openIssue(page, 'newton')
+  await page.getByRole('button', { name: 'Перелистывание' }).click()
+  const book = page.getByRole('region', { name: 'Перелистывание выпуска' })
+  const counter = page.locator('.pdf-reader__counter')
+  // Slow only the test's motion clock so loaded CI workers cannot miss the intermediate frames.
+  await page.addStyleTag({ content: '.pdf-book { --motion-flip: 2s; }' })
+  const turns = [
+    [1, 2, 'front-cover', -25, 0, '2–3'],
+    [3, 4, 'inner', 0, 0, '4–5'],
+    [5, 6, 'back-cover', 0, 25, '6'],
+    [6, 5, 'back-cover', 25, 0, '4–5'],
+    [4, 3, 'inner', 0, 0, '2–3'],
+    [2, 1, 'front-cover', 0, -25, '1'],
+  ] as const
+  for (const [front, back, kind, fromShift, toShift, label] of turns) {
+    await expect(book.locator(`[data-pdf-page="${front}"]`)).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
+    await expect(book.locator(`[data-pdf-page="${back}"]`)).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
+    await page.getByRole('button', { name: front < back ? 'Следующая страница' : 'Предыдущая страница' }).evaluate((el: HTMLButtonElement) => el.click())
+    await expect(book.locator('.pdf-book__stage')).toHaveAttribute('data-turn-kind', kind)
+    const result = await book.evaluate(el => {
+      const stage = el.querySelector<HTMLElement>('.pdf-book__stage')!
+      const a = el.querySelector<HTMLElement>('.pdf-book__sheet--turn')!
+      const b = el.querySelector<HTMLElement>('.pdf-book__sheet--reverse')!
+      const animations = [stage, a, b].map(node => node.getAnimations()[0])
+      animations.forEach(animation => animation.pause())
+      const bookBox = el.getBoundingClientRect()
+      const frames = [0, .25, .5, .75, .99].map(progress => {
+        for (const animation of animations) animation.currentTime = Number(animation.effect!.getComputedTiming().duration) * progress
+        const rectA = a.getBoundingClientRect(), rectB = b.getBoundingClientRect()
+        return {
+          shift: (stage.getBoundingClientRect().x - bookBox.x) / bookBox.width * 100,
+          xError: Math.abs(rectA.x - rectB.x), widthError: Math.abs(rectA.width - rectB.width),
+          heightA: rectA.height, heightB: rectB.height,
+          cosA: new DOMMatrix(getComputedStyle(a).transform).m11,
+          cosB: new DOMMatrix(getComputedStyle(b).transform).m11,
+        }
+      })
+      for (const animation of animations) animation.play()
+      return { front: Number(a.dataset.pdfPage), back: Number(b.dataset.pdfPage),
+        layerA: getComputedStyle(a).backfaceVisibility, layerB: getComputedStyle(b).backfaceVisibility,
+        frames, canvases: el.querySelectorAll('canvas').length,
+        hiddenBuffers: [...el.querySelectorAll('.pdf-book__spread--buffer')].every(buffer =>
+          getComputedStyle(buffer).opacity === '0') }
+    })
+    expect(result.front).toBe(front)
+    expect(result.back).toBe(back)
+    expect(result.layerA).toBe('hidden')
+    expect(result.layerB).toBe('hidden')
+    expect(result.canvases).toBeLessThanOrEqual(6)
+    expect(result.hiddenBuffers).toBe(true)
+    expect(result.frames[0].shift).toBeCloseTo(fromShift, 0)
+    expect(result.frames.at(-1)!.shift).toBeCloseTo(toShift, 0)
+    expect(result.frames[2].shift).toBeCloseTo((fromShift + toShift) / 2, 0)
+    for (const frame of result.frames) {
+      expect(frame.xError).toBeLessThan(2)
+      expect(frame.widthError).toBeLessThan(2)
+      expect(frame.heightA).toBeCloseTo(result.frames[0].heightA, 0)
+      expect(frame.heightB).toBeCloseTo(result.frames[0].heightB, 0)
+    }
+    expect(result.frames[1].cosA).toBeGreaterThan(0)
+    expect(result.frames[1].cosB).toBeLessThan(0)
+    expect(result.frames[3].cosA).toBeLessThan(0)
+    expect(result.frames[3].cosB).toBeGreaterThan(0)
+    await expect(book).not.toHaveAttribute('data-turning')
+    await expect(counter).toContainText(`${label} из 6`)
+  }
+})
+
+test('compact flip animates one visible leaf and can be safely interrupted', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openIssue(page, 'newspaper')
+  await page.getByRole('button', { name: 'Перелистывание' }).click()
+  const book = page.getByRole('region', { name: 'Перелистывание выпуска' })
+  await page.addStyleTag({ content: '.pdf-book { --motion-flip: 2s; }' })
+  for (const n of [1, 2]) await expect(book.locator(`[data-pdf-page="${n}"]`)).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
+  const next = page.getByRole('button', { name: 'Следующая страница' })
+  await next.click()
+  await expect(book.locator('.pdf-book__stage')).toHaveAttribute('data-turn-kind', 'single')
+  await expect(book.locator('.pdf-book__sheet--reverse')).toHaveCount(0)
+  await expect(book.locator('.pdf-book__sheet--turn')).toHaveCSS('animation-name', /pdf-page-turn-single-forward/)
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(book).not.toHaveAttribute('data-turning')
+  await expect(page.locator('.pdf-reader__counter')).toContainText('Страница 2 из 6')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect(book.locator('[data-pdf-page="3"]')).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
+  await next.click()
+  await expect(book).toHaveAttribute('data-turning', '1')
+  await page.getByRole('button', { name: 'Одна страница' }).evaluate((el: HTMLButtonElement) => el.click())
+  await expect(book).toHaveCount(0)
+  await expect(page.locator('.pdf-reader__counter')).toContainText('Страница 2 из 6')
+})

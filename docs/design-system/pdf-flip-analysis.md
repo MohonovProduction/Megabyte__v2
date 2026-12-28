@@ -29,9 +29,9 @@ Keep PDF.js, PdfSheet's lazy loading, current page number model, three reader mo
 - Preserve at most six document-page canvases (active and adjacent spreads); only inexpensive temporary face surfaces if needed. Do not fetch or rasterize entire journals. Wait for both visible faces, handle slow/error loads without deadlock, clean up on mode/size/route transitions. The PDF storage CORS range issue remains independent.
 - Existing motion duration/easing tokens, reduced motion without intermediate transforms, and intentional shadows on the leaf only; no toolbar shadow, new raw design values or second design system. Keep complex animation styles owned by the book component rather than general layout CSS.
 
-## Odd-page policy (confirm before changing pagination)
+## Confirmed pagination policy
 
-Existing pageGroups intentionally returns [1], [2,3], [4,5] for a five-page PDF. Physical pairing is therefore natural, but the last page is not alone. If every issue must end on a lone back cover, keep every real page and insert a virtual blank slot just before the final cover (e.g. [1], [2,3], [4,blank], [5]); it must not count as a PDF page. Confirm this visual/pagination policy for odd-page documents. A one-page PDF has no turn; two pages are a direct cover-to-cover turn.
+The printed issues use an even number of physical PDF pages: first and last are single covers, all interior pages are paired. No virtual blank sheets or changes to the archive pagination are required. The model still handles an unexpected odd or one-page PDF safely without inventing pages.
 
 ## Acceptance and development sequence
 
@@ -41,4 +41,12 @@ Existing pageGroups intentionally returns [1], [2,3], [4,5] for a five-page PDF.
 4. Verify desktop and phone, touch horizontal vs vertical scroll, keyboard, reduced motion and Safari/Firefox as available, then replay original newspaper #291 (8 pages), NewTone #283 (54 pages) and a long issue such as #273. Compare first/last transitions and middle turns, memory/canvas count and perceived smoothness; no regressions in one/two-page modes.
 5. Keep implementation in a separate commit and review the visual result before merge.
 
-Toolbar hint and shadow removal are a separate small fix. The visual transition implementation is pending this analysis/review.
+## Implementation and verification
+
+The selected implementation is the native two-sided leaf, not a new viewer dependency. The StPageFlip 2.0.7 HTML prototype navigated a six-page fixture as 1, 2–3, 4–5, 6, but the last cover occupied the left slot of the 800px book instead of centering; integrating PDF canvas lifecycles and custom centering would add complexity. The native implementation uses one stage translated from -25% (front cover) through 0% (interior spreads) to +25% (back cover). Each page stays the same slot width and aspect ratio. Adjacent slots meet at the spine in book mode only; the two-page scrolling mode retains its token gap.
+
+Both physical faces share the same hinge and 180-degree turn. They have opposite backfaces, not a duplicated or mirrored page. Orthographic rotation intentionally avoids the prior perspective blow-up; the existing motion and paper-shadow tokens remain in use. This is a hinged turn rather than a full deformable-paper curl. The stage height interpolates for differently sized PDFs; compact mode turns one visible page and reduced motion skips animations. A slow or failed page navigates to its loading/error state instead of animating an unavailable canvas. Buffers use spread opacity (a loaded child canvas can override inherited visibility), preventing unrelated pages from appearing during closure.
+
+Chromium inspection compared frames at 15/40/60/85% for front and back covers in each direction; all four sequences showed only their intended pages after the buffer correction. Automated frame checks sample 0/25/50/75/99%, assert aligned projected faces, stable page height, stage shift, face orientation and bounded canvas allocation. The original issue #291 (8 pages, 2.7MB) and NewTone #283 (54 pages, 49MB) were downloaded from the public API/storage and replayed against the local app. Their first and last turns, both directions, had correct physical faces and counters, no page exceptions, and at most five canvases in those cover transitions. This is testing local delivery of the original PDFs, not a production CORS or range-network test. Safari/Firefox and a physical phone remain manual acceptance checks.
+
+Toolbar hint and shadow removal were a separate earlier fix. This implementation changes flip mode only; no new dependencies or backend changes.
