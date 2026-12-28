@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends string | number | boolean">
 import { nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { animate, useMotionValue } from 'motion-v'
+import AppIcon from '@/components/atoms/AppIcon.vue'
 import BaseChip from '@/components/atoms/BaseChip.vue'
 import IconButton from '@/components/atoms/IconButton.vue'
 import { segmentTransition, springTransition } from '@/motion/presets'
@@ -18,7 +19,8 @@ const model = defineModel<T>({required: true})
 const group = ref<HTMLElement>()
 const indicator = ref<HTMLElement>()
 const ready = ref(false)
-const moving = ref(false)
+const ink = ref<HTMLElement>()
+const labels = ref<Target[]>([])
 const geometry = {
   x: useMotionValue(0), y: useMotionValue(0),
   width: useMotionValue(0), height: useMotionValue(0),
@@ -39,13 +41,15 @@ function paint() {
   shape.style.transform = `translate(${x.get()}px, ${y.get()}px)`
   shape.style.width = width.get() + 'px'
   shape.style.height = height.get() + 'px'
+  // Counter-translate the decorative ink in the same frame so it never
+  // travels with the pill; only the rounded clipping boundary moves.
+  if (ink.value) ink.value.style.transform = `translate(${-x.get()}px, ${-y.get()}px)`
 }
 const unsubs = axes.map(axis => geometry[axis].on('change', paint))
 function stop() {
   generation++
   controls.forEach(control => control.stop())
   controls = []
-  moving.value = false
 }
 function sync(animateChange = false) {
   const host = group.value
@@ -57,7 +61,11 @@ function sync(animateChange = false) {
     ready.value = false
     return
   }
-  const target = { x: selected.offsetLeft, y: selected.offsetTop, width: selected.offsetWidth, height: selected.offsetHeight }
+  const rect = (button: HTMLElement): Target => ({
+    x: button.offsetLeft, y: button.offsetTop, width: button.offsetWidth, height: button.offsetHeight,
+  })
+  labels.value = [...host.querySelectorAll<HTMLElement>('button')].map(rect)
+  const target = rect(selected)
   if (lastTarget && axes.every(axis => lastTarget![axis] === target[axis]) && ready.value && !reduced) return
   lastTarget = target
   stop()
@@ -73,7 +81,6 @@ function sync(animateChange = false) {
   if (!changed.length) return
   // Only horizontal travel may overshoot. Row changes / variable-size text labels
   // use a critically damped transition, preserving the existing group geometry.
-  moving.value = true
   const version = generation
   let pending = changed.length
   for (const axis of changed) {
@@ -84,7 +91,7 @@ function sync(animateChange = false) {
       ...transition,
       onComplete: () => {
         if (version !== generation) return
-        if (--pending === 0) { moving.value = false; controls = [] }
+        if (--pending === 0) controls = []
       },
     }))
   }
@@ -113,6 +120,12 @@ onMounted(async () => {
 })
 onScopeDispose(() => { stop(); observer?.disconnect(); stopPreferences?.(); unsubs.forEach(unsub => unsub()) })
 
+function labelStyle(index: number) {
+  const box = labels.value[index]
+  return box ? { left: box.x + 'px', top: box.y + 'px', width: box.width + 'px', height: box.height + 'px' }
+    : { visibility: 'hidden' as const }
+}
+
 function navigateIcons(event: KeyboardEvent) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const key = event.key
@@ -135,9 +148,24 @@ function navigateIcons(event: KeyboardEvent) {
   <div ref="group"
        class="segmented-control"
        :class="[props.variant === 'icons' ? 'segmented-control--icons tw:inline-flex tw:items-center tw:gap-1 tw:p-1 tw:rounded-pill tw:bg-control' : 'switches tw:flex tw:flex-wrap tw:items-center tw:gap-2',
-                { 'segmented-control--motion-ready': ready, 'segmented-control--moving': moving }]"
+                { 'segmented-control--motion-ready': ready }]"
        role="group" :aria-label="props.label" @keydown="props.variant === 'icons' && navigateIcons($event)">
-    <div v-show="ready" ref="indicator" class="segmented-control__indicator" aria-hidden="true"/>
+    <div v-show="ready" ref="indicator" class="segmented-control__indicator" aria-hidden="true">
+      <div ref="ink" class="segmented-control__ink">
+        <template v-if="props.variant === 'icons'">
+          <span v-for="(option, index) in props.options" :key="String(option.value)"
+                class="segmented-control__ink-label" :class="{ 'segmented-control__ink-label--disabled': option.disabled }"
+                :style="labelStyle(index)">
+            <AppIcon :name="option.icon"/>
+          </span>
+        </template>
+        <template v-else>
+          <span v-for="(option, index) in props.options" :key="String(option.value)"
+                class="segmented-control__ink-label tw:type-badge" :class="{ 'segmented-control__ink-label--disabled': option.disabled }"
+                :style="labelStyle(index)">{{ option.label }}</span>
+        </template>
+      </div>
+    </div>
     <template v-if="props.variant === 'icons'">
       <IconButton v-for="option in props.options" :key="String(option.value)" variant="segment"
                   :icon="option.icon" :label="option.label" :title="option.label" :pressed="model === option.value"
@@ -153,7 +181,6 @@ function navigateIcons(event: KeyboardEvent) {
 <style scoped>
 .segmented-control {
   --segment-indicator-layer: 1;
-  --segment-label-layer: 2;
   position: relative;
   isolation: isolate;
 }
@@ -165,6 +192,8 @@ function navigateIcons(event: KeyboardEvent) {
   background: var(--surface-selected);
   z-index: var(--segment-indicator-layer);
   pointer-events: none;
+  overflow: hidden;
+  color: var(--text-on-selected);
 }
 
 .segmented-control--motion-ready :deep(.motion-control) {
@@ -180,16 +209,29 @@ function navigateIcons(event: KeyboardEvent) {
   --control-surface: transparent;
 }
 
-.segmented-control--motion-ready :deep(.motion-control__content) {
-  position: relative;
-  z-index: var(--segment-label-layer);
+.segmented-control__ink {
+  position: absolute;
+  inset: 0 auto auto 0;
 }
+.segmented-control__ink-label {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.segmented-control__ink-label--disabled { opacity: var(--opacity-disabled); }
 
-/* While the pill slides, preserve readable labels on both the light background
-   and the dark indicator. The original semantic text colors return at rest. */
-.segmented-control--moving :deep(.motion-control:not(:disabled) .motion-control__content) {
-  color: var(--text-on-selected);
-  mix-blend-mode: difference;
+/* Normal ink never transitions or blends. The opaque moving pill paints over
+   it and clips a stationary, purely decorative layer of selected-color ink. */
+.segmented-control--motion-ready :deep(.motion-control) {
+  color: var(--text-primary);
+  transition-property: opacity;
+}
+.segmented-control--motion-ready :deep(.motion-control:hover:not(:disabled)) {
+  color: var(--text-primary);
+}
+.segmented-control--motion-ready :deep(.app-icon) {
+  transition-property: none;
 }
 
 .segmented-control--icons :deep(.ds-button--segment:hover:not(:disabled):not([aria-pressed='true'])) {

@@ -157,7 +157,7 @@ test('reader toolbar is in flow; local Material Symbols and toggle states use th
     expect(await button.evaluate(el => el.innerText.trim())).toBeTruthy()
   }
   // Every symbol must be a loaded ligature, not clipped fallback text.
-  const ligatures = await modes.locator('.material-symbols-rounded').evaluateAll(async icons => {
+  const ligatures = await modes.locator('button .material-symbols-rounded').evaluateAll(async icons => {
     await document.fonts.ready
     const canvas = document.createElement('canvas').getContext('2d')!
     return icons.map(el => {
