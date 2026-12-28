@@ -1,0 +1,26 @@
+# Paper reader follow-up — stage 2
+
+Baseline: paper-materials at 34f7ff0, accepted two-sided page turn. The follow-up leaves physical PDF page ordering, API, route compatibility and the first/last single covers unchanged.
+
+## Agreed interaction and layout
+
+- Newspaper and NewTone archives: caption title and date aligned to the actual visible cover's left edge and width, not centered text or the left of the grid cell. Existing 8/4px token gaps, natural wrapping and skeleton frame retained; home/non-paper variants unchanged.
+- Common 960px reader width on large screens for back, heading, download, toolbar and paper; responsive content container on narrow screens. All route navigation buttons audited; paper back had an actual 160px misalignment at 1920px. Other measured buttons already matched their grids and were left alone. See paper-reader-layout.md.
+- Shared toolbar skeleton through API, asynchronous component and PDF metadata loading, 68px geometry before/after; failure exits placeholder. Toolbar remains in document flow without floating shadow.
+- A shared icon-only variant of SegmentedControl with exclusive selected state, labels, keyboard navigation and 44px targets; text variant unchanged.
+- Turning-sheet shadow rises and falls with the existing motion token. Physical front/back faces, page order, shared spine and clipping are unchanged.
+- The PDF navigation hot bar is fixed bottom center only while the PDF area is visible. Its entrance/exit animate on existing tokens; the app shell reserves space without changing scroll extent as visibility toggles.
+- When a podcast player is active, the two panels form a shared stack. Inactive panel peeks beneath the active one; mouse hover previews it and raises/shrinks the active panel, click swaps. Touch swaps with one tap; rear controls are inert. Audio continues; fullscreen hides the app stack visually without stopping it. Mobile safe-area and menu collision handling use shared geometry/tokens.
+- Document page navigation uses Lenis when available (motion duration and easing from tokens); native smooth nested scrolling in fullscreen. New mode layout maintains the physical active page/reading anchor. Short-lived snapshots of at most two visible already-rendered page canvases animate to the new geometry while preserving real PDF rendering/lazy allocation; interruption cancels animations and releases snapshots.
+- Fullscreen opens with existing IconButton/Material Symbols or any clicked page/spread (swipe/scroll does not trigger it). Current mode, adaptive single/spread layout and page are preserved; native Fullscreen API where available, fixed viewport fallback otherwise. Only PDF and lower bar, with an explicit exit button, Escape support and restored position/focus.
+
+## Additional verified PDF rendering defect
+
+Actual NewTone #283 page 54 contains a JPX/JPEG 2000 image. Before this follow-up, PDF.js output only the flat background because the bundled worker lacked its auxiliary decoder URL. Now Vite serves/emits the existing installed pdfjs-dist WASM decoder files and JS fallback, including their license notices, under the deployment base. No new dependencies or external CDN requests. A synthetic red/green JPX PDF regression asserts actual rendered pixels, not merely a ready canvas. The real issue's last page visibly renders the 15th anniversary illustration after the fix.
+
+## Acceptance
+
+- 128 browser regressions passed in one full Chromium run before the auxiliary decoder fix. Two additional Chromium tests verified JPEG 2000 image pixels and local asset retrieval. The normal and responsive full-screen paths, 320/390/768/1440/1920 layouts, player stack with real audio, loading stages, six forward/back shadow transitions, reduced motion and mode changes were covered.
+- 46 unit tests (including geometry), design-system scanner, typecheck, lint, production build with GitHub Pages base and showcase build. Design-system scanner: 60 components, 170 central tokens, no missing references or unexpected literals.
+- Replayed original issue #291 (8 pages, 2.7MB) and #283 (54 pages, 49MB) from downloaded public PDFs/API metadata in Chromium. Native fullscreen at 1440×900, spreads fit viewport with lower bar, last cover visible, exit retains page, reverse flip uses no more than six canvases. No page exceptions. This verifies original files and local delivery, not remote browser range/CORS behavior.
+- Manual acceptance remains physical iPhone Safari (especially safe area, touch, fullscreen fallback, rotation) and desktop Safari/Firefox. Check the real archive captions at different cover widths, the hot bar while playing a podcast, mode switches around 4–5 and 52–53, and the final NewTone cover. Issue #20 about all other button state transitions remains separate.
