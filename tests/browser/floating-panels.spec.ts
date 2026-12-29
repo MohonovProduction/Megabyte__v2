@@ -364,19 +364,46 @@ test.describe('unacknowledged cookie notice',()=>{
     await player.getByRole('button',{name:'Закрыть плеер'}).click()
     await expect(player).toHaveCount(0)
     await page.emulateMedia({reducedMotion:'no-preference'})
-    // WebKit can acknowledge emulation before the media query itself changes.
-    // Start the interruption scenario only after normal motion is truly active;
-    // the separate delayed-event test still checks stale JS notifications.
-    await expect.poll(()=>page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(false)
-    await open.evaluate(async button=>{
-      ;(button as HTMLButtonElement).click()
-      await Promise.resolve()
-      const element=document.querySelector<HTMLElement>('.mini-player--managed')!
-      const a=[...(element.closest('.floating-panel-root')?.getAnimations()??[]),...element.getAnimations()].find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k||k.transform))!
-      a.pause()
+    // WebKit's media emulation can expose the new query before the
+    // computed CSS tokens have caught up. Require both the query and the
+    // restored duration before starting a normal-motion entrance.
+    // The separate delayed-event test still exercises stale JS notifications.
+    await expect.poll(()=>page.locator('.floating-panel-root').evaluate(el=>({
+      reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+      duration:getComputedStyle(el).getPropertyValue('--motion-player-enter').trim(),
+    }))).toEqual({reduced:false,duration:'400ms'})
+    const interrupted=await open.evaluate(async button=>{
+      const root=document.querySelector<HTMLElement>('.floating-panel-root')!
+      // Observe the actual owner before clicking, rather than assuming
+      // Vue's mounted transition and WAAPI are ready after one microtask.
+      const a=await new Promise<Animation>((resolve,reject)=>{
+        const find=()=>{
+          const element=root.querySelector<HTMLElement>('.mini-player--managed')
+          const animation=[...root.getAnimations(),...(element?.getAnimations()??[])].find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k||k.transform))
+          if(!animation)return
+          observer.disconnect()
+          clearTimeout(timer)
+          animation.pause()
+          resolve(animation)
+        }
+        const observer=new MutationObserver(find)
+        observer.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['data-player-motion','data-player-reveal-motion']})
+        const timer=window.setTimeout(()=>{
+          observer.disconnect()
+          reject(new Error('Expected real native player entrance after restoring normal motion'))
+        },2000)
+        ;(button as HTMLButtonElement).click()
+        find()
+      })
       await a.ready
-      a.currentTime=Number(a.effect!.getTiming().duration)/4
+      const duration=Number(a.effect!.getTiming().duration)
+      a.currentTime=duration/4
+      const element=root.querySelector<HTMLElement>('.mini-player--managed')!
+      return {duration,owner:element.getAttribute('data-player-motion'),transform:getComputedStyle(element).transform}
     })
+    expect(interrupted.duration).toBe(400)
+    expect(interrupted.owner).toBe('enter')
+    expect(interrupted.transform).not.toBe('none')
     await page.emulateMedia({reducedMotion:'reduce'})
     await expect(player).toHaveCSS('transform','none')
     await expect(player).not.toHaveAttribute('data-player-motion','enter')
