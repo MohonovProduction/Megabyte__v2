@@ -15,8 +15,8 @@ export const demoArticles = Array.from({ length: 12 }, (_, i) => ({
 export const demoPapers = Array.from({ length: 8 }, (_, i) => ({
   id: i + 1, title: `Демонстрационный выпуск № ${i + 1}`, date: '2026-12-01', cover: localAsset(paperCover),
 }))
-export const demoStories: Story[] = demoArticles.slice(0, 3).map((article, index) => ({
-  title: article.title, href: ['#archive-section-demo', '#feed-demo', '#paper-section-demo'][index], image: article.cover,
+export const demoStories: Story[] = demoArticles.slice(0, 4).map((article, index) => ({
+  title: article.title, href: ['#archive-section-demo', '#feed-demo', '#paper-section-demo', '#author-profile-demo'][index], image: article.cover, description: article.description,
 }))
 
 // Installed only by showcase/main.ts. No API requests, analytics, or remotely

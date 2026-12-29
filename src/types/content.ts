@@ -38,10 +38,12 @@ export interface Episode extends Preview {
     series: string
     date: string
     source: string
+    description?: string
 }
 
 export interface Story {
     href: string
     image?: string
     title: string
+    description?: string
 }
