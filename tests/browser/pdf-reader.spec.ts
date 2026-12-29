@@ -316,17 +316,23 @@ test('compact flip animates one visible leaf and can be safely interrupted', asy
   await expect(page.locator('.pdf-reader__counter')).toContainText('Страница 2 из 6')
 })
 
-test('navigation uses smooth document scroll, and mode reflow anchors the same physical page', async ({page}) => {
+test('navigation uses smooth document scroll, and mode reflow anchors the same physical page', async ({page,browserName}) => {
   await page.setViewportSize({width:1440,height:900})
   await openIssue(page,'newspaper')
   const counter=page.locator('.pdf-reader__counter')
   const sheet=(n:number)=>page.locator(`[data-pdf-page="${n}"]`)
   await expect(sheet(1)).toHaveAttribute('aria-busy','false')
-  await page.evaluate(() => {
+  const initial=await page.evaluate(() => window.scrollY)
+  expect(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--motion-panel').trim())).toBe('400ms')
+  await page.evaluate(stretch=>{
+    // A loaded software-rendered WebKit can coalesce a 400ms scroll into
+    // three visible scroll events. Preserve the shipped duration assertion,
+    // but give the test-only clock enough time to observe the real path.
+    if(stretch)document.documentElement.style.setProperty('--motion-panel','1200ms')
     const samples:number[]=[]
     Object.assign(window,{readerScrollSamples:samples})
     window.addEventListener('scroll',()=>samples.push(window.scrollY),{passive:true})
-  })
+  },browserName==='webkit')
   await page.getByRole('button',{name:'Следующая страница'}).click()
   await expect(counter).toContainText('Страница 2 из 6')
   const line = () => page.evaluate(() => {
@@ -334,7 +340,14 @@ test('navigation uses smooth document scroll, and mode reflow anchors the same p
     return (parseFloat(getComputedStyle(header).top)||0)+header.offsetHeight
   })
   await expect.poll(async()=>Math.abs((await sheet(2).boundingBox())!.y-await line())).toBeLessThan(3)
-  expect(await page.evaluate(()=>new Set((window as unknown as {readerScrollSamples:number[]}).readerScrollSamples).size)).toBeGreaterThan(3)
+  const trace=await page.evaluate(()=>{
+    document.documentElement.style.removeProperty('--motion-panel')
+    return {samples:(window as unknown as {readerScrollSamples:number[]}).readerScrollSamples,final:window.scrollY}
+  })
+  expect(new Set(trace.samples).size).toBeGreaterThan(3)
+  // Intermediate coordinates must be part of the actual movement, not
+  // duplicate events or a single jump to the final page.
+  expect(new Set(trace.samples.filter(y=>y>initial+1&&y<trace.final-1)).size).toBeGreaterThan(2)
   const before=(await sheet(2).boundingBox())!.y
   const activate=(name:string)=>page.getByRole('button',{name}).evaluate((el:HTMLButtonElement)=>el.click())
   await activate('Две страницы')
