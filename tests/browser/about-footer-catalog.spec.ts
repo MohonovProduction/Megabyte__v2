@@ -138,23 +138,34 @@ test('stories render all descriptions and match paper archive heading typography
   expect(await heading.evaluate(e=>getComputedStyle(e).font)).toBe(typography)
 })
 
-test('catalog six-column desktop geometry, icon sorting, compact author chips and tablet sheets',async({page})=>{
+test('catalog six-column inline filters, right-aligned icon sorting and mobile-only sheets',async({page})=>{
   await mockApi(page)
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.setViewportSize({width:1440,height:900})
   await page.goto('/articles')
   const controls=page.locator('.catalog-controls')
   const grid=controls.locator('.catalog-wide'), sort=controls.locator('.order')
-  for(const width of [1200,1440,1920]){
+  for(const width of [768,800,1024,1199,1200,1440,1920]){
     await page.setViewportSize({width,height:900})
     const geometry=await grid.evaluate(e=>{
       const tracks=getComputedStyle(e).gridTemplateColumns.split(' ').map(parseFloat), gap=parseFloat(getComputedStyle(e).columnGap)
-      const row=e.querySelector('.selectors')!.getBoundingClientRect(), order=e.querySelector('.order')!.getBoundingClientRect()
-      return {tracks,gap,width:row.width,right:row.right,top:row.top,orderLeft:order.left,orderTop:order.top}
+      const row=e.querySelector('.selectors')!.getBoundingClientRect(), group=e.querySelector('.order')!, order=group.getBoundingClientRect()
+      const buttons=[...group.querySelectorAll('button')].map(button=>button.getBoundingClientRect())
+      const search=e.querySelector('.catalog-search')!.getBoundingClientRect()
+      return {tracks,gap,width:row.width,right:row.right,top:row.top,orderLeft:order.left,orderTop:order.top,
+        orderRight:order.right,gridRight:e.getBoundingClientRect().right,searchLeft:search.left,rowLeft:row.left,
+        buttonRight:Math.max(...buttons.map(b=>b.right)),buttonLeft:Math.min(...buttons.map(b=>b.left)),
+        buttonWidths:buttons.map(b=>b.width),innerPad:parseFloat(getComputedStyle(group).paddingRight)}
     })
-    expect(geometry.tracks).toHaveLength(12)
+    expect(geometry.tracks).toHaveLength(width<1200?8:12)
     expect(geometry.width).toBeCloseTo(geometry.tracks.slice(0,6).reduce((a,b)=>a+b,0)+5*geometry.gap,0)
-    expect(geometry.orderLeft).toBeCloseTo(geometry.right+geometry.gap,0)
+    expect(geometry.orderLeft).toBeGreaterThanOrEqual(geometry.right+geometry.gap-1)
+    expect(geometry.orderRight).toBeCloseTo(geometry.gridRight,0)
+    expect(geometry.searchLeft).toBeCloseTo(geometry.rowLeft,0)
+    expect(geometry.buttonRight+geometry.innerPad).toBeCloseTo(geometry.orderRight,0)
+    expect(geometry.buttonLeft-geometry.innerPad).toBeCloseTo(geometry.orderLeft,0)
+    expect(geometry.buttonWidths).toEqual([44,44])
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1)
     expect(geometry.orderTop).toBeCloseTo(geometry.top,0)
   }
   const old=sort.getByRole('button',{name:'Сначала старые'})
@@ -163,7 +174,15 @@ test('catalog six-column desktop geometry, icon sorting, compact author chips an
   await expect(old).toHaveAttribute('aria-pressed','true')
   await old.press('ArrowLeft')
   await expect(sort.getByRole('button',{name:'Сначала новые'})).toHaveAttribute('aria-pressed','true')
-  for(const width of [1199,1024,768,390,320]){
+  await page.setViewportSize({width:768,height:900})
+  const tabletAuthors=grid.getByRole('button',{name:'Авторы',exact:true})
+  await tabletAuthors.click()
+  await expect(grid.locator('.filter-panel')).toHaveCSS('position','absolute')
+  await grid.getByRole('button',{name:'Анна Иванова',exact:true}).click()
+  await tabletAuthors.press('Escape')
+  await expect(grid.locator('.chosen.people button')).toHaveCount(1)
+  await expect(tabletAuthors).toBeFocused()
+  for(const width of [767,390,320]){
     await page.setViewportSize({width,height:900})
     await expect(controls.locator('.catalog-wide')).toHaveCount(0)
     const filter=controls.getByRole('button',{name:'Фильтрация',exact:true})

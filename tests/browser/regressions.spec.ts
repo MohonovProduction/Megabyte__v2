@@ -31,7 +31,7 @@ test('article listing keeps visible keyboard focus and explains unavailable tag 
   await expect(page.getByRole('button', { name: 'Авторы' })).toBeEnabled()
 })
 
-test('semantic accent follows a scoped theme, and catalog filter breakpoint changes at 1200px', async ({ page }) => {
+test('semantic accent follows a scoped theme, and catalog filter breakpoint changes at 768px', async ({ page }) => {
   await page.goto('/showcase.html')
   const result = await page.evaluate(() => {
     const host = document.createElement('div'); host.className = 'reader-page'
@@ -44,7 +44,7 @@ test('semantic accent follows a scoped theme, and catalog filter breakpoint chan
   for (const width of [767, 768, 1199, 1200]) {
     await page.setViewportSize({ width, height: 900 })
     const group = page.locator('#catalog-filters .catalog-controls')
-    await expect(group.getByRole('button', { name: 'Фильтрация' })).toHaveCount(width < 1200 ? 1 : 0)
+    await expect(group.getByRole('button', { name: 'Фильтрация' })).toHaveCount(width < 768 ? 1 : 0)
   }
 })
 
