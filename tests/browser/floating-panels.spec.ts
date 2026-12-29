@@ -170,44 +170,189 @@ test.describe('unacknowledged cookie notice',()=>{
       return [css.getPropertyValue('--motion-player-enter').trim(),css.getPropertyValue('--motion-player-leave').trim()]
     })
     expect(timings).toEqual(['400ms','320ms'])
-    const sampleDuration=browserName==='webkit'?2200:1000
     if(browserName==='webkit') await page.locator('.floating-panel-stack').evaluate(el=>{
       const style=(el as HTMLElement).style
       style.setProperty('--motion-player-enter','1200ms')
       style.setProperty('--motion-player-leave','1200ms')
     })
-    async function record(action: () => Promise<void>) {
-      const samples=page.evaluate(async duration=>{
+    async function record(action: () => Promise<void>, entering: boolean) {
+      const sampled=page.evaluate(async entering=>{
         const samples:{y:number;bottom:number;panelTop:number|null;x:number;width:number;viewport:number}[]=[]
         const start=performance.now()
-        while(performance.now()-start<duration) {
+        let finalFrames=0
+        while(performance.now()-start<6000) {
           await new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
           const rect=document.querySelector('.cookie-banner')!.getBoundingClientRect()
           const panel=document.querySelector<HTMLElement>('.mini-player--managed')
           const box=panel?.getBoundingClientRect()
-          const visible=Boolean(box && Number(getComputedStyle(panel!).opacity)>.01)
-          samples.push({y:rect.y,bottom:rect.bottom,panelTop:visible?box!.top:null,x:rect.x,width:rect.width,viewport:innerWidth})
+          const opacity=panel?Number(getComputedStyle(panel).opacity):0
+          samples.push({y:rect.y,bottom:rect.bottom,panelTop:box&&opacity>.01?box.top:null,x:rect.x,width:rect.width,viewport:innerWidth})
+          // Follow actual completion rather than a fixed window that starts
+          // before the input action. Keep several real frames after handoff.
+          const complete=entering?Boolean(panel&&!panel.hasAttribute('data-player-motion')&&opacity===1):!panel
+          finalFrames=complete?finalFrames+1:0
+          if(finalFrames===5)break
         }
-        return samples
-      },sampleDuration)
+        return {samples,complete:finalFrames===5}
+      },entering)
       await action()
-      return samples
+      const result=await sampled
+      expect(result.complete).toBe(true)
+      return result.samples
     }
-    const entering=await record(()=>page.getByRole('button',{name:'Слушать последний выпуск: Проверочный подкаст'}).click())
+    const entering=await record(()=>page.getByRole('button',{name:'Слушать последний выпуск: Проверочный подкаст'}).click(),true)
     const raised=(await banner.boundingBox())!.y
     expect(raised).toBeLessThan(initial-16)
-    const leaving=await record(()=>page.getByRole('button',{name:'Закрыть плеер'}).click())
+    const leaving=await record(()=>page.getByRole('button',{name:'Закрыть плеер'}).click(),false)
     await expect(page.locator('.mini-player--managed')).toHaveCount(0)
     expect((await banner.boundingBox())!.y).toBeCloseTo(initial,0)
     for (const frames of [entering,leaving]) {
-      // Many intermediate positions; no independent easing falling behind the
-      // real card. The frame sampler runs after animation callbacks.
-      const middle=new Set(frames.filter(f=>f.y>raised+1&&f.y<initial-1).map(f=>Math.round(f.y)))
-      expect(middle.size).toBeGreaterThan(2)
+      // A software compositor may skip frames even with extended duration.
+      // The next test checks >2 exact intermediate positions for both flows
+      // on the actual native clock. Keep all order/alignment/no-overlap
+      // assertions on these real-time frames, including the final handoff.
       expect(frames.every(f=>f.panelTop===null||f.bottom<=f.panelTop+1)).toBe(true)
       expect(frames.every(f=>Math.abs(f.x+f.width/2-f.viewport/2)<=1)).toBe(true)
-      expect(frames.every((f,i)=>i===0||(frames===entering?f.y<=frames[i-1]!.y+1:f.y>=frames[i-1]!.y-1))).toBe(true)
+      const monotonic=(values:number[])=>values.flatMap((y,i)=>i===0||(frames===entering?y<=values[i-1]!+1:y>=values[i-1]!-1)
+        ?[]:[{before:values[i-1],after:y,frame:i}])
+      // Check the actual animation owner too: WebKit CI previously showed
+      // its transform jumping ~60px backward in one end-of-entry frame.
+      expect(monotonic(frames.flatMap(f=>f.panelTop===null?[]:[f.panelTop]))).toEqual([])
+      expect(monotonic(frames.map(f=>f.y))).toEqual([])
     }
+  })
+
+  test('real managed player hands off its final frame without resetting position and can reopen or reduce motion',async({page})=>{
+    await fixture(page)
+    await page.goto('/podcasts/1')
+    const banner=page.locator('.cookie-banner')
+    await expect(banner).toHaveCSS('opacity','1')
+    const initial=(await banner.boundingBox())!.y
+    const open=page.getByRole('button',{name:'Слушать последний выпуск: Проверочный подкаст'})
+    const player=page.locator('.mini-player--managed')
+    // Drive the actual owned native animation through its end and watch
+    // rendered geometry after releasing fill, not just planned keyframes.
+    const entry=await open.evaluate(async button=>{
+      ;(button as HTMLButtonElement).click()
+      await Promise.resolve()
+      const element=document.querySelector<HTMLElement>('.mini-player--managed')!
+      const a=element.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))!
+      const duration=Number(a.effect!.getTiming().duration)
+      a.pause()
+      await a.ready
+      const waitFrame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+      const frames=[]
+      for(let i=0;i<10;i++) {
+        a.currentTime=duration*i/10
+        await waitFrame()
+        const box=element.getBoundingClientRect()
+        const notice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
+        frames.push({top:box.top,bannerY:notice.y,bannerBottom:notice.bottom})
+      }
+      a.finish()
+      for(let i=0;i<5;i++) {
+        await waitFrame()
+        const box=element.getBoundingClientRect()
+        const notice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
+        frames.push({top:box.top,bannerY:notice.y,bannerBottom:notice.bottom})
+      }
+      return {duration,frames,transform:getComputedStyle(element).transform,opacity:getComputedStyle(element).opacity}
+    })
+    expect(entry.duration).toBe(400)
+    expect(entry.transform).toBe('none')
+    expect(entry.opacity).toBe('1')
+    expect(entry.frames.every((f,i)=>i===0||f.top<=entry.frames[i-1]!.top+1)).toBe(true)
+    expect(entry.frames.every((f,i)=>i===0||f.bannerY<=entry.frames[i-1]!.bannerY+1)).toBe(true)
+    expect(entry.frames.every(f=>f.bannerBottom<=f.top+1)).toBe(true)
+    await expect(player).not.toHaveAttribute('data-player-motion','enter')
+    await expect(player).toHaveCSS('opacity','1')
+    const settled=(await banner.boundingBox())!.y
+    const intermediate=(ys:number[])=>new Set(ys.filter(y=>y>settled+1&&y<initial-1).map(y=>Math.round(y))).size
+    expect(intermediate(entry.frames.map(f=>f.bannerY))).toBeGreaterThan(2)
+
+    // Seek the real outgoing player counterpart, then let its own finished
+    // hook remove it. Exact sample positions are independent of software RAF
+    // cadence, without weakening the original intermediate-position contract.
+    const exit=await player.getByRole('button',{name:'Закрыть плеер'}).evaluate(async button=>{
+      const element=button.closest<HTMLElement>('.mini-player--managed')!
+      ;(button as HTMLButtonElement).click()
+      await Promise.resolve()
+      const a=element.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))!
+      const duration=Number(a.effect!.getTiming().duration)
+      a.pause()
+      await a.ready
+      const waitFrame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+      const frames:{top:number|null;bannerY:number;bannerBottom:number}[]=[]
+      const sample=()=>{
+        const notice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
+        const top=element.isConnected&&Number(getComputedStyle(element).opacity)>.01?element.getBoundingClientRect().top:null
+        frames.push({top,bannerY:notice.y,bannerBottom:notice.bottom})
+      }
+      for(let i=0;i<10;i++) {
+        a.currentTime=duration*i/10
+        await waitFrame()
+        sample()
+      }
+      a.finish()
+      for(let i=0;i<5;i++) {await waitFrame();sample()}
+      return {duration,frames}
+    })
+    expect(exit.duration).toBe(320)
+    expect(intermediate(exit.frames.map(f=>f.bannerY))).toBeGreaterThan(2)
+    const painted=exit.frames.flatMap(f=>f.top===null?[]:[f.top])
+    expect(painted.every((y,i)=>i===0||y>=painted[i-1]! - 1)).toBe(true)
+    expect(exit.frames.every((f,i)=>i===0||f.bannerY>=exit.frames[i-1]!.bannerY-1)).toBe(true)
+    expect(exit.frames.every(f=>f.top===null||f.bannerBottom<=f.top+1)).toBe(true)
+    await expect(player).toHaveCount(0)
+    await expect.poll(async()=>Math.abs((await banner.boundingBox())!.y-initial)).toBeLessThanOrEqual(1)
+    await open.click()
+    await expect(player).not.toHaveAttribute('data-player-motion','enter')
+    await expect(player).toHaveCSS('transform','none')
+
+    // Close and reopen while the departing node still owns an unfinished
+    // exit. An old callback may not remove the new player or its clearance.
+    await player.getByRole('button',{name:'Закрыть плеер'}).evaluate(async button=>{
+      ;(button as HTMLButtonElement).click()
+      await Promise.resolve()
+      const old=document.querySelector<HTMLElement>('.mini-player--managed')!
+      const exit=old.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))!
+      exit.pause()
+      await exit.ready
+      exit.currentTime=Number(exit.effect!.getTiming().duration)/2
+      const opener=[...document.querySelectorAll<HTMLButtonElement>('button')].find(el=>el.getAttribute('aria-label')==='Слушать последний выпуск: Проверочный подкаст')!
+      opener.click()
+    })
+    await expect(player).toHaveCount(1)
+    await expect(player).not.toHaveAttribute('data-player-motion','enter')
+    await expect(player).toHaveCSS('transform','none')
+    await expect.poll(async()=>Math.abs((await banner.boundingBox())!.y-settled)).toBeLessThanOrEqual(1)
+
+    // Preference changes mid-flight settle both geometry owners instantly.
+    await player.getByRole('button',{name:'Закрыть плеер'}).evaluate(el=>(el as HTMLButtonElement).click())
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await expect(player).toHaveCount(0)
+    await open.click()
+    await expect(player).toHaveCSS('transform','none')
+    await expect(player).not.toHaveAttribute('data-player-motion','enter')
+    await expect.poll(async()=>Math.abs((await banner.boundingBox())!.y-settled)).toBeLessThanOrEqual(1)
+    await player.getByRole('button',{name:'Закрыть плеер'}).click()
+    await expect(player).toHaveCount(0)
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await open.evaluate(async button=>{
+      ;(button as HTMLButtonElement).click()
+      await Promise.resolve()
+      const element=document.querySelector<HTMLElement>('.mini-player--managed')!
+      const a=element.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))!
+      a.pause()
+      await a.ready
+      a.currentTime=Number(a.effect!.getTiming().duration)/4
+    })
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await expect(player).toHaveCSS('transform','none')
+    await expect(player).not.toHaveAttribute('data-player-motion','enter')
+    await expect.poll(async()=>Math.abs((await banner.boundingBox())!.y-settled)).toBeLessThanOrEqual(1)
+    await player.getByRole('button',{name:'Закрыть плеер'}).click()
+    await expect(player).toHaveCount(0)
   })
 
   test('notice clears the real player and PDF stack, and hides in fullscreen',async({page})=>{

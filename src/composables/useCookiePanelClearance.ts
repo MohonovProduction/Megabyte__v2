@@ -48,7 +48,9 @@ export function useCookiePanelClearance(
       notice!.style.setProperty('--cookie-panel-floor', Math.max(0, floor) + 'px')
       notice!.style.setProperty('--cookie-player-target', Math.max(0, playerTarget) + 'px')
       notice!.style.setProperty('--cookie-player-progress', String(playerProgress))
-      return [host!, playerCard, readerCard, player, reader].some(element =>
+      // Managed player's WAAPI owner publishes its lifetime; the surrounding
+      // card and reader still use their existing native CSS transitions.
+      return Boolean(player?.hasAttribute('data-player-motion')) || [host!, playerCard, readerCard, player, reader].some(element =>
         element?.getAnimations().some(animation => animation.playState === 'running' &&
           ['transform', 'translate', 'opacity', 'inset-block-end', 'inset-inline-end', 'bottom', 'right'].includes((animation as CSSTransition).transitionProperty)))
     }
@@ -64,7 +66,7 @@ export function useCookiePanelClearance(
     // Mount/removal and role changes may precede the transitionrun event.
     // Avoid observing inline styles on the continuously updating timeline.
     const mutation = new MutationObserver(schedule)
-    mutation.observe(host, {attributes:true, attributeFilter:['class', 'data-front'], childList:true, subtree:true})
+    mutation.observe(host, {attributes:true, attributeFilter:['class', 'data-front', 'data-player-motion'], childList:true, subtree:true})
     host.addEventListener('transitionrun', schedule)
     host.addEventListener('transitionend', schedule)
     host.addEventListener('transitioncancel', schedule)

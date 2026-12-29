@@ -4,9 +4,11 @@ import {usePlayerStore} from '@/stores/player'
 import IconButton from '@/components/atoms/IconButton.vue'
 import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
 import PodcastTimeline from '@/components/atoms/PodcastTimeline.vue'
+import {useManagedPlayerReveal} from '@/motion/playerReveal'
 
 defineProps<{ inline?: boolean; managed?: boolean }>()
 const player = usePlayerStore()
+const reveal = useManagedPlayerReveal()
 const panel = ref<HTMLElement>()
 let opener: HTMLElement | undefined
 
@@ -30,7 +32,7 @@ function close() {
 </script>
 
 <template>
-  <Transition name="mini-player">
+  <Transition name="mini-player" v-bind="managed ? reveal : {}">
     <aside v-if="player.track" ref="panel" class="mini-player tw:fixed tw:layer-player tw:mx-auto tw:box-border tw:grid tw:items-center tw:gap-4 tw:p-player-padding tw:text-primary tw:bg-paper tw:rounded-card tw:shadow-floating-panel tw:type-body" :class="{ 'mini-player--inline': inline, 'mini-player--managed': managed }" aria-label="Плеер">
       <PodcastPlayButton class="mini-player__toggle" :status="player.status" :episode-title="player.track.title"
                          @toggle="player.track && player.toggle(player.track)"/>
