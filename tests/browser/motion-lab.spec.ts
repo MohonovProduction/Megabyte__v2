@@ -59,57 +59,68 @@ test('segmented indicator animates independently and updates selection immediate
 })
 
 test('size preview grows with overshoot and shrinks with preparation, then releases sizing', async ({page}) => {
+  // Drive the real Motion-v frame loop with a deterministic 60Hz browser clock.
+  // A wall-clock rAF sample on loaded WebKit runners can skip the subpixel
+  // contraction peak, even with an artificially prolonged spring.
+  await page.clock.install()
   await page.goto('/showcase.html#motion')
   const shell = page.locator('[data-motion-size="height"]')
   const button = page.getByRole('button',{name:'Раскрыть контейнер'})
   await expect(shell).toBeVisible()
   await button.scrollIntoViewIfNeeded()
+  await page.evaluate(() => document.fonts.ready)
   const scope = page.locator('[aria-labelledby="motion-resize-title"]')
   const profile = scope.getByRole('group',{name:'Характер размера'})
-  // Verify the approved production tuning, then prolong only the showcase
-  // sampling scope so a software-rendered WebKit frame cannot miss the peak.
-  // The spring bounce, geometry and acceptance thresholds stay identical.
+  await profile.getByRole('button',{name:'Без захлёста'}).click()
+  await profile.getByRole('button',{name:'Мягкий'}).click()
   const values = await scope.evaluate(el => {
     const css = getComputedStyle(el)
     return ['--motion-resize-visual-duration','--motion-resize-grow-bounce','--motion-resize-bounce']
       .map(token=>css.getPropertyValue(token).trim())
   })
   expect(values).toEqual(['340ms','.35','.16'])
-  await scope.evaluate(el=>(el as HTMLElement).style.setProperty('--motion-resize-visual-duration','850ms'))
-  await profile.getByRole('button',{name:'Без захлёста'}).click()
-  await profile.getByRole('button',{name:'Мягкий'}).click()
-  await expect(scope.getByText(/^850 мс · Рост 0.35 · Сжатие 0.16/)).toBeVisible()
-  const growth = await shell.evaluate(async el => {
-    const start = el.getBoundingClientRect().height
-    const frames: number[] = []
-    const trigger = el.previousElementSibling as HTMLButtonElement
-    trigger.click()
-    const started = performance.now()
-    while (performance.now()-started < 2200) {
-      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-      frames.push(el.getBoundingClientRect().height)
-    }
-    const target = el.firstElementChild!.getBoundingClientRect().height
-    return {start,target,max:Math.max(...frames)}
-  })
+  await expect(scope.getByText(/^340 мс · Рост 0.35 · Сжатие 0.16/)).toBeVisible()
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 500))
+  const sample = async () => {
+    const start = await shell.evaluate(el => {
+      const frames: number[] = []
+      const state = window as Window & { resizeFrames?: number[]; resizeFrame?: number }
+      state.resizeFrames = frames
+      const read = () => {
+        frames.push(el.getBoundingClientRect().height)
+        state.resizeFrame = requestAnimationFrame(read)
+      }
+      const before = el.getBoundingClientRect().height
+      ;(el.previousElementSibling as HTMLButtonElement).click()
+      state.resizeFrame = requestAnimationFrame(read)
+      return before
+    })
+    await page.clock.runFor(1600)
+    return shell.evaluate((el, start) => {
+      const state = window as Window & { resizeFrames?: number[]; resizeFrame?: number }
+      cancelAnimationFrame(state.resizeFrame!)
+      const frames = state.resizeFrames!
+      delete state.resizeFrame
+      delete state.resizeFrames
+      return {start, peak:Math.max(...frames), low:Math.min(...frames), end:el.getBoundingClientRect().height,
+        target:el.firstElementChild!.getBoundingClientRect().height, inline:(el as HTMLElement).style.height,
+        samples:frames.length}
+    }, start)
+  }
+  const growth = await sample()
+  expect(growth.samples).toBeGreaterThan(60)
   expect(growth.target).toBeGreaterThan(growth.start)
-  expect(growth.max).toBeGreaterThan(growth.target + 2)
-  await expect.poll(() => shell.evaluate(el => (el as HTMLElement).style.height)).toBe('')
-  const shrink = await shell.evaluate(async el => {
-    const start = el.getBoundingClientRect().height
-    const frames: number[] = []
-    ;(el.previousElementSibling as HTMLButtonElement).click()
-    const started = performance.now()
-    while(performance.now()-started < 2200) {
-      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-      frames.push(el.getBoundingClientRect().height)
-    }
-    return {start,peak:Math.max(...frames),low:Math.min(...frames),end:el.getBoundingClientRect().height}
-  })
+  expect(growth.peak).toBeGreaterThan(growth.target + 2)
+  expect(growth.end).toBeCloseTo(growth.target, 2)
+  expect(growth.inline).toBe('')
+  const shrink = await sample()
+  expect(shrink.samples).toBeGreaterThan(60)
   expect(shrink.peak).toBeGreaterThan(shrink.start)
   expect(shrink.end).toBeLessThan(shrink.start)
   expect(shrink.low).toBeLessThan(shrink.end - .05)
-  await expect.poll(() => shell.evaluate(el => (el as HTMLElement).style.height)).toBe('')
+  expect(shrink.end).toBeCloseTo(shrink.target, 2)
+  expect(shrink.inline).toBe('')
+  await page.clock.resume()
 })
 
 test('reduced motion switches immediately with no lingering size constraints', async ({page}) => {
