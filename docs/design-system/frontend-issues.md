@@ -11,6 +11,8 @@
 - #36: mobile menu opens in 400ms from a 24px offset with a bounded 4px upward overshoot. Its independent text animation starts after 80ms, with 45ms stagger and 180ms per item. Closing, focus, keyboard navigation and reduced motion retain their existing contract.
 - #38: normal floating player and PDF hot bar use a capped 4px positional crest and 400ms entry, with opacity kept in range. Native reveal geometry and cookie clearance share a progress clock; the stack layout, ordinary exit, and fullscreen transitions retain their own roles.
 
+- Mobile PDF navigation uses the same 56px outer height token as the burger toggle (44px tap controls + 12px total vertical inset). The bar stays centered; the existing collision guard raises it only where there is not enough horizontal room. Desktop geometry and stack behavior remain unchanged.
+
 ## Manual acceptance
 
 1. Open a podcast on desktop and phone. Before playback, check 00:00 and an unknown-duration dash only on the right. Verify shorter and longer episode durations, drag and keyboard seeking.

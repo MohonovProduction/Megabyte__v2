@@ -149,7 +149,8 @@ test('solo hot bar stays centered on narrow and wide screens without crossing th
             const overlap = Boolean(menu?.offsetWidth && box && bar.right > box.left && bar.left < box.right &&
                 bar.bottom > box.top && bar.top < box.bottom)
             return Math.abs((bar.left + bar.right) / 2 - window.innerWidth / 2) <= 2 &&
-                !overlap && document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
+                !overlap && (!menu?.offsetWidth || !box || Math.abs(bar.height-box.height)<=.5) &&
+                document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
         })).toBe(true)
     }
 })

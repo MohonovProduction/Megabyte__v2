@@ -40,6 +40,7 @@
   --header-logo-width: 126px;
   --header-logo-compact-width: 110px;
   --mobile-menu-width: 280px;
+  --mobile-floating-control-size: calc(var(--size-tap) + var(--space-3));
   --gallery-dot-opacity: .48;
   --gallery-dot-hover-opacity: .72;
   --podcast-series-tail-height: 120px;
@@ -61,5 +62,6 @@
 @media (max-width: 800px) {
     :root {
         --panel-stack-peek: calc(var(--space-6) + var(--space-1));
+        --reader-hotbar-viewport-space: calc(var(--player-edge) + var(--mobile-floating-control-size) + var(--space-2));
     }
 }

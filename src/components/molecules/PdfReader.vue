@@ -967,6 +967,15 @@ onScopeDispose(() => {
   max-inline-size: 100%;
 }
 
+/* The mobile reader and menu share one outer control height; retain the
+   44px page buttons and horizontal padding, even in the fullscreen snapshot. */
+@media (max-width: 800px) {
+  .pdf-reader__navigation, .pdf-fullscreen-bar-snapshot {
+    padding-block: calc((var(--mobile-floating-control-size) - var(--size-tap)) / 2);
+    min-block-size: var(--mobile-floating-control-size);
+  }
+}
+
 .pdf-reader__navigation--standalone {
   position: fixed;
   inset: auto max(var(--space-4), env(safe-area-inset-right)) var(--player-edge) max(var(--space-4), env(safe-area-inset-left));
