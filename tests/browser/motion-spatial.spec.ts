@@ -653,7 +653,7 @@ test('mobile menu reveals text-only links in sequence without delaying access or
   const menu=page.locator('.mobile-menu')
   const entry=await trigger.evaluate(async button=>{
     // Observe the actual CSS animations in the insertion turn before slow
-    // software rendering can skip frames; then sample the common clock at 45ms.
+    // software rendering can skip frames; then sample the common clock at 145ms.
     ;(button as HTMLButtonElement).click()
     await Promise.resolve()
     const nav=document.querySelector<HTMLElement>('.mobile-menu')!
@@ -663,7 +663,7 @@ test('mobile menu reveals text-only links in sequence without delaying access or
       return link.getAnimations().find(animation=>(animation as CSSAnimation).animationName==='mobile-menu-item-reveal')!
     })
     const timings=animations.map(animation=>animation.effect!.getTiming())
-    animations.forEach(animation=>{animation.pause();animation.currentTime=45})
+    animations.forEach(animation=>{animation.pause();animation.currentTime=145})
     const sampled=links.map(link=>Number(getComputedStyle(link).opacity))
     links.at(-1)!.focus({preventScroll:true})
     const last=links.at(-1)!
@@ -681,7 +681,8 @@ test('mobile menu reveals text-only links in sequence without delaying access or
   })
   expect(entry.names).toEqual(['Статьи','Подкасты','На бумаге','Большие истории','О нас'])
   expect(entry.iconCount).toBe(0)
-  expect(entry.delays).toEqual([0,30,60,90,120])
+  expect(entry.delays.map(value=>Math.round(value))).toEqual([80,125,170,215,260])
+  expect(Number(entry.delays.at(-1)) + Number(entry.durations.at(-1))).toBe(440)
   expect(entry.durations).toEqual([180,180,180,180,180])
   expect(entry.sampled[0]).toBeGreaterThan(entry.sampled[1]!)
   expect(entry.sampled[1]).toBeGreaterThan(0)
@@ -742,5 +743,64 @@ test('mobile menu reveals text-only links in sequence without delaying access or
   expect(reduced).toEqual({reveals:0,visible:true})
   await menu.getByRole('link',{name:'Подкасты'}).click()
   await expect(page).toHaveURL(/\/podcasts$/)
+  await expect(menu).toHaveCount(0)
+})
+
+test('mobile menu has a bounded local upward overshoot and lets the last link finish', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await page.route('https://mbradio.ru/api/**',route=>route.fulfill({
+    json:route.request().url().includes('/authors')?[]:{count:0,results:[],next:null},
+    headers:{'Access-Control-Allow-Origin':'*'},
+  }))
+  await page.goto('/articles')
+  const trigger=page.locator('.mobile-menu-button')
+  const menu=page.locator('.mobile-menu')
+  const trace=await trigger.evaluate(async button=>{
+    ;(button as HTMLButtonElement).click()
+    await Promise.resolve()
+    const nav=document.querySelector<HTMLElement>('.mobile-menu')!
+    const last=nav.querySelectorAll('a')[4]!
+    void getComputedStyle(last).opacity
+    const reveal=last.getAnimations().find(a=>(a as CSSAnimation).animationName==='mobile-menu-item-reveal')!
+    reveal.pause()
+    const raf=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    const start=performance.now()
+    const seek=()=>nav.getAnimations().filter(a=>['translate','opacity'].includes((a as CSSTransition).transitionProperty))
+    while(seek().length<2 && performance.now()-start<2000) await raf()
+    const transitions=seek()
+    const timing=transitions.map(a=>[(a as CSSTransition).transitionProperty,a.effect!.getTiming().duration])
+    const sample=()=>{
+      const css=getComputedStyle(nav)
+      return {y:css.translate==='none'?0:Number.parseFloat(css.translate.split(' ')[1]!),opacity:Number(css.opacity)}
+    }
+    transitions.forEach(a=>a.pause())
+    await Promise.all([...transitions,reveal].map(a=>a.ready))
+    const frames=[]
+    for (const ms of [0,80,160,200,225,250,300,360,400]) {
+      transitions.forEach(a=>a.currentTime=ms)
+      frames.push(sample())
+    }
+    reveal.currentTime=400
+    transitions.forEach(a=>a.finish())
+    const markerStart=performance.now()
+    while(nav.classList.contains('mobile-menu-enter-active')&&performance.now()-markerStart<1000) await raf()
+    const held={parentSettled:!nav.classList.contains('mobile-menu-enter-active'),marker:nav.hasAttribute('data-menu-revealing'),sameAnimation:last.getAnimations().includes(reveal),opacity:Number(getComputedStyle(last).opacity)}
+    reveal.finish()
+    return {timing,frames,held}
+  })
+  expect(trace.timing).toEqual(expect.arrayContaining([['translate',400],['opacity',400]]))
+  expect(trace.frames[0]!.y).toBeCloseTo(24,0)
+  const peak=Math.min(...trace.frames.map(f=>f.y))
+  expect(peak).toBeGreaterThanOrEqual(-4.1)
+  expect(peak).toBeLessThan(-2)
+  expect(trace.frames.at(-1)!.y).toBeCloseTo(0,0)
+  expect(trace.frames.every((f,i)=>f.opacity>=0&&f.opacity<=1&&(!i||f.opacity>=trace.frames[i-1]!.opacity-0.01))).toBe(true)
+  expect(trace.held).toMatchObject({parentSettled:true,marker:true,sameAnimation:true})
+  expect(trace.held.opacity).toBeGreaterThan(0)
+  expect(trace.held.opacity).toBeLessThan(1)
+  await expect(menu).not.toHaveAttribute('data-menu-revealing','')
+  await expect(menu).toHaveCSS('translate','none')
+  await expect(menu).toHaveCSS('opacity','1')
+  await trigger.click()
   await expect(menu).toHaveCount(0)
 })
