@@ -7,6 +7,7 @@ import type {Episode, PlaybackStatus} from '@/types/content'
 
 defineProps<{
   detail?: boolean
+  hero?: boolean
   episode: Episode & { description?: string }
   status: PlaybackStatus
   current?: boolean
@@ -16,7 +17,17 @@ defineEmits<{ toggle: [] }>()
 </script>
 
 <template>
-  <article class="episode-card" :class="{ 'episode-detail': detail }" :aria-current="current || undefined">
+  <article class="episode-card" :class="{ 'episode-detail': detail, 'episode-card--hero': hero }" :aria-current="current || undefined">
+    <template v-if="hero">
+      <PodcastPlayButton :status="status" :episode-title="episode.title" :disabled="!episode.source"
+                         @toggle="$emit('toggle')"/>
+      <RouterLink class="editorial-card tw:grid tw:gap-2 tw:min-w-0 tw:content-start" :to="{ name: 'podcast', params: { id: episode.seriesId } }">
+        <h2 class="editorial-card__title">{{ episode.title }}</h2>
+        <p v-if="episode.description?.trim()">{{ episode.description.trim() }}</p>
+        <span v-if="status === 'error'" class="editorial-meta" role="status">Аудио недоступно. Попробуйте ещё раз.</span>
+      </RouterLink>
+    </template>
+    <template v-else>
     <PodcastCover v-if="!detail" :src="episode.cover"/>
     <div class="episode-card__copy">
       <span v-if="!detail" class="editorial-meta">{{ episode.series }}</span>
@@ -31,10 +42,18 @@ defineEmits<{ toggle: [] }>()
           :datetime="`PT${Math.floor(duration)}S`">{{ formatPodcastTime(duration) }}
     </time>
     <p v-if="detail && episode.description?.trim()" class="episode-description">{{ episode.description.trim() }}</p>
+    </template>
   </article>
 </template>
 
 <style scoped>
+.episode-card--hero {
+  grid-template-columns: var(--size-tap) minmax(0, 1fr);
+  align-items: start;
+  padding: 0;
+}
+.episode-card--hero p { margin: 0; }
+
 .episode-detail {
   grid-template-columns: var(--size-tap) minmax(0, 1fr) auto;
   align-items: start;
