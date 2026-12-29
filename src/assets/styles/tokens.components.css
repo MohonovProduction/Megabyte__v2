@@ -1,5 +1,6 @@
 /* Shared component geometry; local and measured values stay with owners. */
 :root {
+    --about-team-group-gap: calc(var(--space-6) * 3);
     --project-media-size: var(--author-avatar-size);
     --sheet-height: 80svh;
     --toc-line-height: var(--space-1);

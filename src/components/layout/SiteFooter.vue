@@ -30,7 +30,7 @@ const sections = [
         </nav>
         <nav class="footer__group tw:grid tw:content-start tw:justify-items-start tw:min-w-0" aria-labelledby="footer-social">
           <h2 id="footer-social">Соцсети</h2>
-          <SocialLinks variant="text"/>
+          <SocialLinks variant="text" tone="footer"/>
         </nav>
       </div>
       <div class="footer__legal tw:flex tw:items-center tw:flex-wrap tw:mt-5 tw:pt-3 tw:gap-y-1 tw:gap-x-6 tw:text-footer-caption tw:type-meta">

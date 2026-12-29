@@ -48,6 +48,7 @@
   --spacing-episode-cover: var(--episode-cover);
   --spacing-compact-cover: var(--compact-cover);
   --spacing-series-cover: var(--series-cover-max);
+  --spacing-about-team-group: var(--about-team-group-gap);
   --spacing-project-media: var(--project-media-size);
   --spacing-author-avatar: var(--author-avatar-size);
   --spacing-icon-sm: var(--icon-size-sm);

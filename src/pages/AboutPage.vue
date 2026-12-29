@@ -36,7 +36,7 @@ onScopeDispose(() => controller.abort())
   <div class="reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section about-page">
     <div class="about-column tw:grid tw:gap-section tw:w-full tw:max-w-reader tw:min-w-0 tw:mx-auto tw:type-reader tw:text-left tw:break-anywhere">
       <header class="editorial-section about-intro tw:grid tw:gap-content tw:min-w-0">
-        <h1 class="about-intro__title">О нас</h1>
+        <h1 class="about-intro__title tw:type-card">О нас</h1>
         <p class="about-intro__lead">{{ about.lead }}</p>
         <p class="about-prose">{{ about.work }}</p>
         <BaseButton class="about-intro__contact tw:justify-self-start" :to="{ name: 'about', hash: '#contacts' }">
@@ -62,7 +62,7 @@ onScopeDispose(() => controller.abort())
         <AnchorHeading id="team" class="about-heading" in-gutter>Кто делает «Мегабайт»</AnchorHeading>
         <p class="about-prose">{{ about.team }}</p>
         <ContentStatus :loading="loading" :error="error" :empty="!groups.length" @load="loadTeam"/>
-        <div class="about-grid tw:grid tw:grid-cols-1 tw:gap-y-6 tw:min-w-0">
+        <div class="about-grid tw:grid tw:grid-cols-1 tw:gap-y-about-team-group tw:min-w-0">
           <section v-for="group in groups" :key="group.role" :aria-label="group.role" class="about-panel motion-reveal tw:grid tw:content-start tw:gap-3 tw:min-w-0">
             <h3>{{ group.role }}</h3>
             <ul class="about-team tw:grid tw:grid-cols-1 tw:content:grid-cols-2 tw:wide:grid-cols-3 tw:content-start tw:gap-y-3 tw:gap-x-column tw:min-w-0 tw:list-none tw:p-0 tw:m-0">
@@ -146,10 +146,6 @@ onScopeDispose(() => controller.abort())
   margin: 0;
 }
 
-.about-intro__title {
-  font: var(--type-display);
-}
-
 .about-intro__lead,
 .about-heading {
   font: var(--type-reader-heading);
@@ -188,7 +184,7 @@ onScopeDispose(() => controller.abort())
   gap: var(--space-2) var(--column-gap);
 }
 
-.about-social a {
+.about-social :deep(a) {
   display: inline-flex;
   min-block-size: var(--size-tap);
   align-items: center;

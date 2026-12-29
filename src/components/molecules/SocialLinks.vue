@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SocialIcon, {type SocialNetwork} from '@/components/atoms/SocialIcon.vue'
 
-withDefaults(defineProps<{ variant?: 'header' | 'text' }>(), {variant: 'header'})
+withDefaults(defineProps<{ variant?: 'header' | 'text'; tone?: 'page' | 'footer' }>(), {variant: 'header', tone: 'page'})
 const links: { name: SocialNetwork; href: string; label: string; title: string }[] = [
   {name: 'vk', href: 'https://vk.com/mb.news', label: 'Мегабайт во ВКонтакте', title: 'ВКонтакте'},
   {
@@ -16,10 +16,22 @@ const links: { name: SocialNetwork; href: string; label: string; title: string }
 
 <template>
   <template v-for="link in links" :key="link.name">
-    <a v-if="variant === 'text'" :href="link.href">{{ link.title }}</a>
+    <a v-if="variant === 'text'" class="social-text" :class="'social-text--' + tone" :href="link.href">{{ link.title }}</a>
     <a v-else class="social"
        :href="link.href" :aria-label="link.label">
       <SocialIcon :name="link.name"/>
     </a>
   </template>
 </template>
+
+<style scoped>
+.social-text {
+  transition: color var(--motion-ink) var(--motion-easing);
+}
+.social-text--page:is(:hover, :focus-visible) {
+  color: var(--text-accent);
+}
+.social-text--footer:is(:hover, :focus-visible) {
+  color: var(--color-footer-text);
+}
+</style>
