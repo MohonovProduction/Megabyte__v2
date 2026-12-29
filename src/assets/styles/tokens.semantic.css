@@ -7,6 +7,7 @@
   --font-icon: 'Material Symbols Rounded';
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --not-found-art-size: clamp(var(--space-2), 3vw, var(--space-8));
+  --footer-art-ink: color-mix(in srgb, var(--color-footer-text) 10%, var(--color-footer-surface));
   --not-found-art-ink: color-mix(in srgb, var(--text-primary) 12%, var(--color-background));
   --type-not-found: 400 clamp(4rem, 11vw, 8rem) / 1 var(--font-primary);
   --type-not-found-message: 400 clamp(1rem, 2.1vw, 2rem) / 1.2 var(--font-primary);

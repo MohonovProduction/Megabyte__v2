@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import {computed, ref, watch} from 'vue'
+import {useRoute} from 'vue-router'
+import {useAsciiFrames} from '@/composables/useAsciiFrames'
+import first from '@/content/footer-art/1.txt?raw'
+import second from '@/content/footer-art/2.txt?raw'
+import third from '@/content/footer-art/3.txt?raw'
+import fourth from '@/content/footer-art/4.txt?raw'
+import fifth from '@/content/footer-art/5.txt?raw'
+
+// Trim only empty outer padding, never gaps within the painted mask.
+function mask(source: string) {
+  const lines = source.split(/\r?\n/)
+  while (lines.length && !lines[0].trim()) lines.shift()
+  while (lines.length && !lines.at(-1)?.trim()) lines.pop()
+  const occupied = lines.filter(line => line.trim())
+  const left = Math.min(...occupied.map(line => line.search(/\S/)))
+  const right = Math.max(...occupied.map(line => line.trimEnd().length))
+  return {source: lines.map(line => line.padEnd(right).slice(left, right)).join('\n'), rows: lines.length, columns: right - left}
+}
+const masks = [first, second, third, fourth, fifth].map(mask)
+const index = ref(Math.floor(Math.random() * masks.length))
+const route = useRoute()
+watch(() => route.path, () => {
+  index.value = (index.value + 1 + Math.floor(Math.random() * (masks.length - 1))) % masks.length
+})
+const current = computed(() => masks[index.value])
+const element = ref<HTMLElement>()
+const art = useAsciiFrames(element, computed(() => current.value.source))
+</script>
+
+<template>
+  <div ref="element" class="footer-ascii tw:absolute tw:inset-0 tw:grid tw:place-items-center tw:overflow-hidden tw:pointer-events-none tw:select-none"
+       aria-hidden="true" :data-art="index + 1"
+       :style="{ '--art-columns': current.columns, '--art-rows': current.rows }">
+    <pre class="footer-ascii__mask">{{ art }}</pre>
+  </div>
+</template>
+
+<style scoped>
+.footer-ascii { container-type: size; }
+.footer-ascii__mask {
+  margin: 0;
+  white-space: pre;
+  font: normal min(calc(100cqi / var(--art-columns) / .65), calc(100cqb / var(--art-rows))) / 1 var(--font-mono);
+  letter-spacing: normal;
+  color: var(--footer-art-ink);
+}
+</style>

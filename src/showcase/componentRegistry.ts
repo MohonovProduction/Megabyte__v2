@@ -52,6 +52,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     title: 'Молекулы',
     rows: [
       example('DialogSheet', 'dialog-sheet-demo', 'Общий shell диалогов с сохранением фокуса.'),
+      embedded('FooterAsciiArt', 'Декоративная маска с общим ASCII-циклом в подвале.', 'layout'),
       example('NotFoundState', 'not-found-demo', 'Общий 404 и неизменная маска ASCII Art.'),
       example('PageStatus', 'dialog-sheet-demo', 'Недоступная или отсутствующая страница.'),
       example('SegmentedControl', 'base-button-demo', 'Взаимоисключающий выбор.'),

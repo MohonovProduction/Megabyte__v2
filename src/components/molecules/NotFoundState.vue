@@ -1,43 +1,16 @@
 <script setup lang="ts">
-import {computed, onMounted, onScopeDispose, ref, watch} from 'vue'
+import {computed, onMounted, ref} from 'vue'
 import {useRoute} from 'vue-router'
-import {asciiFrame, ASCII_FRAME_COUNT} from '@/utils/asciiArt'
-import {milliseconds} from '@/utils/motion'
-import {useMotionPreferences} from '@/motion/preferences'
+import {useAsciiFrames} from '@/composables/useAsciiFrames'
 import {updateMetadata} from '@/utils/pageMetadata'
 import source from '@/content/ascii-art.txt?raw'
 
 const props = defineProps<{inline?: boolean}>()
 const page = ref<HTMLElement>()
-const frame = ref(0)
-const art = computed(()=>asciiFrame(source.slice(0,-1),frame.value))
-const {reduced} = useMotionPreferences()
+const art = useAsciiFrames(page, computed(() => source.slice(0, -1)))
 const route = useRoute()
-let inView = false
-let observer: IntersectionObserver | undefined
-let timer: number | undefined
-function sync() {
-    if(timer!==undefined) window.clearInterval(timer)
-    timer=undefined
-    if(reduced.value) {frame.value=0;return}
-    if(!page.value || !inView || document.hidden) return
-    const delay = milliseconds(getComputedStyle(page.value).getPropertyValue('--motion-ascii-frame'))
-    if(delay>0) timer=window.setInterval(()=>{frame.value=(frame.value+1)%ASCII_FRAME_COUNT},delay)
-}
-watch(reduced,sync)
-onMounted(()=>{
-    if(!props.inline) updateMetadata(route.path,{title:'404 — Страница не найдена',description:'такого байта не существует',notFound:true})
-    observer=new IntersectionObserver(entries=>{
-        inView=Boolean(entries[0]?.isIntersecting)
-        sync()
-    })
-    if(page.value) observer.observe(page.value)
-    document.addEventListener('visibilitychange',sync)
-})
-onScopeDispose(()=>{
-    observer?.disconnect()
-    document.removeEventListener('visibilitychange',sync)
-    if(timer!==undefined) window.clearInterval(timer)
+onMounted(() => {
+  if (!props.inline) updateMetadata(route.path, {title:'404 — Страница не найдена', description:'такого байта не существует', notFound:true})
 })
 </script>
 
