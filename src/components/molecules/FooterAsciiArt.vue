@@ -30,7 +30,7 @@ const art = useAsciiFrames(element, computed(() => current.value.source))
 </script>
 
 <template>
-  <div ref="element" class="footer-ascii tw:absolute tw:inset-0 tw:grid tw:place-items-center tw:overflow-hidden tw:pointer-events-none tw:select-none"
+  <div ref="element" class="footer-ascii tw:absolute tw:bottom-0 tw:right-0 tw:grid tw:place-items-center tw:overflow-hidden tw:pointer-events-none tw:select-none"
        aria-hidden="true" :data-art="index + 1"
        :style="{ '--art-columns': current.columns, '--art-rows': current.rows }">
     <pre class="footer-ascii__mask">{{ art }}</pre>
@@ -38,7 +38,11 @@ const art = useAsciiFrames(element, computed(() => current.value.source))
 </template>
 
 <style scoped>
-.footer-ascii { container-type: size; }
+.footer-ascii {
+  container-type: size;
+  inline-size: min(100%, calc(var(--footer-logo-width) + var(--space-12)));
+  block-size: var(--footer-art-height);
+}
 .footer-ascii__mask {
   margin: 0;
   white-space: pre;
