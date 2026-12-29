@@ -218,9 +218,11 @@ test('numbered routes and home keep their controls', async ({page})=>{
   await expect(page.locator('#topic-list .editorial-card')).toHaveCount(1)
   await expect(page.getByRole('navigation',{name:/Пагинация/})).toBeVisible()
   await expect(page.locator('[data-feed-tail]')).toHaveCount(0)
-  // Old home print section is the existing ArchiveSection with numbered pages.
+  // Legacy hero print cards remain intact; home article/story lists still use numbered pages.
   await page.goto('/?hero=old')
   await expect(page.locator('#hero-print .editorial-card--paper').first()).toBeVisible()
+  await expect(page.getByRole('navigation',{name:'Пагинация — Лента'})).toBeVisible()
+  await expect(page.getByRole('navigation',{name:'Пагинация — Большие истории'})).toBeVisible()
   await expect(page.locator('[data-feed-tail]')).toHaveCount(0)
 })
 
