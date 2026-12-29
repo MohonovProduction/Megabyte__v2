@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import type {RouteLocationRaw} from 'vue-router'
 import MotionSwap from '@/components/atoms/MotionSwap.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
@@ -9,6 +9,7 @@ import DecodedImage from '@/components/atoms/DecodedImage.vue'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import {formatEditorialDate, webUrl} from '@/utils/editorialContent'
 import {paperCover} from '@/utils/responsiveImage'
+import {useSwipe} from '@/composables/useSwipe'
 
 export type ReleaseHeroStage = 'loading' | 'ready' | 'empty' | 'error'
 export type ReleaseHeroContent = { title: string; cover?: string; date?: string; series?: string }
@@ -42,6 +43,7 @@ const cards = computed(() => {
 })
 
 watch(items, () => {
+  cancelSwipe()
   failed.value.clear()
   outgoing.value = undefined
   index.value = 0
@@ -52,6 +54,37 @@ function turn(step: number) {
   if (count < 2 || outgoing.value !== undefined) return
   index.value = (index.value + step + count) % count
 }
+
+// The art surface selects only; the existing turn/flip remains the sole
+// transform owner. A normal cover tap or arrow click still reaches its control.
+let swipeFrame = 0
+function scheduleSwipe(step: number) {
+  // Native touchend follows pointerup. Replacing the active RouterLink in
+  // pointerup can drop touchend in Chromium and lose the next real tap,
+  // especially with reduced motion (no intervening animation).
+  if (swipeFrame) return
+  swipeFrame = requestAnimationFrame(() => {
+    swipeFrame = 0
+    turn(step)
+  })
+}
+const swipe = useSwipe(() => scheduleSwipe(-1), () => scheduleSwipe(1))
+function cancelSwipe() {
+  cancelAnimationFrame(swipeFrame)
+  swipeFrame = 0
+  swipe.cancel()
+}
+function swipeDown(event: PointerEvent) {
+  if (!event.isPrimary) return
+  if (items.value.length > 1 && (event.pointerType === 'touch' || event.pointerType === 'pen') && event.button === 0) {
+    swipe.pointerDown(event)
+  } else {
+    // A native swipe can end without a compatibility click. An unrelated
+    // mouse press (e.g. on a hybrid device) starts a new interaction.
+    swipe.cancel()
+  }
+}
+onBeforeUnmount(cancelSwipe)
 
 watch(index, (next, previous) => {
   const count = items.value.length
@@ -95,7 +128,9 @@ function resetTilt(event: PointerEvent) {
       </div>
     </header>
 
-    <div class="release-hero__art" @keydown.left.prevent="turn(-1)" @keydown.right.prevent="turn(1)">
+    <div class="release-hero__art" :class="{ 'release-hero__art--swipe': items.length > 1 }"
+         @keydown.left.prevent="turn(-1)" @keydown.right.prevent="turn(1)"
+         @pointerdown="swipeDown" @pointermove="swipe.pointerMove" @click.capture="swipe.suppressClick">
       <div class="stack" @pointermove="tilt" @pointerleave="resetTilt" @pointercancel="resetTilt">
         <div v-for="card in cards" :key="card.key" class="card" :aria-hidden="card.offset !== 0 || !coverTo"
              :class="{ leaving: outgoing === card.key, 'editorial-shimmer': status === 'loading' }"
@@ -208,6 +243,10 @@ header p + p, .meta {
   position: relative;
   width: min(var(--release-art-width, 25rem), 100%);
   padding-block: var(--space-5);
+}
+
+.release-hero__art--swipe {
+  touch-action: pan-y pinch-zoom;
 }
 
 .stack {
