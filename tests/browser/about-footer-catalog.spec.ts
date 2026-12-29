@@ -1,0 +1,174 @@
+import {expect, test, type Page} from '@playwright/test'
+
+const team = [{name_plural:'Редакторы',users:[{id:1,name:'Иванова Анна'},{id:2,name:'Петров Иван'},{id:3,name:'Александрова-Елизарова Александра Константиновна'}]},
+  {name_plural:'Фотографы',users:[{id:4,name:'Смирнова Ирина'}]}]
+async function mockApi(page:Page) {
+  await page.route('https://mbradio.ru/api/**', route => route.fulfill({
+    json: new URL(route.request().url()).pathname === '/api/authors/' ? team : {count:0,results:[],next:null},
+    headers:{'Access-Control-Allow-Origin':'*'}
+  }))
+}
+
+test('about uses five stable circle media containers, group spacing and existing buttons', async ({page}) => {
+  await mockApi(page)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/about')
+  const cards=page.locator('.project-card')
+  await expect(cards).toHaveCount(5)
+  await expect(page.locator('section[aria-labelledby="team"] .about-grid')).toHaveCSS('row-gap','72px')
+  expect(await page.locator('.about-intro h1').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)))
+    .toBeLessThan(await page.locator('.about-heading').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)))
+  for(const width of [320,390,768,1440]){
+    await page.setViewportSize({width,height:900})
+    for(const card of await cards.all()){
+      const media=card.locator('.project-card__media')
+      await media.scrollIntoViewIfNeeded()
+      await expect.poll(()=>media.locator('img').evaluate(e=>(e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+      await expect(media).toHaveCSS('border-radius','999px')
+      const a=(await media.boundingBox())!, b=(await card.locator('h3').boundingBox())!
+      expect(Math.abs(a.width-a.height)).toBeLessThan(1)
+      if(width<768) {expect(b.y).toBeGreaterThanOrEqual(a.y+a.height);expect(b.x).toBeCloseTo(a.x,0)}
+      else expect(b.x).toBeGreaterThanOrEqual(a.x+a.width)
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1)
+  }
+  await expect(cards.getByRole('link')).toHaveCount(2)
+  await expect(cards.getByRole('link').first()).toHaveClass(/ds-button/)
+  const social=page.locator('.about-social').getByRole('link',{name:'Telegram'})
+  await social.focus()
+  await expect(social).toHaveCSS('color','rgb(181, 43, 29)')
+})
+
+test('footer randomly selects a different mask on page navigation and keeps its silhouette stable',async({page})=>{
+  await mockApi(page)
+  // Deterministic random source makes every variant reachable through the real route watcher.
+  await page.addInitScript(()=>{Math.random=()=>0})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/articles')
+  const footer=page.locator('.footer__inner'), art=footer.locator('.footer-ascii'), pre=art.locator('pre')
+  await expect(art).toHaveAttribute('aria-hidden','true')
+  await expect(footer).toHaveCSS('overflow','hidden')
+  const seen=new Set<string>()
+  for(const [i,name] of ['О нас','Большие истории','Газета','Журнал NewTone','Подкасты'].entries()){
+    const current=(await art.getAttribute('data-art'))!
+    seen.add(current)
+    const b=(await footer.boundingBox())!, l=(await footer.locator('.footer__brand').boundingBox())!
+    expect(l.x+l.width).toBeLessThanOrEqual(b.x+b.width+1)
+    expect(l.y+l.height).toBeLessThanOrEqual(b.y+b.height+1)
+    if(i===0){
+      await footer.scrollIntoViewIfNeeded()
+      await pre.scrollIntoViewIfNeeded()
+      const initial=(await pre.textContent())!, mask=(x:string)=>x.replace(/[^\s]/g,'x')
+      await page.emulateMedia({reducedMotion:'no-preference'})
+      await expect.poll(()=>pre.textContent()).not.toBe(initial)
+      expect(mask((await pre.textContent())!)).toBe(mask(initial))
+      await page.emulateMedia({reducedMotion:'reduce'})
+      await expect(pre).toHaveText(initial)
+      await page.waitForTimeout(700)
+      expect(await pre.textContent()).toBe(initial)
+    }
+    const nav=footer.getByRole('link',{name,exact:true})
+    await nav.click()
+    await expect(art).not.toHaveAttribute('data-art',current)
+  }
+  expect(seen.size).toBe(5)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual((page.viewportSize()!).width+1)
+})
+
+test('footer pauses outside viewport and hash navigation retains the selected art',async({page})=>{
+  await mockApi(page)
+  await page.setViewportSize({width:390,height:600})
+  await page.goto('/about')
+  const art=page.locator('.footer-ascii'), pre=art.locator('pre')
+  await pre.scrollIntoViewIfNeeded()
+  const first=(await pre.textContent())!
+  await expect.poll(()=>pre.textContent()).not.toBe(first)
+  await page.evaluate(()=>window.scrollTo(0,0))
+  await expect.poll(()=>art.evaluate(e=>e.getBoundingClientRect().top>=innerHeight)).toBe(true)
+  await page.waitForTimeout(400)
+  const offscreen=await pre.textContent()
+  await page.waitForTimeout(700)
+  expect(await pre.textContent()).toBe(offscreen)
+  const original=await art.getAttribute('data-art')
+  await page.locator('.about-intro__contact').click()
+  await expect(page).toHaveURL(/#contacts$/)
+  await expect(art).toHaveAttribute('data-art',original!)
+  await pre.scrollIntoViewIfNeeded()
+  await expect.poll(()=>pre.textContent()).not.toBe(offscreen)
+})
+
+test('stories render all descriptions and match paper archive heading typography',async({page})=>{
+  await mockApi(page)
+  await page.goto('/stories')
+  const cards=page.locator('.stories-page .editorial-card')
+  await expect(cards).toHaveCount(10)
+  await expect(cards.locator('p')).toHaveCount(10)
+  for(const item of await cards.locator('p').all()) await expect(item).not.toBeEmpty()
+  const typography=await page.locator('#story-selection').evaluate(e=>getComputedStyle(e).font)
+  await page.goto('/paper-materials/newspaper')
+  const heading=page.getByRole('heading',{name:'Газета',level:1})
+  await expect(heading).toBeVisible()
+  expect(await heading.evaluate(e=>getComputedStyle(e).font)).toBe(typography)
+})
+
+test('catalog six-column desktop geometry, icon sorting, compact author chips and tablet sheets',async({page})=>{
+  await mockApi(page)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:1440,height:900})
+  await page.goto('/articles')
+  const controls=page.locator('.catalog-controls')
+  const grid=controls.locator('.catalog-wide'), sort=controls.locator('.order')
+  for(const width of [1200,1440,1920]){
+    await page.setViewportSize({width,height:900})
+    const geometry=await grid.evaluate(e=>{
+      const tracks=getComputedStyle(e).gridTemplateColumns.split(' ').map(parseFloat), gap=parseFloat(getComputedStyle(e).columnGap)
+      const row=e.querySelector('.selectors')!.getBoundingClientRect(), order=e.querySelector('.order')!.getBoundingClientRect()
+      return {tracks,gap,width:row.width,right:row.right,top:row.top,orderLeft:order.left,orderTop:order.top}
+    })
+    expect(geometry.tracks).toHaveLength(12)
+    expect(geometry.width).toBeCloseTo(geometry.tracks.slice(0,6).reduce((a,b)=>a+b,0)+5*geometry.gap,0)
+    expect(geometry.orderLeft).toBeCloseTo(geometry.right+geometry.gap,0)
+    expect(geometry.orderTop).toBeCloseTo(geometry.top,0)
+  }
+  const old=sort.getByRole('button',{name:'Сначала старые'})
+  await expect(old.locator('.app-icon')).toHaveText('arrow_upward')
+  await old.click()
+  await expect(old).toHaveAttribute('aria-pressed','true')
+  await old.press('ArrowLeft')
+  await expect(sort.getByRole('button',{name:'Сначала новые'})).toHaveAttribute('aria-pressed','true')
+  for(const width of [1199,1024,768,390,320]){
+    await page.setViewportSize({width,height:900})
+    await expect(controls.locator('.catalog-wide')).toHaveCount(0)
+    const filter=controls.getByRole('button',{name:'Фильтрация',exact:true})
+    await filter.click()
+    const sheet=controls.getByRole('dialog',{name:'Фильтрация'})
+    await expect(sheet).toBeVisible()
+    const authors=sheet.getByRole('button',{name:'Авторы',exact:true})
+    await authors.click()
+    await expect(sheet.locator('.filter-panel')).toHaveCSS('position','relative')
+    for(const name of ['Анна Иванова','Иван Петров','Александрова-Елизарова Александра Константиновна']){
+      const option=sheet.getByRole('button',{name,exact:true})
+      if(await option.getAttribute('aria-pressed')==='false') await option.click()
+    }
+    await page.keyboard.press('Escape')
+    const chips=sheet.locator('.chosen.people')
+    await expect(chips.locator('button')).toHaveCount(3)
+    await expect(chips).toHaveCSS('flex-direction','row')
+    await expect(chips).toHaveCSS('flex-wrap','wrap')
+    const chip=chips.locator('button').first()
+    await expect(chip).toHaveCSS('padding-left','8px')
+    await expect(chip).toHaveCSS('padding-top','8px')
+    await expect(chip).toHaveCSS('padding-bottom','8px')
+    await expect(chip).toHaveCSS('padding-right','16px')
+    expect(await sheet.evaluate(e=>e.scrollWidth)).toBeLessThanOrEqual(width+1)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+    await expect(filter).toBeFocused()
+    const sorting=controls.getByRole('button',{name:'Сортировка',exact:true})
+    await sorting.click()
+    const sortSheet=controls.getByRole('dialog',{name:'Сортировка'})
+    await expect(sortSheet.getByRole('button',{name:'Сначала новые'})).toHaveAttribute('aria-pressed','true')
+    await page.keyboard.press('Escape')
+    await expect(sortSheet).toHaveCount(0)
+  }
+})
