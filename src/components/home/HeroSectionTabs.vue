@@ -122,13 +122,4 @@ void loadMore()
   }
 }
 
-@media (width < 960px) {
-  .editorial-filters {
-    gap: var(--space-1)
-  }
-
-  .editorial-filters button {
-    padding-inline: var(--space-2)
-  }
-}
 </style>
