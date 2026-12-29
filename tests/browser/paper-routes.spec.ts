@@ -50,5 +50,5 @@ test('canonical paper categories and production URLs resolve to the right archiv
     await expect(page.getByRole('link', {name: 'К архиву'})).toHaveAttribute('href', canonical.slice(0, canonical.lastIndexOf('/')))
   }
   await page.goto('/newspapers/999')
-  await expect(page.getByRole('heading', {name: 'Выпуск не найден'})).toBeVisible()
+  await expect(page.getByRole('heading', {name: '404',exact:true})).toBeVisible()
 })

@@ -198,20 +198,9 @@
   outline-offset: var(--space-1);
 }
 
-.author-heading__socials {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-8);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .reader-section-heading { margin: 0; font: var(--type-reader-heading); }
 .reader-page :focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--space-1); }
 
-.author-heading > div { flex: 1 1 var(--author-content-min); }
-.author-heading__bio { max-width: var(--reader-measure); white-space: pre-line; font: var(--type-reader); }
 
 @media (prefers-reduced-motion: reduce) {
   .reader-page * { transition: none; }

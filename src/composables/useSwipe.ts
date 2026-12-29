@@ -7,9 +7,11 @@ export function useSwipe(onPrevious: () => void, onNext: () => void, threshold =
     let startY = 0
     let blockClick = false
     let pointerId: number | null = null
+    let touchActive = false
     let captureTarget: HTMLElement | null = null
 
     function removeGlobalListeners() {
+        window.removeEventListener('pointerdown', cancelAdditionalTouch)
         window.removeEventListener('pointerup', pointerUp)
         window.removeEventListener('pointercancel', pointerCancel)
         window.removeEventListener('blur', cancel)
@@ -21,6 +23,7 @@ export function useSwipe(onPrevious: () => void, onNext: () => void, threshold =
         dragging.value = false
         dragOffset.value = 0
         pointerId = null
+        touchActive = false
         captureTarget = null
     }
 
@@ -29,11 +32,13 @@ export function useSwipe(onPrevious: () => void, onNext: () => void, threshold =
         reset()
         blockClick = false
         pointerId = event.pointerId
+        touchActive = event.pointerType === 'touch'
         startX = event.clientX
         startY = event.clientY
         dragging.value = true
         captureTarget = event.currentTarget as HTMLElement
 
+        window.addEventListener('pointerdown', cancelAdditionalTouch)
         window.addEventListener('pointerup', pointerUp)
         window.addEventListener('pointercancel', pointerCancel)
         window.addEventListener('blur', cancel)
@@ -49,7 +54,12 @@ export function useSwipe(onPrevious: () => void, onNext: () => void, threshold =
         if (Math.abs(delta) <= Math.abs(event.clientY - startY)) return
         dragOffset.value = delta
         if (Math.abs(delta) >= threshold && !captureTarget?.hasPointerCapture(event.pointerId)) {
-            captureTarget?.setPointerCapture(event.pointerId)
+            // The UA can end a touch before a pending move is delivered.
+            try {
+                captureTarget?.setPointerCapture(event.pointerId)
+            } catch (error) {
+                if (!(error instanceof DOMException) || error.name !== 'NotFoundError') throw error
+            }
         }
     }
 
@@ -68,7 +78,17 @@ export function useSwipe(onPrevious: () => void, onNext: () => void, threshold =
     }
 
     function pointerCancel(event: PointerEvent) {
-        if (event.pointerId === pointerId) reset()
+        if (event.pointerId !== pointerId) return
+        blockClick = Math.abs(dragOffset.value) >= threshold
+        reset()
+    }
+
+    // A second finger can land outside this surface. Do not select an item
+    // when the user began a native pinch gesture instead of a one-finger swipe.
+    function cancelAdditionalTouch(event: PointerEvent) {
+        if (!touchActive || event.pointerType !== 'touch' || event.pointerId === pointerId) return
+        blockClick = true
+        reset()
     }
 
     function suppressClick(event: MouseEvent) {
@@ -79,6 +99,7 @@ export function useSwipe(onPrevious: () => void, onNext: () => void, threshold =
     }
 
     function cancel() {
+        blockClick = false
         reset()
     }
 

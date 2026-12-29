@@ -6,7 +6,7 @@ const cover = 'https://storage.yandexcloud.net/megabyte-media/pdf_covers/spacing
 const tallCover = 'https://storage.yandexcloud.net/megabyte-media/pdf_covers/spacing-tall.jpg'
 const headers = { 'Access-Control-Allow-Origin': '*' }
 
-async function mockPapers(page: Page) {
+async function mockPapers(page: Page, extra = false) {
   let release: () => void = () => {}
   const pending = new Promise<void>(resolve => { release = resolve })
   await page.route('**/*', async route => {
@@ -22,7 +22,7 @@ async function mockPapers(page: Page) {
     }
     if (url.hostname !== 'mbradio.ru' || !url.pathname.startsWith('/api/')) return route.abort()
     const type = url.pathname.includes('/newton/') ? 'newton' : 'newspaper'
-    const items = [shortTitle(type), longTitle].map((title, index) => ({ id: index + 1, title, type, cover: index === 1 ? tallCover : cover, date: '2026-07-01' }))
+    const items = [shortTitle(type), longTitle, ...(extra ? ['Выпуск № 3', 'Выпуск № 4', 'Выпуск № 5', 'Выпуск № 6'] : [])].map((title, index) => ({ id: index + 1, title, type, cover: index === 1 ? tallCover : cover, date: '2026-07-01' }))
     if (url.pathname.startsWith('/api/papers/')) {
       await pending
       return route.fulfill({ json: { count: items.length, results: items, next: null }, headers })
@@ -42,6 +42,7 @@ async function captionGeometry(card: Locator, skeleton = false) {
     const dateBox = date.getBoundingClientRect()
     const frameBox = frame.getBoundingClientRect()
     const imageBox = image?.getBoundingClientRect()
+    const surfaceBox = element.querySelector<HTMLElement>('.editorial-cover__surface')?.getBoundingClientRect()
     const style = getComputedStyle(element)
     return {
       coverGap: titleBox.top - (imageBox?.bottom ?? frameBox.bottom),
@@ -61,6 +62,11 @@ async function captionGeometry(card: Locator, skeleton = false) {
       frameWidth: frameBox.width,
       imageRatio: imageBox ? imageBox.width / imageBox.height : null,
       imageHeight: imageBox?.height ?? null,
+      imageTop: imageBox?.top ?? frameBox.top,
+      surfaceWidth: surfaceBox?.width ?? frameBox.width,
+      surfaceHeight: surfaceBox?.height ?? frameBox.height,
+      surfaceTop: surfaceBox?.top ?? frameBox.top,
+      surfaceLeft: surfaceBox?.left ?? frameBox.left,
       coverToken: parseFloat(style.getPropertyValue('--space-2')),
       dateToken: parseFloat(style.getPropertyValue('--space-1')),
     }
@@ -95,10 +101,16 @@ test('newspaper and NewTone captions use compact token gaps, match skeletons and
     expect(ready.dateGap).toBeCloseTo(ready.dateToken, 0)
     expect(ready.titleHeight).toBeCloseTo(ready.titleLine, 0)
     expect(ready.titleHeight).toBeCloseTo(loading.titleHeight, 0)
-    expect(ready.frameHeight).toBeCloseTo(loading.frameHeight, 0)
+    const compact = await page.evaluate(() => matchMedia('(width < 768px)').matches)
+    if (compact) {
+      expect(ready.frameHeight).toBeLessThan(loading.frameHeight)
+      expect(ready.frameHeight).toBeCloseTo(ready.imageHeight!, 0)
+    } else {
+      expect(ready.frameHeight).toBeCloseTo(loading.frameHeight, 0)
+      expect(ready.imageHeight).toBeLessThan(ready.frameHeight)
+    }
     expect(ready.frameWidth).toBeCloseTo(loading.frameWidth, 0)
     expect(ready.imageRatio).toBeCloseTo(1.5, 2)
-    expect(ready.imageHeight).toBeLessThan(ready.frameHeight)
 
     const long = cards.filter({ has: page.getByRole('heading', { name: longTitle, exact: true }) })
     await long.locator('img').scrollIntoViewIfNeeded()
@@ -117,6 +129,23 @@ test('newspaper and NewTone captions use compact token gaps, match skeletons and
       expect(aligned.textAlign).toBe('left')
       expect(aligned.coverGap).toBeCloseTo(aligned.coverToken, 0)
       expect(aligned.dateGap).toBeCloseTo(aligned.dateToken, 0)
+      if (compact) {
+        expect(aligned.surfaceWidth).toBeCloseTo(aligned.imageWidth, 0)
+        expect(aligned.surfaceHeight).toBeCloseTo(aligned.imageHeight!, 0)
+        expect(aligned.surfaceLeft).toBeCloseTo(aligned.imageLeft, 0)
+        expect(aligned.surfaceTop).toBeCloseTo(aligned.imageTop, 0)
+        expect(aligned.frameHeight).toBeCloseTo(aligned.imageHeight!, 0)
+      }
+    }
+    // In the single-column archive the visual gap is the real row gap,
+    // not the row gap plus the unoccupied part of the next cover frame.
+    if (compact) {
+      const gap = await card.evaluate(element => {
+        const date = element.querySelector('.editorial-meta')!.getBoundingClientRect()
+        const nextImage = element.nextElementSibling!.querySelector('img')!.getBoundingClientRect()
+        return nextImage.top - date.bottom
+      })
+      expect(gap).toBeCloseTo(32, 0)
     }
   }
 
@@ -135,12 +164,27 @@ test('newspaper and NewTone captions use compact token gaps, match skeletons and
     expect(resized.imageLeft).toBeGreaterThan(resized.frameLeft)
     expect(resized.coverGap).toBeCloseTo(resized.coverToken, 0)
     expect(resized.dateGap).toBeCloseTo(resized.dateToken, 0)
+    if (width < 768) {
+      expect(resized.surfaceWidth).toBeCloseTo(resized.imageWidth, 0)
+      expect(resized.surfaceHeight).toBeCloseTo(resized.imageHeight!, 0)
+    } else {
+      expect(resized.surfaceWidth).toBeCloseTo(resized.frameWidth, 0)
+      expect(resized.surfaceHeight).toBeCloseTo(resized.frameHeight, 0)
+    }
   }
+  await page.setViewportSize({ width: 390, height: 900 })
   await page.goto('/?hero=old')
   const home = page.locator('#hero-print .editorial-card--paper').first()
   await expect(home).toBeVisible()
   expect(await home.locator('.editorial-card__copy').evaluate(el => getComputedStyle(el).textAlign)).toBe('center')
   expect(await home.locator('.editorial-card__copy').getAttribute('style')).toBeNull()
+  await expect(home).not.toHaveClass(/editorial-card--paper-archive/)
+  const homeSurface = await home.evaluate(element => {
+    const frame = element.querySelector('.editorial-cover')!.getBoundingClientRect()
+    const surface = element.querySelector('.editorial-cover__surface')!.getBoundingClientRect()
+    return { frameHeight: frame.height, surfaceHeight: surface.height }
+  })
+  expect(homeSurface.surfaceHeight).toBeCloseTo(homeSurface.frameHeight, 0)
 })
 
 test('non-paper archive cards retain their original spacing', async ({ page }) => {
@@ -154,4 +198,80 @@ test('non-paper archive cards retain their original spacing', async ({ page }) =
   })
   expect(spacing[0]).toBe(spacing[1])
   expect(spacing[2]).toBe(spacing[3])
+})
+
+test('paper archive row gap is 32px across viewports; skeleton matches and columns stay unchanged', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:390,height:844})
+  const release = await mockPapers(page,true)
+  await page.goto('/paper-materials/newspaper')
+  const grid=page.locator('#newspapers-list')
+  await expect(grid.locator('.editorial-skeleton--paper').first()).toBeVisible()
+  await expect(grid).toHaveCSS('row-gap','32px')
+  await expect(grid).toHaveCSS('column-gap','16px')
+  release()
+  await expect(grid.locator('.editorial-card--paper')).toHaveCount(6)
+  const rowGap=await grid.evaluate(el=>{
+    const cards=[...el.querySelectorAll('.editorial-card--paper')].map(card=>card.getBoundingClientRect())
+    return cards[2].top-Math.max(cards[0].bottom,cards[1].bottom)
+  })
+  expect(rowGap).toBeCloseTo(32,0)
+  const expectVisualGap = async (archive: Locator) => {
+    // The third (short) image previously sat in a tall reserved frame, so
+    // measuring only the card rectangle falsely reported a correct 32px gap.
+    for (const index of [1, 2]) {
+      const image = archive.locator('.editorial-card--paper').nth(index).locator('img')
+      await image.scrollIntoViewIfNeeded()
+      await expect(image).toHaveClass(/decoded-image--ready/)
+    }
+    const gap = await archive.evaluate(element => {
+      const cards = element.querySelectorAll('.editorial-card--paper')
+      const date = cards[1].querySelector('.editorial-meta')!.getBoundingClientRect()
+      const next = cards[2].querySelector('img')!.getBoundingClientRect()
+      return next.top - date.bottom
+    })
+    expect(gap).toBeCloseTo(32,0)
+  }
+  await expectVisualGap(grid)
+  await page.getByRole('navigation',{name:'Тип издания'}).getByRole('link',{name:'NewTone'}).click()
+  const magazine=page.locator('#magazine-list')
+  await expect(magazine.locator('.editorial-card--paper')).toHaveCount(6)
+  await expectVisualGap(magazine)
+  for(const [width,gap,horizontal] of [[390,32,16],[767,32,16],[768,32,20],[1440,32,24],[390,32,16]]) {
+    await page.setViewportSize({width,height:900})
+    await expect(magazine).toHaveCSS('row-gap',gap+'px')
+    await expect(magazine).toHaveCSS('column-gap',horizontal+'px')
+  }
+  await page.goto('/showcase.html')
+  await expect(page.locator('#showcase-editorial-list')).toHaveCSS('row-gap','32px')
+})
+
+test('lazy paper image has a nonzero loading box and returns to intrinsic geometry after decode',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:390,height:844})
+  const release = await mockPapers(page)
+  let releaseImages!:()=>void
+  const images = new Promise<void>(resolve=>{releaseImages=resolve})
+  await page.route('**/_next/image?**',async route=>{
+    await images
+    return route.fallback()
+  })
+  await page.goto('/paper-materials/newspaper')
+  release()
+  const card=page.locator('.editorial-card--paper').first()
+  const image=card.locator('img')
+  await expect(image).toHaveClass(/decoded-image--loading/)
+  const size=await image.evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,loading:(el as HTMLImageElement).loading}))
+  expect(size.loading).toBe('lazy')
+  expect(size.width).toBeGreaterThan(0)
+  expect(size.height).toBeGreaterThan(0)
+  releaseImages()
+  await image.scrollIntoViewIfNeeded()
+  await expect(image).toHaveClass(/decoded-image--ready/)
+  const ready=await captionGeometry(card)
+  expect(ready.imageRatio).toBeCloseTo(1.5,2)
+  expect(ready.frameHeight).toBeCloseTo(ready.imageHeight!,0)
+  expect(ready.surfaceWidth).toBeCloseTo(ready.imageWidth,0)
+  expect(ready.surfaceHeight).toBeCloseTo(ready.imageHeight!,0)
+  expect(ready.frameHeight).toBeLessThan(size.height)
 })

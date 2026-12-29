@@ -71,11 +71,11 @@ watch(() => route.fullPath, () => {
 })
 
 const links: MobileNavLink[] = [
-  {to: '/articles', label: 'Статьи', icon: 'article'},
-  {to: '/podcasts', label: 'Подкасты', icon: 'podcasts'},
-  {to: '/paper-materials', label: 'На бумаге', icon: 'newspaper'},
-  {to: '/stories', label: 'Большие истории', icon: 'auto_stories'},
-  {to: '/about', label: 'О нас', icon: 'info'},
+  {to: '/articles', label: 'Статьи'},
+  {to: '/podcasts', label: 'Подкасты'},
+  {to: '/paper-materials', label: 'На бумаге'},
+  {to: '/stories', label: 'Большие истории'},
+  {to: '/about', label: 'О нас'},
 ]
 
 function openSearch() {
@@ -99,7 +99,7 @@ function submitSearch() {
 </script>
 
 <template>
-  <header ref="header" class="header tw:sticky tw:block tw:mx-auto tw:px-3 tw:py-2 tw:overflow-hidden tw:layer-header tw:no-border tw:rounded-pill tw:bg-page tw:shadow-header"
+  <header ref="header" class="header tw:sticky tw:block tw:page-container tw:mx-auto tw:px-3 tw:py-2 tw:overflow-hidden tw:layer-header tw:no-border tw:rounded-pill tw:bg-page tw:shadow-header"
           :class="{ 'header--search': searchOpen, 'header--scroll-hidden': hiddenOnScroll && !searchOpen && !menuOpen }">
     <Transition name="header-swap" mode="out-in" @after-enter="afterSwap" @before-leave="presence.leave" @before-enter="presence.enter" @after-leave="presence.done" @leave-cancelled="presence.enter">
       <form v-if="searchOpen" key="search" class="header-search tw:w-full tw:h-full tw:grid tw:items-center tw:gap-2" role="search" @submit.prevent="submitSearch">

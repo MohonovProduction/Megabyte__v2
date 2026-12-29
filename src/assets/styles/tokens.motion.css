@@ -26,12 +26,24 @@
     --motion-progress: var(--motion-feedback);
     --motion-spatial-panel: var(--motion-panel);
     --motion-spatial-list: var(--motion-list);
+    --motion-ascii-frame: var(--motion-spatial-list);
     --motion-spatial-exit: var(--motion-feedback);
     --motion-spatial-offset: var(--motion-list-offset);
+    /* Text links reveal inside the already-moving menu surface. */
+    --motion-menu-item-duration: var(--motion-feedback);
+    --motion-menu-item-stagger: 30ms;
+    --motion-menu-item-offset: var(--space-1);
     /* Local positional spring only: never drive the surrounding layout with it. */
     --motion-filter-reveal-visual-duration: var(--motion-list);
     --motion-filter-reveal-bounce: .4;
     --motion-filter-reveal-offset: var(--space-6);
+    /* Native mobile sheets: restrained positional overshoot on entry, then
+       anticipation and a complete slide on exit. A slower monotonic fade
+       keeps the moving sheet visible rather than disappearing in place. */
+    --motion-sheet-enter-easing: cubic-bezier(.18, 1, .32, 1.08);
+    --motion-sheet-exit-duration: var(--motion-spatial-panel);
+    --motion-sheet-exit-easing: cubic-bezier(.48, -.22, .7, 1);
+    --motion-sheet-exit-opacity-easing: cubic-bezier(.68, 0, .8, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -50,6 +62,8 @@
         --motion-resize-anticipation-duration: 0ms;
         --motion-resize-anticipation-ratio: 0;
         --motion-resize-anticipation-max: 0px;
+        --motion-menu-item-stagger: 0ms;
+        --motion-ascii-frame: 0ms;
         --motion-filter-reveal-visual-duration: 0ms;
         --motion-filter-reveal-bounce: 0;
     }

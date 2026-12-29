@@ -3,11 +3,6 @@
   animation: none;
 }
 
-.site-shell:has(.editorial-home--front) {
-  --container-max: var(--home-container-max);
-  --page-gutter: var(--home-gutter);
-}
-
 .editorial-home--front {
   --section-gap: var(--home-section-gap);
   --heading-gap: var(--home-heading-gap);
@@ -33,7 +28,6 @@
 .site-shell--editorial .header {
   background: var(--color-background);
   backdrop-filter: none;
-  width: min(var(--container-max), calc(100% - var(--page-gutter) * 2));
 }
 
 .site-shell--editorial .header .nav .router-link-active {
@@ -233,6 +227,37 @@
   max-height: 100%;
   min-height: 0;
   object-fit: contain;
+}
+
+/* A native lazy image must have a nonzero box before its intrinsic size
+   is known. In mobile WebKit an auto/auto paper image can remain deferred
+   forever inside the reserved frame, even after its resource is requested.
+   The decoded image immediately resumes its natural, uncropped dimensions. */
+.editorial-card--paper .editorial-cover img.decoded-image--loading {
+  width: 100%;
+  height: 100%;
+}
+
+/* A mobile archive is a single-column reading flow, not a row of equally
+   sized book frames. Keep the placeholder's reserved frame until decode,
+   then let the actual cover determine the card's block size. The frame
+   remains the inline-size reference for the existing uncropped height cap. */
+@media (width < 768px) {
+  .editorial-card--paper-archive .editorial-cover:has(img.decoded-image--ready) {
+    aspect-ratio: auto;
+    container-type: inline-size;
+  }
+  .editorial-card--paper-archive .editorial-cover__surface:has(> img.decoded-image--ready) {
+    position: relative;
+    inset: auto;
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  .editorial-card--paper-archive .editorial-cover img.decoded-image--ready {
+    max-height: calc(100cqi / (var(--paper-cover-frame)));
+  }
 }
 
 .editorial-list-frame {

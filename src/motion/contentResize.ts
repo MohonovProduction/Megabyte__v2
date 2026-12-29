@@ -22,14 +22,17 @@ function width(el: HTMLElement) {
 function attach(el: HTMLElement, key: Key) {
   if (key === undefined) return
   const original = el.style.inlineSize
-  const value = useMotionValue(0)
+  let value = useMotionValue(0)
   let reduced = false
   let pending: { from: number; interrupted: boolean; velocity: number } | undefined
   let generation = 0
   let control: ReturnType<typeof animate> | undefined
-  const write = value.on('change', next => {
-    el.style.inlineSize = Math.max(0, next) + 'px'
-  })
+  // A deferred instant update can outlive stop() (for example CSS reduced
+  // motion resolves before the MediaQueryList change event). Only the
+  // current resize generation may paint; stale values cannot re-lock width.
+  function write(version: number, next: number) {
+    if (version === generation && !reduced) el.style.inlineSize = Math.max(0, next) + 'px'
+  }
   function restore() {
     generation++
     control?.stop()
@@ -44,6 +47,7 @@ function attach(el: HTMLElement, key: Key) {
     control = animate(value, to, {
       ...(transient ? springTransition(tokens.resize.duration, 0, reduced) : resizeTransition(tokens, reduced, growing)),
       ...(velocity === undefined ? {} : { velocity }),
+      onUpdate: next => write(version, next),
       onComplete: () => { if (version === generation) restore() },
     })
   }
@@ -62,7 +66,7 @@ function attach(el: HTMLElement, key: Key) {
       generation++
       control?.stop()
       control = undefined
-      if (!wasAnimating || Math.abs(value.get() - from) > 1) value.jump(from)
+      value = useMotionValue(from)
       pending = { from, interrupted: wasAnimating, velocity }
       el.style.inlineSize = from + 'px'
       el.setAttribute('data-content-resizing', '')
@@ -81,10 +85,14 @@ function attach(el: HTMLElement, key: Key) {
       el.setAttribute('data-content-resizing', '')
       const version = generation
       const tokens = resolveMotionTokens(el)
+      // A zero-duration role should leave natural layout immediately, not
+      // schedule a Motion frame that has no cancellable playback control.
+      if (tokens.resize.duration === 0) { restore(); return }
       const preparation = interrupted || transient ? undefined : resizeAnticipation(tokens, from, to)
       if (preparation !== undefined) {
         control = animate(value, preparation, {
           type: 'tween', duration: tokens.resize.anticipationDuration, ease: 'easeOut',
+          onUpdate: next => write(version, next),
           onComplete: () => spring(to, false, version),
         })
       } else {
@@ -93,7 +101,6 @@ function attach(el: HTMLElement, key: Key) {
     },
     dispose() {
       restore()
-      write()
       stopPreferences()
       window.removeEventListener('resize', restore)
     },

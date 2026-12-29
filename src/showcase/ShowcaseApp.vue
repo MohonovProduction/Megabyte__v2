@@ -2,6 +2,7 @@
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { ref } from 'vue'
 import DialogSheet from '@/components/molecules/DialogSheet.vue'
+import NotFoundState from '@/components/molecules/NotFoundState.vue'
 import PageStatus from '@/components/molecules/PageStatus.vue'
 import AvatarImage from '@/components/atoms/AvatarImage.vue'
 import ArticleCard from '@/components/molecules/ArticleCard.vue'
@@ -18,6 +19,7 @@ import EditorialExamples from './EditorialExamples.vue'
 import LatestReleaseHero, { type ReleaseHeroStage } from '@/components/layout/LatestReleaseHero.vue'
 import samplePaperCover from './paper-cover.svg'
 import { demoEpisodes } from './podcastFixtures'
+import CookieBanner from '@/components/layout/CookieBanner.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 import MobileMenu from '@/components/layout/MobileMenu.vue'
@@ -35,7 +37,8 @@ const catalog = ref(emptyFilters())
 const sampleCard = { id: 1, title: 'Демонстрационная статья', excerpt: 'Текст редакционной карточки', cover: samplePaperCover, date: '25 декабря', topic: 'science' as const }
 const chipSelected = ref(false)
 const demoMenuOpen = ref(false)
-const demoNavLinks = [{ label: 'Статьи', icon: 'article', to: '/articles' }, { label: 'Подкасты', icon: 'podcasts', to: '/podcasts' }]
+const cookieDemoVisible = ref(true)
+const demoNavLinks = [{ label: 'Статьи', to: '/articles' }, { label: 'Подкасты', to: '/podcasts' }, { label: 'На бумаге', to: '/paper-materials' }, { label: 'Большие истории', to: '/stories' }, { label: 'О нас', to: '/about' }]
 function preventExternalNavigation(event: MouseEvent) {
   const link = (event.target as HTMLElement)?.closest<HTMLAnchorElement>('a[href]')
   if (link && /^https?:/.test(link.href) && new URL(link.href).origin !== window.location.origin) event.preventDefault()
@@ -62,7 +65,7 @@ const samplePaper = { title: 'Как студенческая редакция �
 </script>
 
 <template>
-  <div class="site-shell--editorial showcase" @click.capture="preventExternalNavigation">
+  <div class="site-shell--editorial showcase tw:page-container tw:mx-auto" @click.capture="preventExternalNavigation">
     <a class="showcase__skip" href="#showcase-main">К примерам</a>
     <header class="showcase__header">
       <p class="editorial-meta">Мегабайт / дизайн-система</p>
@@ -186,6 +189,15 @@ const samplePaper = { title: 'Как студенческая редакция �
           </template>
 
           <template v-else-if="section.id === 'layout'">
+            <div id="grid-contract-demo" class="showcase__sample">
+              <h3>Grid System · 4 / 8 / 12</h3>
+              <p class="editorial-meta">Общий внешний контейнер до 1280 px; поля 16 / 24 / 48, зазоры 16 / 20 / 24 px. Количество колонок зависит от ширины окна.</p>
+              <div class="grid-example tw:grid tw:grid-cols-page tw:gap-x-column tw:overflow-hidden" aria-hidden="true">
+                <span v-for="column in 12" :key="column" class="tw:bg-control tw:rounded-small tw:overflow-hidden tw:grid tw:place-items-center tw:type-meta">{{ column }}</span>
+              </div>
+              <div class="grid-example__reader tw:w-full tw:max-w-reader tw:mx-auto tw:bg-control tw:p-3 tw:rounded-small tw:type-body">Вложенная мера статьи · до 65ch</div>
+              <div class="grid-example__pdf tw:w-full tw:mx-auto tw:bg-control tw:p-3 tw:rounded-small tw:type-body">Вложенная ширина PDF · до 960px</div>
+            </div>
             <div class="showcase__sample">
               <h3>«Главное» · редакционная сетка</h3>
               <p class="editorial-meta">Сетка страницы на собственных скелетонах: широкий блок и колонка компактных материалов.</p>
@@ -220,13 +232,22 @@ const samplePaper = { title: 'Как студенческая редакция �
               <SiteHeader/>
             </div>
             <div id="mobile-menu-demo" class="showcase__sample showcase__menu-demo">
-              <h3>MobileMenu · меню, Escape и возврат фокуса</h3>
+              <h3>MobileMenu · текстовое меню, последовательное появление, Escape и возврат фокуса</h3>
               <MobileMenu :open="demoMenuOpen" :links="demoNavLinks" @toggle="demoMenuOpen = !demoMenuOpen" @close="demoMenuOpen = false"/>
             </div>
             <div class="showcase__sample">
               <h3>SiteFooter · тёмный подвал</h3>
               <p class="editorial-meta">Предпросмотр каркаса. Ссылки внутри примера неактивны.</p>
               <SiteFooter inert/>
+            </div>
+            <div id="cookie-notice-demo" class="showcase__sample">
+              <h3>CookieBanner · уведомление</h3>
+              <CookieBanner inline :visible="cookieDemoVisible" @dismiss="cookieDemoVisible = false"/>
+              <BaseButton v-if="!cookieDemoVisible" @click="cookieDemoVisible = true">Показать уведомление</BaseButton>
+            </div>
+            <div id="not-found-demo" class="showcase__sample">
+              <h3>NotFoundState · единая страница ошибки</h3>
+              <NotFoundState inline/>
             </div>
             <PodcastExamples level="layout"/>
           </template>
@@ -243,9 +264,7 @@ const samplePaper = { title: 'Как студенческая редакция �
 
 <style scoped>
 .showcase {
-  max-inline-size: var(--container-max);
-  margin-inline: auto;
-  padding: var(--space-8) var(--page-gutter) var(--section-gap);
+  padding-block: var(--space-8) var(--section-gap);
 }
 .showcase__skip {
   position: absolute;
@@ -313,9 +332,11 @@ const samplePaper = { title: 'Как студенческая редакция �
   display: grid; position: static; inline-size: min(100%, 16rem); gap: var(--space-1); padding: var(--space-2);
   background: var(--surface-control); border-radius: var(--radius-card); box-shadow: none;
 }
-.showcase__menu-demo :deep(.mobile-menu a) { display: flex; align-items: center; min-block-size: var(--size-tap); gap: var(--space-2); padding-inline: var(--space-2); }
+.showcase__menu-demo :deep(.mobile-menu a) { display: flex; align-items: center; min-block-size: var(--size-tap); padding-inline: var(--space-2); }
 .showcase__sample :deep(.footer) { padding: 0; }
 .showcase__sample :deep(.footer__inner) { width: 100%; }
+.grid-example { grid-template-rows: var(--space-10); grid-auto-rows: 0; }
+.grid-example__pdf { max-inline-size: var(--reader-cover-width); }
 .showcase__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 @media (min-width: 1200px) {
   .showcase__content { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); }

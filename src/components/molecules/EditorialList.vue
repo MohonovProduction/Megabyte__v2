@@ -13,6 +13,7 @@ const props = defineProps<{
   placeholders: number
   pagination?: SwipePagination
   variant?: 'paper' | 'episode' | 'article' | 'series'
+  incremental?: boolean
 }>()
 const columnClass = computed(() => {
   const names = props.gridClass.split(/\s+/)
@@ -100,7 +101,10 @@ onBeforeUpdate(() => {
   if (!host || pageTransition.value || dragging.value || props.loading || reduced) return
   const origin = host.getBoundingClientRect()
   const from = layoutHeight.capture()
-  if (from !== undefined && origin.height && !props.placeholders) {
+  // An append-only feed reveals rows below the retained content. Keep its
+  // natural block size so the sentinel is observed after actual insertion,
+  // not at the old position while a measured-height tween is running.
+  if (!props.incremental && from !== undefined && origin.height && !props.placeholders) {
     void nextTick(() => {
       if (!pageTransition.value && !dragging.value && !reduced) layoutHeight.play(from)
     })
@@ -164,7 +168,7 @@ onScopeDispose(() => {
        :class="{ 'editorial-list-frame--swipe': pagination && pagination.pages > 1, 'editorial-list-frame--dragging': dragging, 'editorial-list-frame--changing': pageTransition }"
        @pointerdown="swipe.pointerDown" @wheel="swipe.wheel" @dragstart="preventNativeDrag" @click.capture="swipe.suppressClick">
     <TransitionGroup :id="id" tag="div" name="editorial-list" :css="!pageTransition" @leave="finishLeave"
-                     class="editorial-grid tw:grid tw:gap-y-8 tw:gap-x-column tw:items-start" :class="[gridClass, columnClass]" :style="pagination ? { '--page-swipe-offset': `${offset}px` } : undefined" :aria-busy="loading">
+                     class="editorial-grid tw:grid tw:gap-x-column tw:gap-y-8 tw:items-start" :class="[gridClass, columnClass]" :style="pagination ? { '--page-swipe-offset': `${offset}px` } : undefined" :aria-busy="loading">
       <slot/>
       <EditorialSkeleton v-for="index in placeholders" :key="`skeleton-${index}`" :variant="variant" :aligned-paper="variant === 'paper'"/>
     </TransitionGroup>

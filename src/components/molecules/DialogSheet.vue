@@ -237,4 +237,28 @@ defineExpose({open, close})
     .dialog-sheet[open]::backdrop { opacity: 0; }
   }
 }
+
+/* The native dialog/display/overlay transitions retain sole ownership of the
+   sheet on both engines. Mobile exit has a dedicated duration and late fade so
+   the panel remains visible during the actual slide. Desktop motion and the
+   existing native lifecycle stay unchanged. */
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
+  .dialog-sheet.toc-sheet {
+    --sheet-closed-offset: calc(100% + var(--toc-sheet-edge));
+  }
+  .dialog-sheet:not([open]), .dialog-sheet[open][data-sheet-closing] {
+    transition-duration: var(--motion-sheet-exit-duration);
+    transition-timing-function: var(--motion-sheet-exit-opacity-easing),
+                                var(--motion-sheet-exit-easing),
+                                var(--motion-easing), var(--motion-easing);
+  }
+  .dialog-sheet:not([open])::backdrop, .dialog-sheet[open][data-sheet-closing]::backdrop {
+    transition-duration: var(--motion-sheet-exit-duration);
+    transition-timing-function: var(--motion-sheet-exit-opacity-easing), var(--motion-easing), var(--motion-easing);
+  }
+  .dialog-sheet[open]:not([data-sheet-closing]) {
+    transition-timing-function: var(--motion-easing), var(--motion-sheet-enter-easing),
+                                var(--motion-easing), var(--motion-easing);
+  }
+}
 </style>

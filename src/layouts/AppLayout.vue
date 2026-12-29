@@ -5,6 +5,8 @@ import PodcastPlayer from '@/components/layout/PodcastPlayer.vue'
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useReaderPanelStack } from '@/composables/useReaderPanelStack'
+import CookieBanner from '@/components/layout/CookieBanner.vue'
+import {useCookieNotice} from '@/composables/useCookieNotice'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 const presence = useLeavingPresence()
@@ -15,6 +17,7 @@ const {
   shell, podcastCard, readerCard, hasPlayer, fullscreen, readerVisible, shared, front, preview,
   playerInteractive, readerInteractive, switchLabel, raisedReader, geometry, reveal, hidePreview, swap,
 } = useReaderPanelStack(paperIssue)
+const {acknowledged: cookieAcknowledged,dismiss: dismissCookieNotice} = useCookieNotice()
 const theme = computed(() => (reader.has(String(route.name)) || route.meta.paperIssue) ? 'reader' : 'editorial')
 watch(() => route.path, path => {
   updateMetadata(path, route.name === 'not-found' ? { title: 'Страница не найдена' } : undefined)
@@ -33,6 +36,7 @@ watch(() => route.path, path => {
       </RouterView>
     </main>
     <SiteFooter />
+    <CookieBanner :visible="!cookieAcknowledged && !fullscreen" :stack="shell" @dismiss="dismissCookieNotice"/>
     <div ref="shell" class="floating-panel-stack tw:fixed tw:layer-player"
          :class="{
            'floating-panel-stack--has-player': hasPlayer,
@@ -61,3 +65,8 @@ watch(() => route.path, path => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Native and fallback fullscreen must not paint the notice during exit. */
+.site-shell:has(.floating-panel-stack--fullscreen) :deep(.cookie-banner) { visibility: hidden; }
+</style>

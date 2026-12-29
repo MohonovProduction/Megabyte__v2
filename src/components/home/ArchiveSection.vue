@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="T">
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import {useGridPagination} from '@/composables/useGridPagination'
-import {onScopeDispose, ref} from 'vue'
+import {useInfiniteContent} from '@/composables/useInfiniteContent'
+import {computed, onScopeDispose, ref} from 'vue'
 import type {ContentPage} from '@/api/content'
 import ContentPagination from '@/components/molecules/ContentPagination.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
@@ -16,20 +17,34 @@ const props = defineProps<{
   paper?: boolean
   catalog?: boolean
   pageHeading?: boolean
+  infinite?: boolean
 }>()
 const section = ref<HTMLElement>()
+const tail = ref<HTMLElement>()
 let controller: AbortController | undefined
 
-
-const {items, page, total, pageCount, loading, error, requestedSize, selectPage, selectSize, retry} =
-    useNumberedContent((offset, limit) => {
-      controller?.abort()
-      controller = new AbortController()
-      return props.fetchPage(offset, limit, controller.signal)
-    })
-
-useGridPagination(section, selectSize)
+// A section's presentation mode is fixed for its route instance. Only the
+// dedicated paper archives opt in; home and topic sections remain numbered.
+const incremental = props.infinite ? useInfiniteContent(section, tail, props.fetchPage, props.itemKey) : undefined
+const numbered = props.infinite ? undefined : useNumberedContent((offset, limit) => {
+  controller?.abort()
+  controller = new AbortController()
+  return props.fetchPage(offset, limit, controller.signal)
+})
+if (numbered) useGridPagination(section, numbered.selectSize)
 onScopeDispose(() => controller?.abort())
+
+const items = computed(() => incremental?.items.value ?? numbered?.items.value ?? [])
+const loading = computed(() => incremental?.loading.value ?? numbered?.loading.value ?? false)
+const error = computed(() => incremental?.error.value ?? numbered?.error.value ?? false)
+const empty = computed(() => incremental?.empty.value ?? !items.value.length)
+const more = computed(() => incremental?.more.value ?? false)
+const placeholders = computed(() => incremental?.placeholders.value ?? (loading.value && !items.value.length ? numbered?.requestedSize.value ?? 0 : 0))
+const pagination = computed(() => numbered ? {page:numbered.page.value, pages:numbered.pageCount.value} : undefined)
+const pending = computed(() => !numbered?.total.value)
+const showPagination = computed(() => !!numbered && (numbered.total.value || loading.value))
+const selectPage = (page: number) => numbered?.selectPage(page)
+const retry = () => incremental ? incremental.load() : numbered?.retry()
 defineExpose({retry})
 </script>
 
@@ -42,12 +57,18 @@ defineExpose({retry})
         :grid-class="catalog ? 'series-grid series-grid--catalog' : paper ? 'editorial-grid--paper' : 'editorial-grid--articles'"
         :variant="catalog ? 'series' : paper ? 'paper' : undefined"
         :loading="loading"
-        :placeholders="loading && !items.length ? requestedSize : 0"
-        :pagination="{ page, pages: pageCount }" @page-change="selectPage"
+        :placeholders="placeholders"
+        :pagination="pagination" :incremental="infinite" @page-change="selectPage"
     >
       <slot v-for="item in items" :key="itemKey(item)" :item="item"/>
     </EditorialList>
-    <ContentStatus :loading="loading" :error="error" :empty="!items.length" :list-id="`${id}-list`" @load="retry"/>
-    <ContentPagination v-if="total || loading" :pending="!total" :page="page" :pages="pageCount" :label="title" :list-id="`${id}-list`" @page-change="selectPage"/>
+    <div v-if="infinite" ref="tail" class="tw:min-h-1" data-feed-tail>
+      <ContentStatus :loading="loading" :error="error" :empty="empty" :more="more" :list-id="`${id}-list`"
+                     align="center" visible-loading more-label="Загрузить ещё" @load="retry"/>
+    </div>
+    <template v-else>
+      <ContentStatus :loading="loading" :error="error" :empty="empty" :list-id="`${id}-list`" @load="retry"/>
+      <ContentPagination v-if="pagination && showPagination" :pending="pending" :page="pagination.page" :pages="pagination.pages" :label="title" :list-id="`${id}-list`" @page-change="selectPage"/>
+    </template>
   </section>
 </template>

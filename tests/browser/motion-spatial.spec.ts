@@ -88,23 +88,23 @@ test('keyed and mounted panel swaps keep one accessible surface through interrup
 })
 
 test('pagination retains current visual offset, only one inert snapshot, and snaps on reduced motion', async ({page})=>{
-  const papers=Array.from({length:80},(_,i)=>({id:i+1,title:`Выпуск ${i+1}`,date:'2026-12-01',type:'newspaper'}))
+  const articles=Array.from({length:80},(_,i)=>({id:i+1,title:`Статья ${i+1}`,published_date:'2026-12-01',topic:'science'}))
   await page.route('https://mbradio.ru/api/**', route=>{
     const url=new URL(route.request().url()),offset=Number(url.searchParams.get('offset')??0),limit=Number(url.searchParams.get('limit')??10)
-    const result=url.pathname.startsWith('/api/papers/newspaper')?{count:papers.length,results:papers.slice(offset,offset+limit),next:offset+limit<papers.length?'next':null}:{count:0,results:[],next:null}
+    const result=url.pathname==='/api/catalog/'?{count:articles.length,results:articles.slice(offset,offset+limit)}:{count:0,results:[],next:null}
     return route.fulfill({json:result,headers:{'Access-Control-Allow-Origin':'*'}})
   })
-  await page.goto('/paper-materials/newspaper')
-  const nav=page.getByRole('navigation',{name:'Пагинация — Газета'})
+  await page.goto('/topics/science')
+  const nav=page.getByRole('navigation',{name:'Пагинация — Наука'})
   const next=nav.getByRole('button',{name:'Следующая страница'})
-  const grid=page.locator('#newspapers-list')
+  const grid=page.locator('#topic-list')
   const frame=grid.locator('..')
   await expect(grid.locator('.editorial-card')).not.toHaveCount(0)
   // Seek the real WAAPI animations to an in-progress frame in the browser.
   // Separate Playwright polling/click round trips could consume the positive
   // part of the second snapshot's trajectory on a slower CI renderer.
   const first=await next.evaluate(async (button:HTMLButtonElement)=>{
-    const grid=document.querySelector<HTMLElement>('#newspapers-list')!
+    const grid=document.querySelector<HTMLElement>('#topic-list')!
     const host=grid.parentElement!
     const production=getComputedStyle(host).getPropertyValue('--motion-pagination').trim()
     host.style.setProperty('--motion-pagination','1200ms')
@@ -132,7 +132,7 @@ test('pagination retains current visual offset, only one inert snapshot, and sna
   await expect(frame.locator('.editorial-page-snapshot')).toHaveAttribute('aria-hidden','true')
   await expect(frame.locator('.editorial-page-snapshot')).toHaveAttribute('inert','')
   const second=await next.evaluate(async (button:HTMLButtonElement)=>{
-    const grid=document.querySelector<HTMLElement>('#newspapers-list')!
+    const grid=document.querySelector<HTMLElement>('#topic-list')!
     const host=grid.parentElement!
     const before=new DOMMatrix(getComputedStyle(grid).transform).m41
     const old=host.querySelector('.editorial-page-snapshot')
@@ -179,8 +179,9 @@ test('native sheet has a real bounded visual exit on both engines and can reopen
   const result=await dialog.evaluate(async el=>{
     const sheet=el as HTMLDialogElement
     const overlay=CSS.supports('overlay:auto')
-    const actual=getComputedStyle(sheet).getPropertyValue('--motion-spatial-exit').trim()
-    sheet.style.setProperty('--motion-spatial-exit','800ms')
+    const exitToken=matchMedia('(max-width: 800px)').matches?'--motion-sheet-exit-duration':'--motion-spatial-exit'
+    const actual=getComputedStyle(sheet).getPropertyValue(exitToken).trim()
+    sheet.style.setProperty(exitToken,'800ms')
     sheet.querySelector<HTMLButtonElement>('button')!.click()
     const samples:{open:boolean;display:string;opacity:number;closing:boolean}[]=[]
     const start=performance.now()
@@ -190,10 +191,10 @@ test('native sheet has a real bounded visual exit on both engines and can reopen
       samples.push({open:sheet.open,display:style.display,opacity:Number(style.opacity),closing:sheet.hasAttribute('data-sheet-closing')})
       if(!sheet.open && style.display==='none')break
     }
-    sheet.style.removeProperty('--motion-spatial-exit')
+    sheet.style.removeProperty(exitToken)
     return {overlay,actual,samples}
   })
-  expect(result.actual).toBe('180ms')
+  expect(result.actual).toBe((page.viewportSize()?.width??1440)<=800?'400ms':'180ms')
   const intermediate=result.samples.filter(frame=>frame.display!=='none'&&frame.opacity>.01&&frame.opacity<.99)
   expect(intermediate.length).toBeGreaterThan(0)
   expect(intermediate.every(frame=>result.overlay ? !frame.open : frame.open&&frame.closing)).toBe(true)
@@ -211,6 +212,141 @@ test('native sheet has a real bounded visual exit on both engines and can reopen
   await page.emulateMedia({reducedMotion:'reduce'})
   await dialog.getByRole('button',{name:'Закрыть'}).click()
   await expect(dialog).not.toHaveAttribute('open','')
+  await expect(opener).toBeFocused()
+})
+
+test('mobile native sheet overshoots above its resting position and anticipates dismissal without scaling', async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/showcase.html')
+  const opener=page.getByRole('button',{name:'Открыть пример диалога'})
+  const dialog=page.locator('dialog[aria-label="Пример панели"]')
+  await opener.scrollIntoViewIfNeeded()
+  const entering=await opener.evaluate(async button=>{
+    ;(button as HTMLButtonElement).click()
+    const sheet=document.querySelector<HTMLDialogElement>('dialog[aria-label="Пример панели"]')!
+    void getComputedStyle(sheet).transform
+    const animations=sheet.getAnimations()
+    const movement=animations.find(a=>(a as CSSTransition).transitionProperty==='transform')!
+    if(!movement)throw new Error('No native sheet entrance transition')
+    for(const animation of animations)animation.pause()
+    await Promise.all(animations.map(a=>a.ready))
+    const duration=Number(movement.effect!.getTiming().duration)
+    const samples=[]
+    for(let i=0;i<=30;i++) {
+      movement.currentTime=duration*i/30
+      const matrix=new DOMMatrix(getComputedStyle(sheet).transform)
+      samples.push({y:matrix.m42,x:matrix.m41,sx:matrix.m11,sy:matrix.m22})
+    }
+    const height=sheet.getBoundingClientRect().height
+    for(const animation of animations)animation.finish()
+    return {duration,height,samples}
+  })
+  await expect(dialog).toHaveAttribute('open','')
+  await expect(dialog.getByRole('button',{name:'Закрыть'})).toBeFocused()
+  expect(entering.samples[0].y).toBeGreaterThan(entering.height*.95)
+  const peak=Math.min(...entering.samples.map(sample=>sample.y))
+  expect(peak).toBeLessThan(-1)
+  expect(peak).toBeGreaterThan(-entering.height*.05)
+  expect(Math.abs(entering.samples.at(-1)!.y)).toBeLessThan(.5)
+  expect(entering.samples.every(s=>s.x===0&&s.sx===1&&s.sy===1)).toBe(true)
+  expect(entering.duration).toBe(400)
+
+  const leaving=await dialog.evaluate(async el=>{
+    const sheet=el as HTMLDialogElement
+    sheet.querySelector<HTMLButtonElement>('button')!.click()
+    void getComputedStyle(sheet).transform
+    const animations=sheet.getAnimations()
+    const movement=animations.find(a=>(a as CSSTransition).transitionProperty==='transform')!
+    if(!movement)throw new Error('No native sheet exit transition')
+    for(const animation of animations)animation.pause()
+    await Promise.all(animations.map(a=>a.ready))
+    const duration=Number(movement.effect!.getTiming().duration)
+    const samples=[]
+    for(let i=0;i<=30;i++) {
+      movement.currentTime=duration*i/30
+      const matrix=new DOMMatrix(getComputedStyle(sheet).transform)
+      samples.push({y:matrix.m42,x:matrix.m41,sx:matrix.m11,sy:matrix.m22})
+    }
+    for(const animation of animations)animation.finish()
+    return {duration,samples}
+  })
+  expect(leaving.duration).toBe(400)
+  const anticipation=Math.min(...leaving.samples.map(sample=>sample.y))
+  const anticipationIndex=leaving.samples.findIndex(sample=>sample.y===anticipation)
+  expect(anticipation).toBeLessThan(-1)
+  expect(anticipation).toBeGreaterThan(-entering.height*.05)
+  expect(anticipationIndex).toBeLessThan(15)
+  expect(leaving.samples.at(-1)!.y).toBeGreaterThan(entering.height*.95)
+  expect(leaving.samples.every(s=>s.x===0&&s.sx===1&&s.sy===1)).toBe(true)
+  await expect(dialog).not.toHaveAttribute('open','')
+  await expect(opener).toBeFocused()
+
+  await opener.click()
+  await expect(dialog).toHaveCSS('transform','none')
+  // Reverse a real in-flight close rather than waiting for its completion.
+  await opener.evaluate(async button=>{
+    const sheet=document.querySelector<HTMLDialogElement>('dialog[aria-label="Пример панели"]')!
+    sheet.querySelector<HTMLButtonElement>('button')!.click()
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    ;(button as HTMLButtonElement).click()
+  })
+  await expect(dialog).toHaveAttribute('open','')
+  await expect(dialog).toHaveCSS('transform','none')
+  await expect(dialog).not.toHaveAttribute('aria-hidden','true')
+  await expect(dialog).not.toHaveAttribute('inert','')
+  await expect(dialog.getByRole('button',{name:'Закрыть'})).toBeFocused()
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(dialog).toHaveCSS('transform','none')
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toHaveAttribute('open','')
+  await expect(opener).toBeFocused()
+})
+
+test('mobile native sheet stays visible through its actual downward slide before top-layer removal', async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.route('https://mbradio.ru/api/**',route=>route.fulfill({
+    json:route.request().url().includes('/authors')?[]:{count:0,results:[],next:null},
+    headers:{'Access-Control-Allow-Origin':'*'}
+  }))
+  await page.goto('/articles')
+  const opener=page.getByRole('button',{name:'Фильтрация',exact:true})
+  const dialog=page.locator('dialog[aria-label="Фильтрация"]')
+  await opener.click()
+  await expect(dialog).toHaveCSS('transform','none')
+  await expect(dialog).toHaveCSS('opacity','1')
+
+  const leaving=await dialog.evaluate(async el=>{
+    const sheet=el as HTMLDialogElement
+    const height=sheet.getBoundingClientRect().height
+    sheet.querySelector<HTMLButtonElement>('button')!.click()
+    void getComputedStyle(sheet).transform
+    const timings=sheet.getAnimations().filter(a=>['opacity','transform'].includes((a as CSSTransition).transitionProperty))
+      .map(a=>Number(a.effect!.getTiming().duration))
+    const start=performance.now()
+    const samples=[]
+    while(performance.now()-start<1400) {
+      const style=getComputedStyle(sheet)
+      const opacity=Number(style.opacity)
+      const backdrop=Number(getComputedStyle(sheet,'::backdrop').opacity)
+      const matrix=new DOMMatrix(style.transform)
+      samples.push({elapsed:performance.now()-start,y:matrix.m42/height,opacity,backdrop,display:style.display,connected:sheet.isConnected})
+      if(!sheet.isConnected||(!sheet.open&&style.display==='none'))break
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    }
+    return {timings,samples}
+  })
+  expect(leaving.timings).toEqual([400,400])
+  const visible=leaving.samples.filter(s=>s.connected&&s.display!=='none'&&s.opacity>.1)
+  // Actual frames, rather than a paused animation sampled at chosen offsets.
+  // The old curve had opacity <.025 after moving only 14% of its height.
+  const travel=visible.filter(s=>s.y>.15&&s.y<.85)
+  expect(travel.length).toBeGreaterThanOrEqual(2)
+  expect(visible.some(s=>s.y>.45&&s.opacity>.25)).toBe(true)
+  expect(visible.some(s=>s.y>.15&&s.y<.65&&s.backdrop>.25)).toBe(true)
+  expect(leaving.samples.at(-1)?.elapsed).toBeGreaterThan(300)
+  const final=leaving.samples.at(-1)!
+  expect(!final.connected||final.display==='none').toBe(true)
+  await expect(dialog).toHaveCount(0)
   await expect(opener).toBeFocused()
 })
 
@@ -504,4 +640,107 @@ test('TOC navigation releases the native modal synchronously, including without 
   await trigger.click()
   await page.keyboard.press('Escape')
   await expect(trigger).toBeFocused()
+})
+
+test('mobile menu reveals text-only links in sequence without delaying access or replaying on close', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await page.route('https://mbradio.ru/api/**',route=>route.fulfill({
+    json:route.request().url().includes('/authors')?[]:{count:0,results:[],next:null},
+    headers:{'Access-Control-Allow-Origin':'*'}
+  }))
+  await page.goto('/articles')
+  const trigger=page.locator('.mobile-menu-button')
+  const menu=page.locator('.mobile-menu')
+  const entry=await trigger.evaluate(async button=>{
+    // Observe the actual CSS animations in the insertion turn before slow
+    // software rendering can skip frames; then sample the common clock at 45ms.
+    ;(button as HTMLButtonElement).click()
+    await Promise.resolve()
+    const nav=document.querySelector<HTMLElement>('.mobile-menu')!
+    const links=[...nav.querySelectorAll<HTMLAnchorElement>('a')]
+    const animations=links.map(link=>{
+      void getComputedStyle(link).opacity
+      return link.getAnimations().find(animation=>(animation as CSSAnimation).animationName==='mobile-menu-item-reveal')!
+    })
+    const timings=animations.map(animation=>animation.effect!.getTiming())
+    animations.forEach(animation=>{animation.pause();animation.currentTime=45})
+    const sampled=links.map(link=>Number(getComputedStyle(link).opacity))
+    links.at(-1)!.focus({preventScroll:true})
+    const last=links.at(-1)!
+    const focused={focus:document.activeElement===last, visible:last.matches(':focus-visible'),opacity:Number(getComputedStyle(last).opacity)}
+    ;(button as HTMLButtonElement).focus({preventScroll:true})
+    animations.forEach(animation=>animation.play())
+    return {
+      names:links.map(link=>link.textContent?.trim()),
+      iconCount:nav.querySelectorAll('.app-icon, .material-symbols-rounded, svg').length,
+      delays:timings.map(timing=>timing.delay),
+      durations:timings.map(timing=>timing.duration),
+      sampled, focused,
+      isInert:nav.inert,
+    }
+  })
+  expect(entry.names).toEqual(['Статьи','Подкасты','На бумаге','Большие истории','О нас'])
+  expect(entry.iconCount).toBe(0)
+  expect(entry.delays).toEqual([0,30,60,90,120])
+  expect(entry.durations).toEqual([180,180,180,180,180])
+  expect(entry.sampled[0]).toBeGreaterThan(entry.sampled[1]!)
+  expect(entry.sampled[1]).toBeGreaterThan(0)
+  expect(entry.sampled.slice(2)).toEqual([0,0,0])
+  expect(entry.isInert).toBe(false)
+  expect(entry.focused.focus).toBe(true)
+  if(entry.focused.visible) expect(entry.focused.opacity).toBe(1)
+  await expect(trigger.locator('.material-symbols-rounded')).not.toHaveCount(0)
+  await expect(menu.getByRole('link',{name:'Статьи'})).toHaveAttribute('aria-current','page')
+  await expect(menu).not.toHaveAttribute('data-menu-revealing','')
+  const closing=await trigger.evaluate(async button=>{
+    ;(button as HTMLButtonElement).click()
+    await Promise.resolve()
+    const nav=document.querySelector<HTMLElement>('.mobile-menu')!
+    return {inert:nav.inert, reveals:nav.getAnimations({subtree:true}).filter(animation=>(animation as CSSAnimation).animationName==='mobile-menu-item-reveal').length}
+  })
+  expect(closing).toEqual({inert:true,reveals:0})
+
+  // Rapid reopen must not revive the inert outgoing navigation; Escape
+  // immediately restores focus and an accessible path through the control.
+  await trigger.click()
+  await expect(menu).not.toHaveAttribute('inert','')
+  await menu.getByRole('link',{name:'О нас'}).focus()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await expect(menu).toHaveCount(0)
+
+  const interrupted=await trigger.evaluate(async button=>{
+    ;(button as HTMLButtonElement).click()
+    await Promise.resolve()
+    const nav=document.querySelector<HTMLElement>('.mobile-menu')!
+    const link=nav.querySelectorAll('a')[4]!
+    void getComputedStyle(link).opacity
+    const reveal=link.getAnimations().find(animation=>(animation as CSSAnimation).animationName==='mobile-menu-item-reveal')!
+    reveal.pause()
+    reveal.currentTime=45
+    const before=getComputedStyle(link).opacity
+    ;(button as HTMLButtonElement).click()
+    await Promise.resolve()
+    const during=getComputedStyle(link).opacity
+    const retained=link.getAnimations().includes(reveal)
+    reveal.play()
+    ;(button as HTMLButtonElement).click()
+    await Promise.resolve()
+    const newMenu=document.querySelector<HTMLElement>('.mobile-menu')!
+    return {before,during,retained,accessible:!newMenu.inert,menus:document.querySelectorAll('.mobile-menu').length}
+  })
+  expect(interrupted).toEqual({before:'0',during:'0',retained:true,accessible:true,menus:1})
+  await trigger.click()
+  await expect(menu).toHaveCount(0)
+
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await trigger.click()
+  const reduced=await menu.evaluate(nav=>({
+    reveals:nav.getAnimations({subtree:true}).filter(animation=>(animation as CSSAnimation).animationName==='mobile-menu-item-reveal').length,
+    visible:[...nav.querySelectorAll('a')].every(link=>getComputedStyle(link).opacity==='1'),
+  }))
+  expect(reduced).toEqual({reveals:0,visible:true})
+  await menu.getByRole('link',{name:'Подкасты'}).click()
+  await expect(page).toHaveURL(/\/podcasts$/)
+  await expect(menu).toHaveCount(0)
 })

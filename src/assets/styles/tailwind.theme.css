@@ -44,7 +44,6 @@
   --spacing-content: var(--section-content-gap);
   --spacing-heading: var(--heading-gap);
   --spacing-page: var(--page-gutter);
-  --spacing-home: var(--home-gutter);
   --spacing-home-section: var(--home-section-gap);
   --spacing-episode-cover: var(--episode-cover);
   --spacing-compact-cover: var(--compact-cover);
@@ -87,7 +86,6 @@
   --container-*: initial;
   --container-reader: var(--reader-measure);
   --container-page-max: var(--container-max);
-  --container-home-max: var(--home-container-max);
   --breakpoint-*: initial;
   --breakpoint-content: 768px;
   --breakpoint-editorial: 960px;

@@ -52,6 +52,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     title: 'Молекулы',
     rows: [
       example('DialogSheet', 'dialog-sheet-demo', 'Общий shell диалогов с сохранением фокуса.'),
+      example('NotFoundState', 'not-found-demo', 'Общий 404 и неизменная маска ASCII Art.'),
       example('PageStatus', 'dialog-sheet-demo', 'Недоступная или отсутствующая страница.'),
       example('SegmentedControl', 'base-button-demo', 'Взаимоисключающий выбор.'),
       example('CatalogFilters', 'catalog-filters', 'Поиск, выбор условий и сортировка статей.'),
@@ -85,6 +86,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       example('ArticleBody', 'article-body-demo', 'Заголовок, текст, цитата, изображение и галерея.'),
       routeTested('ArticleContents', 'Интеграционный тест /publication/:id: оглавление и фокус назначения.'),
       example('ArticleRecommendations', 'article-body-demo', 'Рекомендации из изолированного API.'),
+      example('AuthorProfile', 'author-profile-demo', 'Адаптивная карточка автора и её каркас загрузки.'),
       example('AuthorPublications', 'author-publications-demo', 'Публикации автора и пагинация.'),
       example('ArchiveSection', 'archive-section-demo', 'Унифицированная выдача с фиксированными данными.'),
       example('FeedSection', 'feed-demo', 'Фильтр рубрики и пагинация.'),
@@ -101,6 +103,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
     id: 'layout',
     title: 'Layout',
     rows: [
+      example('CookieBanner', 'cookie-notice-demo', 'Унифицированное уведомление, ссылка и подтверждение.'),
       example('MobileMenu', 'mobile-menu-demo', 'Открытие, закрытие, Escape и фокус.'),
       example('PodcastPlayer', 'podcast-player-demo', 'Мини-плеер с тем же треком, что у чарта.'),
       example('LatestReleaseHero', 'section-intro-demo', 'Обложка со слоями, последнее издание и состояния загрузки.'),

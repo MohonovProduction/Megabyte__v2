@@ -1,0 +1,2 @@
+# The supplied fixed-width ASCII source intentionally contains trailing spaces.
+src/content/ascii-art.txt whitespace=-blank-at-eol,-blank-at-eof

@@ -11,7 +11,7 @@ function setCoverWidth(width?: number) {
 </script>
 
 <template>
-  <component :is="to ? RouterLink : 'a'" v-bind="to ? { to } : { href }" class="editorial-card tw:grid tw:min-w-0 tw:content-start" :class="paper ? 'editorial-card--paper tw:gap-2' : 'tw:gap-3'">
+  <component :is="to ? RouterLink : 'a'" v-bind="to ? { to } : { href }" class="editorial-card tw:grid tw:min-w-0 tw:content-start" :class="[paper ? 'editorial-card--paper tw:gap-2' : 'tw:gap-3', { 'editorial-card--paper-archive': paper && alignCoverCopy }]">
     <EditorialCover :src="cover" :paper="paper" :on-image-width="paper && alignCoverCopy ? setCoverWidth : undefined"/>
     <div class="editorial-card__copy tw:grid tw:min-w-0"
          :class="[paper ? 'tw:gap-1' : 'tw:gap-2', paper && alignCoverCopy ? 'tw:justify-self-center tw:w-full tw:max-w-full tw:text-left' : undefined]"
