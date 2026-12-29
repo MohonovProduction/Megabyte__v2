@@ -41,7 +41,6 @@ defineExpose({retry})
         :id="`${id}-list`"
         :grid-class="catalog ? 'series-grid series-grid--catalog' : paper ? 'editorial-grid--paper' : 'editorial-grid--articles'"
         :variant="catalog ? 'series' : paper ? 'paper' : undefined"
-        :compact-mobile-rows="paper && pageHeading"
         :loading="loading"
         :placeholders="loading && !items.length ? requestedSize : 0"
         :pagination="{ page, pages: pageCount }" @page-change="selectPage"

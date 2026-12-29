@@ -145,7 +145,7 @@ test('newspaper and NewTone captions use compact token gaps, match skeletons and
         const nextImage = element.nextElementSibling!.querySelector('img')!.getBoundingClientRect()
         return nextImage.top - date.bottom
       })
-      expect(gap).toBeCloseTo(16, 0)
+      expect(gap).toBeCloseTo(32, 0)
     }
   }
 
@@ -200,14 +200,14 @@ test('non-paper archive cards retain their original spacing', async ({ page }) =
   expect(spacing[2]).toBe(spacing[3])
 })
 
-test('only paper archive row gap is compact on phones; skeleton shares it and desktop stays unchanged', async ({page})=>{
+test('paper archive row gap is 32px across viewports; skeleton matches and columns stay unchanged', async ({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.setViewportSize({width:390,height:844})
   const release = await mockPapers(page,true)
   await page.goto('/paper-materials/newspaper')
   const grid=page.locator('#newspapers-list')
   await expect(grid.locator('.editorial-skeleton--paper').first()).toBeVisible()
-  await expect(grid).toHaveCSS('row-gap','16px')
+  await expect(grid).toHaveCSS('row-gap','32px')
   await expect(grid).toHaveCSS('column-gap','16px')
   release()
   await expect(grid.locator('.editorial-card--paper')).toHaveCount(6)
@@ -215,10 +215,10 @@ test('only paper archive row gap is compact on phones; skeleton shares it and de
     const cards=[...el.querySelectorAll('.editorial-card--paper')].map(card=>card.getBoundingClientRect())
     return cards[2].top-Math.max(cards[0].bottom,cards[1].bottom)
   })
-  expect(rowGap).toBeCloseTo(16,0)
+  expect(rowGap).toBeCloseTo(32,0)
   const expectVisualGap = async (archive: Locator) => {
     // The third (short) image previously sat in a tall reserved frame, so
-    // measuring only the card rectangle falsely reported a correct 16px gap.
+    // measuring only the card rectangle falsely reported a correct 32px gap.
     for (const index of [1, 2]) {
       const image = archive.locator('.editorial-card--paper').nth(index).locator('img')
       await image.scrollIntoViewIfNeeded()
@@ -230,14 +230,14 @@ test('only paper archive row gap is compact on phones; skeleton shares it and de
       const next = cards[2].querySelector('img')!.getBoundingClientRect()
       return next.top - date.bottom
     })
-    expect(gap).toBeCloseTo(16,0)
+    expect(gap).toBeCloseTo(32,0)
   }
   await expectVisualGap(grid)
   await page.getByRole('navigation',{name:'Тип издания'}).getByRole('link',{name:'NewTone'}).click()
   const magazine=page.locator('#magazine-list')
   await expect(magazine.locator('.editorial-card--paper')).toHaveCount(6)
   await expectVisualGap(magazine)
-  for(const [width,gap,horizontal] of [[390,16,16],[767,16,16],[768,32,20],[1440,32,24],[390,16,16]]) {
+  for(const [width,gap,horizontal] of [[390,32,16],[767,32,16],[768,32,20],[1440,32,24],[390,32,16]]) {
     await page.setViewportSize({width,height:900})
     await expect(magazine).toHaveCSS('row-gap',gap+'px')
     await expect(magazine).toHaveCSS('column-gap',horizontal+'px')
