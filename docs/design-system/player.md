@@ -11,3 +11,9 @@ The managed mini-player follows the supplied desktop mockup (29 December 2026): 
 - The existing shared buttons, timeline, player store and managed WAAPI reveal remain their respective owners; no change to playback or the PDF hot bar.
 
 Browser acceptance exercises real podcast route playback with local silent audio, delayed media and failed media, long titles, geometry at 320/390/1440px, accessible keyboard focus, retry, and viewport clearance.
+
+## Loading surface
+
+The whole panel has a persistent, rounded, pointer-inert skeleton layer behind its opaque controls and text. It reuses the editorial shimmer sweep, its existing duration, and the shared viewport/tab visibility observer. A lightly mixed skeleton surface keeps neutral controls visually distinct from the background. Loading alone raises layer opacity; success, cancellation and error all return it to zero through the existing image-reveal motion token. The sweep pauses at its current phase during fade-out or while idle. Reduced motion retains a static loading tint, with neither moving gradient nor fade.
+
+The layer's opacity and its pseudo-element transform each have one CSS owner; the managed player's own WAAPI transform/opacity and the outer PDF stack continue independently. No status row, second panel animation, or playback-state changes are introduced.

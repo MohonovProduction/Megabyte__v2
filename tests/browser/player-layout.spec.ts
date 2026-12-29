@@ -162,6 +162,7 @@ test('player follows the provided panel geometry with stable title, error and pl
   await expect(copy.locator('.mini-player__error')).toBeVisible()
   await expect(next).toBeDisabled()
   await expect(player.locator('.mini-player__status')).toHaveText('Нет аудио')
+  await expect(player.locator('.mini-player__loading-surface')).toHaveCSS('opacity','0')
   for(const width of [320,390,1440]) {
     await resize(page,width)
     const error=await geometry(player)
@@ -174,9 +175,133 @@ test('player follows the provided panel geometry with stable title, error and pl
   await expect(copy.locator('.mini-player__title')).toHaveText(newer)
   await expect(copy.locator('.mini-player__meta')).toHaveText(seriesTitle)
   await expect(copy.locator('.mini-player__error')).toHaveCount(0)
+  await expect(player.locator('.mini-player__loading-surface')).toHaveCSS('opacity','0')
   sameGeometry(normal.get(1440)!,await geometry(player))
+  await test.info().attach('mini-player-ready',{body:await player.screenshot(),contentType:'image/png'})
   await close.focus()
   await close.press('Enter')
   await expect(player).toHaveCount(0)
   await expect(opener).toBeFocused()
+})
+
+type FadeResult={duration:number;start:number;middle:number;after:number[]}
+
+/** Observe the actual opacity transition at the loading class handoff. The
+ * browser clock can be sparse in software WebKit, so seek its real CSS
+ * transition instead of relying on observing an arbitrary wall-clock frame. */
+async function armFade(player:Locator,page:Page) {
+  await player.evaluate(element=>{
+    const surface=element.querySelector<HTMLElement>('.mini-player__loading-surface')!
+    const state=window as Window & {playerFade?:Promise<FadeResult>}
+    state.playerFade=new Promise((resolve,reject)=>{
+      const observer=new MutationObserver(async()=>{
+        if(element.classList.contains('mini-player--loading'))return
+        clearTimeout(timeout)
+        observer.disconnect()
+        try {
+          void getComputedStyle(surface).opacity
+          const a=surface.getAnimations().find(a=>(a as CSSTransition).transitionProperty==='opacity')
+          if(!a)throw new Error('No background opacity transition')
+          a.pause()
+          await a.ready
+          const duration=Number(a.effect!.getTiming().duration)
+          a.currentTime=0
+          const start=Number(getComputedStyle(surface).opacity)
+          a.currentTime=duration/2
+          const middle=Number(getComputedStyle(surface).opacity)
+          a.finish()
+          const after=[]
+          for(let i=0;i<5;i++){
+            await new Promise<void>(r=>requestAnimationFrame(()=>r()))
+            after.push(Number(getComputedStyle(surface).opacity))
+          }
+          resolve({duration,start,middle,after})
+        } catch(error) {reject(error)}
+      })
+      const timeout=setTimeout(()=>{observer.disconnect();reject(new Error('Loading did not settle'))},10000)
+      observer.observe(element,{attributes:true,attributeFilter:['class']})
+    })
+  })
+  return ()=>page.evaluate(()=>{
+    const state=window as Window & {playerFade?:Promise<FadeResult>}
+    const result=state.playerFade!
+    delete state.playerFade
+    return result
+  })
+}
+
+function assertFade(result:FadeResult) {
+  expect(result.duration).toBe(180)
+  expect(result.start).toBeCloseTo(1,1)
+  expect(result.middle).toBeGreaterThan(0)
+  expect(result.middle).toBeLessThan(1)
+  expect(result.after.every(value=>value===0)).toBe(true)
+}
+
+test('real delayed media paints a whole-panel shimmer and settles on cancel, retry and reduced motion',async({page})=>{
+  const audio=await setup(page)
+  const opener=page.getByRole('button',{name:'Воспроизвести: '+older,exact:true})
+  const player=page.locator('.mini-player--managed')
+  const toggle=player.locator('.mini-player__toggle')
+  const surface=player.locator('.mini-player__loading-surface')
+  try {
+    await opener.click()
+    await expect(toggle).toHaveAttribute('aria-label','Отменить загрузку: '+older)
+    await settled(player)
+    await expect(surface).toHaveCSS('opacity','1')
+    await expect(surface).toHaveAttribute('aria-hidden','true')
+    await expect(player.locator('.mini-player__status')).toHaveText('Загрузка…')
+    await expect(player.locator('.mini-player__copy')).not.toContainText('Загрузка')
+    await expect.poll(()=>surface.evaluate(el=>getComputedStyle(el,'::before').animationPlayState)).toBe('running')
+    const paint=await surface.evaluate(el=>{
+      const r=el.getBoundingClientRect(),p=el.parentElement!.getBoundingClientRect()
+      const pseudo=getComputedStyle(el,'::before')
+      return {delta:[r.x-p.x,r.y-p.y,r.width-p.width,r.height-p.height],gradient:pseudo.backgroundImage,
+        duration:pseudo.animationDuration,name:pseudo.animationName,pointer:getComputedStyle(el).pointerEvents}
+    })
+    expect(paint.delta.every(value=>Math.abs(value)<1)).toBe(true)
+    expect(paint.gradient).toContain('linear-gradient')
+    expect(paint.duration).toBe('1.5s')
+    expect(paint.name).toBe('editorial-shimmer')
+    expect(paint.pointer).toBe('none')
+    await test.info().attach('mini-player-loading',{body:await player.screenshot(),contentType:'image/png'})
+    const loading=await geometry(player)
+
+    const canceled=await armFade(player,page)
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-label','Воспроизвести: '+older)
+    assertFade(await canceled())
+    await expect(surface).toHaveCSS('opacity','0')
+    await expect.poll(()=>surface.evaluate(el=>getComputedStyle(el,'::before').animationPlayState)).toBe('paused')
+    await expect(player.locator('.mini-player__status')).toBeEmpty()
+    sameGeometry(loading,await geometry(player))
+
+    // Repeat the same real audio request before releasing its response.
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-label','Отменить загрузку: '+older)
+    await expect(surface).toHaveCSS('opacity','1')
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await expect(surface).toHaveCSS('opacity','1')
+    await expect.poll(()=>surface.evaluate(el=>getComputedStyle(el,'::before').animationName)).toBe('none')
+    await expect(surface).toHaveCSS('transition-duration','0s')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-label','Воспроизвести: '+older)
+    await expect(surface).toHaveCSS('opacity','0')
+    sameGeometry(loading,await geometry(player))
+
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-label','Отменить загрузку: '+older)
+    await expect(surface).toHaveCSS('opacity','1')
+    const succeeded=await armFade(player,page)
+    audio.releaseFirst()
+    await expect(toggle).toHaveAttribute('aria-label','Пауза: '+older,{timeout:15000})
+    assertFade(await succeeded())
+    await expect(surface).toHaveCSS('opacity','0')
+    await expect.poll(()=>surface.evaluate(el=>getComputedStyle(el,'::before').animationPlayState)).toBe('paused')
+    await expect(player.locator('.mini-player__status')).toBeEmpty()
+    sameGeometry(loading,await geometry(player))
+  } finally {
+    audio.releaseFirst()
+  }
 })

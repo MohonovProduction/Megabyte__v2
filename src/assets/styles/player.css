@@ -7,11 +7,40 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
 }
 
 .mini-player {
+    --player-loading-layer: -1;
+    isolation: isolate;
     inset: auto max(var(--space-4), env(safe-area-inset-right)) var(--player-edge) max(var(--space-4), env(safe-area-inset-left));
     inline-size: min(var(--player-width), calc(100% - var(--space-8)));
     gap: var(--player-gap);
     grid-template-columns: var(--player-control-size) var(--player-control-size) minmax(0, 1fr) minmax(calc(var(--space-24) * 2), 1.4fr) var(--player-control-size);
     grid-template-areas: "toggle next copy timeline close";
+}
+
+/* A persistent background layer is independent of the player's managed
+   transform/opacity and of the interactive controls. The shared skeleton
+   observer owns shimmer visibility; idle/fading surfaces pause the sweep. */
+.mini-player__loading-surface {
+    position: absolute;
+    inset: 0;
+    z-index: var(--player-loading-layer);
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: var(--player-loading-surface);
+}
+
+.mini-player--loading .mini-player__loading-surface {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .mini-player__loading-surface {
+        transition: opacity var(--motion-image-reveal) var(--motion-easing);
+    }
+
+    .mini-player:not(.mini-player--loading) .mini-player__loading-surface[data-shimmer-track]::before {
+        animation-play-state: paused;
+    }
 }
 
 .mini-player__next {

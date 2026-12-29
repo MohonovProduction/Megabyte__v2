@@ -33,7 +33,8 @@ function close() {
 
 <template>
   <Transition name="mini-player" v-bind="managed ? reveal : {}">
-    <aside v-if="player.track" ref="panel" class="mini-player tw:fixed tw:layer-player tw:mx-auto tw:box-border tw:grid tw:items-center tw:p-player-padding tw:text-primary tw:bg-paper tw:rounded-card tw:shadow-floating-panel tw:type-body" :class="{ 'mini-player--inline': inline, 'mini-player--managed': managed }" aria-label="Плеер">
+    <aside v-if="player.track" ref="panel" class="mini-player tw:fixed tw:layer-player tw:mx-auto tw:box-border tw:grid tw:items-center tw:p-player-padding tw:text-primary tw:bg-paper tw:rounded-card tw:shadow-floating-panel tw:type-body" :class="{ 'mini-player--inline': inline, 'mini-player--managed': managed, 'mini-player--loading': player.status === 'loading' }" aria-label="Плеер">
+      <span class="mini-player__loading-surface editorial-shimmer" aria-hidden="true"/>
       <PodcastPlayButton class="mini-player__toggle" :status="player.status" :episode-title="player.track.title"
                          @toggle="player.track && player.toggle(player.track)"/>
       <IconButton class="mini-player__next" icon="skip_next" label="Следующий выпуск"

@@ -12,6 +12,8 @@
     --player-control-size: var(--space-12);
     --player-padding: var(--space-4);
     --player-gap: var(--space-3);
+    /* Keep the gray secondary controls distinct even on a loading surface. */
+    --player-loading-surface: color-mix(in srgb, var(--surface-skeleton) 60%, var(--color-surface));
     /* One control/timeline row on desktop; copy uses its natural two lines. */
     --player-viewport-space: calc(var(--player-edge) + var(--player-control-size) + 2 * var(--player-padding) + var(--space-2));
     /* Room alongside the fixed mobile-menu toggle, including its tap target and gutter. */
