@@ -55,6 +55,7 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       example('NotFoundState', 'not-found-demo', 'Общий 404 и неизменная маска ASCII Art.'),
       example('PageStatus', 'dialog-sheet-demo', 'Недоступная или отсутствующая страница.'),
       example('SegmentedControl', 'base-button-demo', 'Взаимоисключающий выбор.'),
+      routeTested('ProjectCard', 'Круглая медиа-рамка и ссылка на проект на /about.'),
       example('CatalogFilters', 'catalog-filters', 'Поиск, выбор условий и сортировка статей.'),
       embedded('MultiSelect', 'Выбор авторов и тегов с поиском.', 'catalog-filters'),
       embedded('SearchInput', 'Строка поиска.', 'catalog-filters'),
