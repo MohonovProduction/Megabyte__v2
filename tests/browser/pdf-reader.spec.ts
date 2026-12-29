@@ -448,6 +448,8 @@ test('normal physical turns retain reading scroll and do not reveal a hidden sit
   const book=page.getByRole('region',{name:'Перелистывание выпуска'})
   await expect(book.locator('[data-pdf-page="1"]')).toHaveAttribute('aria-busy','false')
   await expect(book.locator('[data-pdf-page="2"]')).toHaveAttribute('aria-busy','false')
+  // Begin user scrolling after mode reflow stops owning the scroll position.
+  await expect(page.locator('.pdf-mode-snapshot')).toHaveCount(0, {timeout: 5000})
   await page.evaluate(()=>{
     const box=document.querySelector('.pdf-book')!.getBoundingClientRect()
     window.scrollTo({top:window.scrollY+box.top+110,behavior:'instant'})
