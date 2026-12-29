@@ -1,46 +1,60 @@
 import { expect, test } from '@playwright/test'
 
 test('actual text playback resizes from its current layout with a stronger growth overshoot', async ({page}) => {
+  // The actual production 340ms spring is driven at a deterministic 60Hz.
+  // Wall-clock sampling on a loaded runner can miss its brief growth peak.
+  await page.clock.install()
   await page.goto('/showcase.html')
   const sample = page.getByRole('region',{name:'PodcastPlayButton · управление выпуском'})
   const control = sample.locator('li.state-matrix__example').first().locator('button').nth(1)
   await expect(control).toHaveAttribute('aria-label',/^Слушать:/)
   await control.scrollIntoViewIfNeeded()
-  const shrink = await control.evaluate(async el => {
-    const button = el as HTMLButtonElement
-    const before = button.getBoundingClientRect().width
-    const values:number[]=[]
-    button.click()
-    const t=performance.now()
-    while(performance.now()-t<900) {
-      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
-      values.push(button.getBoundingClientRect().width)
-    }
-    return {before, peak:Math.max(...values), final:button.getBoundingClientRect().width, low:Math.min(...values)}
-  })
+  await page.evaluate(() => document.fonts.ready)
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 500))
+  const measure = async () => {
+    const before = await control.evaluate(el => {
+      const button = el as HTMLButtonElement
+      const state = window as Window & { playbackWidths?: number[]; playbackFrame?: number }
+      const values: number[] = []
+      state.playbackWidths = values
+      const read = () => {
+        values.push(button.getBoundingClientRect().width)
+        state.playbackFrame = requestAnimationFrame(read)
+      }
+      const before = button.getBoundingClientRect().width
+      button.click()
+      state.playbackFrame = requestAnimationFrame(read)
+      return before
+    })
+    await page.clock.runFor(1600)
+    return control.evaluate((el, before) => {
+      const state = window as Window & { playbackWidths?: number[]; playbackFrame?: number }
+      cancelAnimationFrame(state.playbackFrame!)
+      const values = state.playbackWidths!
+      delete state.playbackWidths
+      delete state.playbackFrame
+      return {before, peak: Math.max(...values), final: el.getBoundingClientRect().width,
+        samples: values.length, inline: (el as HTMLElement).style.inlineSize}
+    }, before)
+  }
+  const shrink = await measure()
   await expect(control).toHaveAttribute('aria-label',/^Пауза:/)
+  expect(shrink.samples).toBeGreaterThan(60)
   expect(shrink.final).toBeLessThan(shrink.before)
   expect(shrink.peak).toBeGreaterThan(shrink.before+.25)
+  expect(shrink.inline).toBe('')
   await expect(control).not.toHaveAttribute('data-content-resizing','')
-  const growth = await control.evaluate(async el => {
-    const button=el as HTMLButtonElement
-    const from = button.getBoundingClientRect().width
-    const values:number[]=[]
-    button.click()
-    const t=performance.now()
-    while(performance.now()-t<900) {
-      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
-      values.push(button.getBoundingClientRect().width)
-    }
-    return {from,final:button.getBoundingClientRect().width, max:Math.max(...values)}
-  })
+  const growth = await measure()
   await expect(control).toHaveAttribute('aria-label',/^Слушать:/)
-  expect(growth.final).toBeGreaterThan(growth.from)
-  expect(growth.max).toBeGreaterThan(growth.final+.65)
+  expect(growth.samples).toBeGreaterThan(60)
+  expect(growth.final).toBeGreaterThan(growth.before)
+  expect(growth.peak).toBeGreaterThan(growth.final+.65)
   expect(growth.final).toBeCloseTo(shrink.before,1)
+  expect(growth.inline).toBe('')
   await expect(control).not.toHaveAttribute('data-content-resizing','')
   await expect(control.locator('.control-content__value')).toHaveCount(1)
   await expect(control.locator('.control-content')).toHaveAttribute('aria-hidden','true')
+  await page.clock.resume()
 })
 
 test('interrupted content changes keep one native action and clear constraints on reduced motion', async ({page}) => {
