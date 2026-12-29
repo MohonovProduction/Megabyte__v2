@@ -61,14 +61,14 @@ onScopeDispose(() => controller.abort())
         <AnchorHeading id="team" class="about-heading" in-gutter>Кто делает «Мегабайт»</AnchorHeading>
         <p class="about-prose">{{ about.team }}</p>
         <ContentStatus :loading="loading" :error="error" :empty="!groups.length" @load="loadTeam"/>
-        <div class="about-grid tw:grid tw:grid-cols-1 tw:content:grid-cols-2 tw:gap-y-6 tw:gap-x-column tw:list-none tw:p-0 tw:m-0">
-          <section v-for="group in groups" :key="group.role" class="about-panel motion-reveal tw:grid tw:content-start tw:gap-3 tw:min-w-0">
+        <div class="about-grid tw:grid tw:grid-cols-1 tw:gap-y-6 tw:min-w-0">
+          <section v-for="group in groups" :key="group.role" :aria-label="group.role" class="about-panel motion-reveal tw:grid tw:content-start tw:gap-3 tw:min-w-0">
             <h3>{{ group.role }}</h3>
-            <ul class="about-team tw:grid tw:content-start tw:gap-3 tw:min-w-0 tw:list-none tw:p-0 tw:m-0">
-              <li v-for="person in group.people" :key="person.id">
-                <RouterLink class="about-team__lead tw:grid tw:gap-3 tw:items-center" :to="{ name: 'author', params: { id: person.id } }">
+            <ul class="about-team tw:grid tw:grid-cols-1 tw:content:grid-cols-2 tw:wide:grid-cols-3 tw:content-start tw:gap-y-3 tw:gap-x-column tw:min-w-0 tw:list-none tw:p-0 tw:m-0">
+              <li v-for="person in group.people" :key="person.id" class="tw:min-w-0">
+                <RouterLink class="about-team__lead tw:grid tw:gap-3 tw:items-center tw:min-w-0" :to="{ name: 'author', params: { id: person.id } }">
                   <AvatarImage :src="person.avatar" size="portrait" class="about-team__portrait tw:self-center"/>
-                  <span class="about-team__name tw:font-emphasis">{{ person.name }}</span>
+                  <span class="about-team__name tw:font-emphasis tw:min-w-0">{{ person.name }}</span>
                 </RouterLink>
               </li>
             </ul>
