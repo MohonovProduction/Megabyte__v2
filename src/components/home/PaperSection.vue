@@ -13,7 +13,7 @@ function fetchPage(offset: number, limit: number, signal?: AbortSignal) {
 </script>
 
 <template>
-  <ArchiveSection :id="id" :title="title" :fetch-page="fetchPage" :item-key="(item) => item.id" :page-heading="pageHeading" paper>
+  <ArchiveSection :id="id" :title="title" :fetch-page="fetchPage" :item-key="(item) => item.id" :page-heading="pageHeading" :infinite="pageHeading" paper>
     <template #default="{ item }">
       <ArchiveCard :title="item.title" :meta="formatEditorialDate(item.date)" :cover="item.cover" :to="paperIssuePath(type, item.id)" :align-cover-copy="pageHeading" paper/>
     </template>

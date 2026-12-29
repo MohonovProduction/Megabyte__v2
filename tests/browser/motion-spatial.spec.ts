@@ -88,23 +88,23 @@ test('keyed and mounted panel swaps keep one accessible surface through interrup
 })
 
 test('pagination retains current visual offset, only one inert snapshot, and snaps on reduced motion', async ({page})=>{
-  const papers=Array.from({length:80},(_,i)=>({id:i+1,title:`Выпуск ${i+1}`,date:'2026-12-01',type:'newspaper'}))
+  const articles=Array.from({length:80},(_,i)=>({id:i+1,title:`Статья ${i+1}`,published_date:'2026-12-01',topic:'science'}))
   await page.route('https://mbradio.ru/api/**', route=>{
     const url=new URL(route.request().url()),offset=Number(url.searchParams.get('offset')??0),limit=Number(url.searchParams.get('limit')??10)
-    const result=url.pathname.startsWith('/api/papers/newspaper')?{count:papers.length,results:papers.slice(offset,offset+limit),next:offset+limit<papers.length?'next':null}:{count:0,results:[],next:null}
+    const result=url.pathname==='/api/catalog/'?{count:articles.length,results:articles.slice(offset,offset+limit)}:{count:0,results:[],next:null}
     return route.fulfill({json:result,headers:{'Access-Control-Allow-Origin':'*'}})
   })
-  await page.goto('/paper-materials/newspaper')
-  const nav=page.getByRole('navigation',{name:'Пагинация — Газета'})
+  await page.goto('/topics/science')
+  const nav=page.getByRole('navigation',{name:'Пагинация — Наука'})
   const next=nav.getByRole('button',{name:'Следующая страница'})
-  const grid=page.locator('#newspapers-list')
+  const grid=page.locator('#topic-list')
   const frame=grid.locator('..')
   await expect(grid.locator('.editorial-card')).not.toHaveCount(0)
   // Seek the real WAAPI animations to an in-progress frame in the browser.
   // Separate Playwright polling/click round trips could consume the positive
   // part of the second snapshot's trajectory on a slower CI renderer.
   const first=await next.evaluate(async (button:HTMLButtonElement)=>{
-    const grid=document.querySelector<HTMLElement>('#newspapers-list')!
+    const grid=document.querySelector<HTMLElement>('#topic-list')!
     const host=grid.parentElement!
     const production=getComputedStyle(host).getPropertyValue('--motion-pagination').trim()
     host.style.setProperty('--motion-pagination','1200ms')
@@ -132,7 +132,7 @@ test('pagination retains current visual offset, only one inert snapshot, and sna
   await expect(frame.locator('.editorial-page-snapshot')).toHaveAttribute('aria-hidden','true')
   await expect(frame.locator('.editorial-page-snapshot')).toHaveAttribute('inert','')
   const second=await next.evaluate(async (button:HTMLButtonElement)=>{
-    const grid=document.querySelector<HTMLElement>('#newspapers-list')!
+    const grid=document.querySelector<HTMLElement>('#topic-list')!
     const host=grid.parentElement!
     const before=new DOMMatrix(getComputedStyle(grid).transform).m41
     const old=host.querySelector('.editorial-page-snapshot')

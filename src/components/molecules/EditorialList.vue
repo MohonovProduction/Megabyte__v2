@@ -13,6 +13,7 @@ const props = defineProps<{
   placeholders: number
   pagination?: SwipePagination
   variant?: 'paper' | 'episode' | 'article' | 'series'
+  incremental?: boolean
 }>()
 const columnClass = computed(() => {
   const names = props.gridClass.split(/\s+/)
@@ -100,7 +101,10 @@ onBeforeUpdate(() => {
   if (!host || pageTransition.value || dragging.value || props.loading || reduced) return
   const origin = host.getBoundingClientRect()
   const from = layoutHeight.capture()
-  if (from !== undefined && origin.height && !props.placeholders) {
+  // An append-only feed reveals rows below the retained content. Keep its
+  // natural block size so the sentinel is observed after actual insertion,
+  // not at the old position while a measured-height tween is running.
+  if (!props.incremental && from !== undefined && origin.height && !props.placeholders) {
     void nextTick(() => {
       if (!pageTransition.value && !dragging.value && !reduced) layoutHeight.play(from)
     })
