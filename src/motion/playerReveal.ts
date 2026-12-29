@@ -1,9 +1,9 @@
 import {onMounted, onScopeDispose} from 'vue'
 import {currentMotionPreferences, subscribeMotionPreferences} from './preferences'
-import {seconds, spatialBezier} from './tokens'
+import {floatingEntry, seconds, spatialBezier} from './tokens'
 import {useLeavingPresence} from './presence'
 
-const hiddenTransform = 'translateY(calc(100% + var(--player-edge)))'
+import {hiddenPanelTransform as hiddenTransform, panelTravel, revealProgress, revealFrames} from './floatingReveal'
 
 /** Managed player has one compositor owner for its own entrance and exit.
  * WebKit CSS transitions can report a stale intermediate transform on the
@@ -59,6 +59,8 @@ export function useManagedPlayerReveal() {
     const style=getComputedStyle(el)
     const from={transform:style.transform,opacity:style.opacity}
     const to={transform:entering?'none':hiddenTransform,opacity:entering?'1':'0'}
+    const travel=panelTravel(el)
+    const progress=revealProgress(from.transform,travel,from.opacity)
     const read=(name:string)=>style.getPropertyValue(name)
     const duration=seconds(read,entering?'--motion-player-enter':'--motion-player-leave')*1000
     const easing=`cubic-bezier(${spatialBezier(read).join(',')})`
@@ -87,19 +89,19 @@ export function useManagedPlayerReveal() {
     let animation: Animation
     if(host) {
       job.host=host
-      host.style.setProperty('--player-reveal-progress',from.opacity)
+      host.style.setProperty('--player-reveal-progress',String(progress))
       host.setAttribute('data-player-reveal-motion','')
       el.style.removeProperty('transform')
       el.style.removeProperty('opacity')
       // Measure the natural panel target synchronously before the first
       // animated frame, including a panel mounted from an empty state.
       el.dispatchEvent(new Event('player-reveal-change',{bubbles:true}))
-      animation=host.animate([
-        {'--player-reveal-progress':from.opacity},
-        {'--player-reveal-progress':to.opacity},
-      ],{duration,easing,fill:'both'})
+      animation=host.animate(revealFrames('--player-reveal-progress',progress,travel,read,entering),{duration,fill:'both'})
     } else {
-      animation=el.animate([from,to],{duration,easing,fill:'both'})
+      const {overshoot,turn}=floatingEntry(read)
+      const peak={transform:'translateY(calc(-1 * var(--motion-floating-entry-overshoot)))',opacity:'1',offset:turn,easing:read('--motion-symmetric').trim()}
+      animation=el.animate(entering&&overshoot&&progress<1 ? [{...from,easing},peak,to] : [{...from,easing},to],
+        {duration,fill:'both'})
     }
     job.animation=animation
     const time=document.timeline.currentTime

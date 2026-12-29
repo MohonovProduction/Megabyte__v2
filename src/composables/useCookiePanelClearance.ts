@@ -32,6 +32,7 @@ export function useCookiePanelClearance(
         const natural = playerCard.getBoundingClientRect()
         const scale = playerCard.offsetHeight ? natural.height / playerCard.offsetHeight : 1
         playerTarget = window.innerHeight - natural.top + gap
+        notice!.style.setProperty('--cookie-player-scale',String(scale))
         notice!.style.setProperty('--cookie-player-travel', 'calc(' + natural.height + 'px + var(--player-edge) * ' + scale + ')')
       }
       // An outgoing element is still painted during its CSS exit. Do not

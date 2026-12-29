@@ -7,8 +7,8 @@
 }
 
 .floating-panel-root[data-player-reveal-motion] .mini-player--managed[data-player-motion] {
-    transform: translateY(calc((100% + var(--player-edge)) * (1 - var(--player-reveal-progress))));
-    opacity: var(--player-reveal-progress);
+    transform: translateY(max(calc(-1 * var(--motion-floating-entry-overshoot)), calc((100% + var(--player-edge)) * (1 - var(--player-reveal-progress)))));
+    opacity: clamp(0, var(--player-reveal-progress), 1);
 }
 
 .site-shell:has(.mini-player:not(.mini-player--inline)) {

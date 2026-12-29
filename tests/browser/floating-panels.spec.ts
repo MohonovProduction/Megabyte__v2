@@ -154,6 +154,19 @@ test('solo hot bar stays centered on narrow and wide screens without crossing th
     }
 })
 
+/** An entering surface can pass its final position once by the local
+ * motion token. Real-time compositing may skip the crest; native seeks below
+ * also prove that the crest exists and settles back to the exact target. */
+function expectBoundedEntry(values:number[], required=false) {
+  const minimum=Math.min(...values)
+  const crest=values.indexOf(minimum)
+  const settled=values.at(-1)!
+  expect(minimum).toBeGreaterThanOrEqual(settled-5)
+  if(required) expect(minimum).toBeLessThan(settled-2)
+  expect(values.slice(0,crest+1).every((y,i)=>i===0||y<=values[i-1]!+1)).toBe(true)
+  expect(values.slice(crest).every((y,i,tail)=>i===0||y>=tail[i-1]!-1)).toBe(true)
+}
+
 test.describe('unacknowledged cookie notice',()=>{
   test.use({storageState:{cookies:[],origins:[]}})
   test('compact centered notice follows the real player through entrance and exit without a gap jump',async({page,browserName})=>{
@@ -213,12 +226,17 @@ test.describe('unacknowledged cookie notice',()=>{
       // assertions on these real-time frames, including the final handoff.
       expect(frames.every(f=>f.panelTop===null||f.bottom<=f.panelTop+1)).toBe(true)
       expect(frames.every(f=>Math.abs(f.x+f.width/2-f.viewport/2)<=1)).toBe(true)
-      const monotonic=(values:number[])=>values.flatMap((y,i)=>i===0||(frames===entering?y<=values[i-1]!+1:y>=values[i-1]!-1)
-        ?[]:[{before:values[i-1],after:y,frame:i}])
-      // Check the actual animation owner too: WebKit CI previously showed
-      // its transform jumping ~60px backward in one end-of-entry frame.
-      expect(monotonic(frames.flatMap(f=>f.panelTop===null?[]:[f.panelTop]))).toEqual([])
-      expect(monotonic(frames.map(f=>f.y))).toEqual([])
+      const positions=frames.flatMap(f=>f.panelTop===null?[]:[f.panelTop])
+      const noticePositions=frames.map(f=>f.y)
+      if(frames===entering) {
+        expectBoundedEntry(positions)
+        expectBoundedEntry(noticePositions)
+      } else {
+        const monotonic=(values:number[])=>values.flatMap((y,i)=>i===0||y>=values[i-1]!-1
+          ?[]:[{before:values[i-1],after:y,frame:i}])
+        expect(monotonic(positions)).toEqual([])
+        expect(monotonic(noticePositions)).toEqual([])
+      }
     }
   })
 
@@ -242,29 +260,32 @@ test.describe('unacknowledged cookie notice',()=>{
       await a.ready
       const waitFrame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
       const frames=[]
-      for(let i=0;i<10;i++) {
-        a.currentTime=duration*i/10
+      const crest=Number(getComputedStyle(element).getPropertyValue('--motion-floating-entry-turn'))
+      const fractions=[0,.1,.2,.3,.4,.5,.6,.7,crest,.8,.9,1]
+      for(const fraction of fractions) {
+        a.currentTime=duration*fraction
         const direct=element.getBoundingClientRect(), directNotice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
-        frames.push({top:direct.top,bannerY:directNotice.y,bannerBottom:directNotice.bottom})
+        frames.push({top:direct.top,bannerY:directNotice.y,bannerBottom:directNotice.bottom,opacity:Number(getComputedStyle(element).opacity)})
         await waitFrame()
         const box=element.getBoundingClientRect()
         const notice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
-        frames.push({top:box.top,bannerY:notice.y,bannerBottom:notice.bottom})
+        frames.push({top:box.top,bannerY:notice.y,bannerBottom:notice.bottom,opacity:Number(getComputedStyle(element).opacity)})
       }
       a.finish()
       for(let i=0;i<5;i++) {
         await waitFrame()
         const box=element.getBoundingClientRect()
         const notice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
-        frames.push({top:box.top,bannerY:notice.y,bannerBottom:notice.bottom})
+        frames.push({top:box.top,bannerY:notice.y,bannerBottom:notice.bottom,opacity:Number(getComputedStyle(element).opacity)})
       }
       return {duration,frames,transform:getComputedStyle(element).transform,opacity:getComputedStyle(element).opacity}
     })
     expect(entry.duration).toBe(400)
     expect(entry.transform).toBe('none')
     expect(entry.opacity).toBe('1')
-    expect(entry.frames.every((f,i)=>i===0||f.top<=entry.frames[i-1]!.top+1)).toBe(true)
-    expect(entry.frames.every((f,i)=>i===0||f.bannerY<=entry.frames[i-1]!.bannerY+1), JSON.stringify(entry.frames)).toBe(true)
+    expectBoundedEntry(entry.frames.map(f=>f.top),true)
+    expectBoundedEntry(entry.frames.map(f=>f.bannerY),true)
+    expect(entry.frames.every((f,i)=>f.opacity>=0&&f.opacity<=1&&(!i||f.opacity>=entry.frames[i-1]!.opacity-.01))).toBe(true)
     expect(entry.frames.every(f=>f.bannerBottom<=f.top+1)).toBe(true)
     await expect(player).not.toHaveAttribute('data-player-motion','enter')
     await expect(player).toHaveCSS('opacity','1')

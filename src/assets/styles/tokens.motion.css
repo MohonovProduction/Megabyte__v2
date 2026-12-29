@@ -41,6 +41,9 @@
     --motion-filter-reveal-visual-duration: var(--motion-list);
     --motion-filter-reveal-bounce: .4;
     --motion-filter-reveal-offset: var(--space-6);
+    /* Bounded local crest for floating surfaces. Position alone can overshoot. */
+    --motion-floating-entry-overshoot: var(--space-1);
+    --motion-floating-entry-turn: .76;
     /* Native mobile sheets: restrained positional overshoot on entry, then
        anticipation and a complete slide on exit. A slower monotonic fade
        keeps the moving sheet visible rather than disappearing in place. */
@@ -68,6 +71,7 @@
         --motion-resize-anticipation-max: 0px;
         --motion-menu-item-start: 0ms;
         --motion-menu-item-stagger: 0ms;
+        --motion-floating-entry-overshoot: 0px;
         --motion-ascii-frame: 0ms;
         --motion-filter-reveal-visual-duration: 0ms;
         --motion-filter-reveal-bounce: 0;
