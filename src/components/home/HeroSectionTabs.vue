@@ -118,6 +118,16 @@ void loadMore()
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* Vue can retain the previous keyed panel for a frame even when CSS motion
+   is disabled. Never let a departing panel take a second grid row. */
+.hero-primary__panel[inert], .selection[inert] {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-primary__panel[inert], .selection[inert] { display: none; }
+}
 .hero-primary__panel > * { min-width: 0; }
 .hero-primary__panel--podcast > * {
   inline-size: min(100%, var(--series-cover-max));
@@ -148,6 +158,7 @@ void loadMore()
 @media (min-width: 1200px) {
   .hero-primary { grid-column: 1 / span 7; }
   .hero-tabs, .hero-side { grid-column: 8 / -1; }
+  .hero-primary__panel--podcast > * { inline-size: calc(100% / (var(--cover-landscape))); }
 }
 
 /* Use the first-screen budget only for ordinary desktop windows. Low-height
@@ -163,7 +174,7 @@ void loadMore()
     justify-self: center;
   }
   .hero-primary__panel--podcast > :is(.hero-podcast-feature, .editorial-skeleton) {
-    inline-size: min(100%, var(--hero-cover-height));
+    inline-size: min(calc(100% / (var(--cover-landscape))), var(--hero-cover-height));
   }
 }
 </style>

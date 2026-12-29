@@ -28,20 +28,20 @@ defineEmits<{ toggle: [] }>()
       </RouterLink>
     </template>
     <template v-else>
-    <PodcastCover v-if="!detail" :src="episode.cover"/>
-    <div class="episode-card__copy">
-      <span v-if="!detail" class="editorial-meta">{{ episode.series }}</span>
-      <h3>{{ episode.title }}</h3>
-      <time v-if="detail" class="editorial-meta" :datetime="episode.date">{{ formatEditorialDate(episode.date) }}</time>
-      <p v-if="status === 'error' || !episode.source" class="editorial-meta" role="status">Аудио недоступно. Попробуйте
-        ещё раз.</p>
-    </div>
-    <PodcastPlayButton :status="status" :episode-title="episode.title" :disabled="!episode.source"
-                       @toggle="$emit('toggle')"/>
-    <time v-if="detail && duration !== undefined" class="episode-duration editorial-meta motion-reveal"
-          :datetime="`PT${Math.floor(duration)}S`">{{ formatPodcastTime(duration) }}
-    </time>
-    <p v-if="detail && episode.description?.trim()" class="episode-description">{{ episode.description.trim() }}</p>
+      <PodcastCover v-if="!detail" :src="episode.cover"/>
+      <div class="episode-card__copy">
+        <span v-if="!detail" class="editorial-meta">{{ episode.series }}</span>
+        <h3>{{ episode.title }}</h3>
+        <time v-if="detail" class="editorial-meta" :datetime="episode.date">{{ formatEditorialDate(episode.date) }}</time>
+        <p v-if="status === 'error' || !episode.source" class="editorial-meta" role="status">Аудио недоступно. Попробуйте
+          ещё раз.</p>
+      </div>
+      <PodcastPlayButton :status="status" :episode-title="episode.title" :disabled="!episode.source"
+                         @toggle="$emit('toggle')"/>
+      <time v-if="detail && duration !== undefined" class="episode-duration editorial-meta motion-reveal"
+            :datetime="`PT${Math.floor(duration)}S`">{{ formatPodcastTime(duration) }}
+      </time>
+      <p v-if="detail && episode.description?.trim()" class="episode-description">{{ episode.description.trim() }}</p>
     </template>
   </article>
 </template>
