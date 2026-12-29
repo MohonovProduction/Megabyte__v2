@@ -9,10 +9,11 @@ const hiddenTransform = 'translateY(calc(100% + var(--player-edge)))'
  * WebKit CSS transitions can report a stale intermediate transform on the
  * last frame when Vue removes its transition classes. Keep WAAPI's fill
  * until the matching actual final style has been installed instead. The
- * parent card's independent stack transform remains untouched. */
+ * parent card's independent stack transform remains untouched. A registered
+ * reveal scalar synchronizes the cookie on browsers supporting @property. */
 export function useManagedPlayerReveal() {
   const presence = useLeavingPresence()
-  const jobs = new Map<HTMLElement, {animation?: Animation; finish: () => void}>()
+  const jobs = new Map<HTMLElement, {animation?: Animation; host?: HTMLElement; finish: () => void}>()
   let unsubscribe: (()=>void) | undefined
 
   function stop(element: Element, freeze = false) {
@@ -26,7 +27,12 @@ export function useManagedPlayerReveal() {
     }
     jobs.delete(element)
     job.animation?.cancel()
+    if(job.host) {
+      job.host.removeAttribute('data-player-reveal-motion')
+      job.host.style.removeProperty('--player-reveal-progress')
+    }
     element.removeAttribute('data-player-motion')
+    element.dispatchEvent(new Event('player-reveal-change',{bubbles:true}))
   }
 
   function prepareEnter(element: Element) {
@@ -56,7 +62,11 @@ export function useManagedPlayerReveal() {
     const read=(name:string)=>style.getPropertyValue(name)
     const duration=seconds(read,entering?'--motion-player-enter':'--motion-player-leave')*1000
     const easing=`cubic-bezier(${spatialBezier(read).join(',')})`
-    const job: {animation?: Animation; finish:()=>void}={
+    // The boxless overlay root is the closest common ancestor of the player and the
+    // cookie notice. Bind both to one registered scalar rather than tracking
+    // the compositor's transform from a second RAF callback.
+    const host=typeof CSS.registerProperty==='function' ? el.closest<HTMLElement>('.floating-panel-root') ?? undefined : undefined
+    const job: {animation?: Animation; host?: HTMLElement; finish:()=>void}={
       finish() {
         if(jobs.get(el)!==job)return
         // Release fill only while base and animated final pose are equal.
@@ -74,7 +84,23 @@ export function useManagedPlayerReveal() {
     jobs.set(el,job)
     if (currentMotionPreferences().reduced || !duration || !el.animate) {job.finish();return}
     el.setAttribute('data-player-motion',entering?'enter':'leave')
-    const animation=el.animate([from,to],{duration,easing,fill:'both'})
+    let animation: Animation
+    if(host) {
+      job.host=host
+      host.style.setProperty('--player-reveal-progress',from.opacity)
+      host.setAttribute('data-player-reveal-motion','')
+      el.style.removeProperty('transform')
+      el.style.removeProperty('opacity')
+      // Measure the natural panel target synchronously before the first
+      // animated frame, including a panel mounted from an empty state.
+      el.dispatchEvent(new Event('player-reveal-change',{bubbles:true}))
+      animation=host.animate([
+        {'--player-reveal-progress':from.opacity},
+        {'--player-reveal-progress':to.opacity},
+      ],{duration,easing,fill:'both'})
+    } else {
+      animation=el.animate([from,to],{duration,easing,fill:'both'})
+    }
     job.animation=animation
     const time=document.timeline.currentTime
     if(time!=null)animation.startTime=time

@@ -17,3 +17,9 @@ Browser acceptance exercises real podcast route playback with local silent audio
 The whole panel has a persistent, rounded, pointer-inert skeleton layer behind its opaque controls and text. It reuses the editorial shimmer sweep, its existing duration, and the shared viewport/tab visibility observer. A lightly mixed skeleton surface keeps neutral controls visually distinct from the background. Loading alone raises layer opacity; success, cancellation and error all return it to zero through the existing image-reveal motion token. The sweep pauses at its current phase during fade-out or while idle. Reduced motion retains a static loading tint, with neither moving gradient nor fade.
 
 The layer's opacity and its pseudo-element transform each have one CSS owner; the managed player's own WAAPI transform/opacity and the outer PDF stack continue independently. No status row, second panel animation, or playback-state changes are introduced.
+
+## Managed reveal synchronization
+
+The first integrated mobile WebKit run reproduced one real overlap between the cookie and player during entry: a sampled frame placed the cookie bottom at 573.4px while the panel top was already at 555.1px. The compositor advanced independently of the observer's previous measurement. One registered, inherited reveal progress value is now animated by WAAPI on a boxless overlay root (not the whole document). The player transform and opacity and the cookie lift use the identical native progress sample. The natural target is measured synchronously before entry; the existing geometry observer still handles the outer stack and reader. Duration, easing and final pose remain unchanged. No overshoot is introduced in this iteration (#38 is separate).
+
+The regression samples actual player and notice positions immediately after native animation seeks, before allowing a measurement RAF, as well as across real-time frames and final handoff.

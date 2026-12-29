@@ -39,7 +39,13 @@ useCookiePanelClearance(banner, toRef(props, 'stack'), toRef(props, 'visible'))
   max-inline-size: calc(100% - 2 * max(var(--page-gutter), env(safe-area-inset-left), env(safe-area-inset-right)));
   --cookie-base: max(var(--cookie-floor), calc(env(safe-area-inset-bottom) + var(--space-3)));
   --cookie-player-lift: calc(max(0px, var(--cookie-player-target, 0px) - var(--cookie-base)) * var(--cookie-player-progress, 0));
-  inset-block-end: max(calc(var(--cookie-base) + var(--cookie-player-lift)), var(--cookie-panel-floor, 0px));
+  inset-block-end: max(calc(var(--cookie-base) + var(--cookie-player-lift)), var(--cookie-panel-floor, 0px), var(--cookie-reveal-floor, 0px));
+}
+/* During a native player reveal, use the same progress sample as the
+   translated panel, rather than a potentially stale measured frame. */
+.floating-panel-root[data-player-reveal-motion] .cookie-banner--floating {
+  --cookie-player-lift: calc(max(0px, var(--cookie-player-target, 0px) - var(--cookie-base)) * var(--player-reveal-progress));
+  --cookie-reveal-floor: calc(var(--cookie-player-target, 0px) - var(--cookie-player-travel, 0px) * (1 - var(--player-reveal-progress)));
 }
 @media (max-width: 800px) {
   .cookie-banner--floating {

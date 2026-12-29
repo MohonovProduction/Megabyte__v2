@@ -236,7 +236,7 @@ test.describe('unacknowledged cookie notice',()=>{
       ;(button as HTMLButtonElement).click()
       await Promise.resolve()
       const element=document.querySelector<HTMLElement>('.mini-player--managed')!
-      const a=element.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))!
+      const a=[...(element.closest('.floating-panel-root')?.getAnimations()??[]),...element.getAnimations()].find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k||k.transform))!
       const duration=Number(a.effect!.getTiming().duration)
       a.pause()
       await a.ready
@@ -244,6 +244,8 @@ test.describe('unacknowledged cookie notice',()=>{
       const frames=[]
       for(let i=0;i<10;i++) {
         a.currentTime=duration*i/10
+        const direct=element.getBoundingClientRect(), directNotice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
+        frames.push({top:direct.top,bannerY:directNotice.y,bannerBottom:directNotice.bottom})
         await waitFrame()
         const box=element.getBoundingClientRect()
         const notice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
@@ -262,7 +264,7 @@ test.describe('unacknowledged cookie notice',()=>{
     expect(entry.transform).toBe('none')
     expect(entry.opacity).toBe('1')
     expect(entry.frames.every((f,i)=>i===0||f.top<=entry.frames[i-1]!.top+1)).toBe(true)
-    expect(entry.frames.every((f,i)=>i===0||f.bannerY<=entry.frames[i-1]!.bannerY+1)).toBe(true)
+    expect(entry.frames.every((f,i)=>i===0||f.bannerY<=entry.frames[i-1]!.bannerY+1), JSON.stringify(entry.frames)).toBe(true)
     expect(entry.frames.every(f=>f.bannerBottom<=f.top+1)).toBe(true)
     await expect(player).not.toHaveAttribute('data-player-motion','enter')
     await expect(player).toHaveCSS('opacity','1')
@@ -277,7 +279,7 @@ test.describe('unacknowledged cookie notice',()=>{
       const element=button.closest<HTMLElement>('.mini-player--managed')!
       ;(button as HTMLButtonElement).click()
       await Promise.resolve()
-      const a=element.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))!
+      const a=[...(element.closest('.floating-panel-root')?.getAnimations()??[]),...element.getAnimations()].find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k||k.transform))!
       const duration=Number(a.effect!.getTiming().duration)
       a.pause()
       await a.ready
@@ -290,6 +292,7 @@ test.describe('unacknowledged cookie notice',()=>{
       }
       for(let i=0;i<10;i++) {
         a.currentTime=duration*i/10
+        sample()
         await waitFrame()
         sample()
       }
@@ -315,7 +318,7 @@ test.describe('unacknowledged cookie notice',()=>{
       ;(button as HTMLButtonElement).click()
       await Promise.resolve()
       const old=document.querySelector<HTMLElement>('.mini-player--managed')!
-      const exit=old.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))!
+      const exit=[...(old.closest('.floating-panel-root')?.getAnimations()??[]),...old.getAnimations()].find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k||k.transform))!
       exit.pause()
       await exit.ready
       exit.currentTime=Number(exit.effect!.getTiming().duration)/2
@@ -338,11 +341,15 @@ test.describe('unacknowledged cookie notice',()=>{
     await player.getByRole('button',{name:'Закрыть плеер'}).click()
     await expect(player).toHaveCount(0)
     await page.emulateMedia({reducedMotion:'no-preference'})
+    // WebKit can acknowledge emulation before the media query itself changes.
+    // Start the interruption scenario only after normal motion is truly active;
+    // the separate delayed-event test still checks stale JS notifications.
+    await expect.poll(()=>page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(false)
     await open.evaluate(async button=>{
       ;(button as HTMLButtonElement).click()
       await Promise.resolve()
       const element=document.querySelector<HTMLElement>('.mini-player--managed')!
-      const a=element.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))!
+      const a=[...(element.closest('.floating-panel-root')?.getAnimations()??[]),...element.getAnimations()].find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k||k.transform))!
       a.pause()
       await a.ready
       a.currentTime=Number(a.effect!.getTiming().duration)/4
@@ -393,7 +400,7 @@ test.describe('unacknowledged cookie notice',()=>{
       ;(button as HTMLButtonElement).click()
       await Promise.resolve()
       const el=document.querySelector<HTMLElement>('.mini-player--managed')!
-      const a=el.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))
+      const a=[...(el.closest('.floating-panel-root')?.getAnimations()??[]),...el.getAnimations()].find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k||k.transform))
       if(!a)return null
       a.pause()
       await a.ready

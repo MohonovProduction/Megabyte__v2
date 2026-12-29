@@ -36,32 +36,35 @@ watch(() => route.path, path => {
       </RouterView>
     </main>
     <SiteFooter />
-    <CookieBanner :visible="!cookieAcknowledged && !fullscreen" :stack="shell" @dismiss="dismissCookieNotice"/>
-    <div ref="shell" class="floating-panel-stack tw:fixed tw:layer-player"
-         :class="{
-           'floating-panel-stack--has-player': hasPlayer,
-           'floating-panel-stack--reader-visible': readerVisible,
-           'floating-panel-stack--shared': shared,
-           'floating-panel-stack--preview': shared && preview,
-           'floating-panel-stack--fullscreen': fullscreen,
-           'floating-panel-stack--reader-raised': paperIssue && raisedReader,
-         }"
-         :data-front="shared ? front : undefined" :style="geometry">
-      <div id="podcast-panel-card" ref="podcastCard" class="floating-panel-stack__player"
-           :class="{ 'floating-panel-stack__card--interactive': playerInteractive }"
-           :inert="!playerInteractive" :aria-hidden="!playerInteractive || undefined">
-        <PodcastPlayer managed />
+    <!-- Scope the shared reveal parameter to overlays, not article descendants. -->
+    <div class="floating-panel-root tw:contents">
+      <CookieBanner :visible="!cookieAcknowledged && !fullscreen" :stack="shell" @dismiss="dismissCookieNotice"/>
+      <div ref="shell" class="floating-panel-stack tw:fixed tw:layer-player"
+           :class="{
+             'floating-panel-stack--has-player': hasPlayer,
+             'floating-panel-stack--reader-visible': readerVisible,
+             'floating-panel-stack--shared': shared,
+             'floating-panel-stack--preview': shared && preview,
+             'floating-panel-stack--fullscreen': fullscreen,
+             'floating-panel-stack--reader-raised': paperIssue && raisedReader,
+           }"
+           :data-front="shared ? front : undefined" :style="geometry">
+        <div id="podcast-panel-card" ref="podcastCard" class="floating-panel-stack__player"
+             :class="{ 'floating-panel-stack__card--interactive': playerInteractive }"
+             :inert="!playerInteractive" :aria-hidden="!playerInteractive || undefined">
+          <PodcastPlayer managed />
+        </div>
+        <div ref="readerCard" class="floating-panel-stack__reader"
+             :class="{ 'floating-panel-stack__card--interactive': readerInteractive }"
+             :inert="!readerInteractive" :aria-hidden="!readerInteractive || undefined">
+          <!-- Vue's Teleport target must be stable, including while the reader is hidden. -->
+          <div id="pdf-hotbar-host" />
+        </div>
+        <button v-if="shared" type="button" class="floating-panel-stack__switch tw:cursor-pointer tw:rounded-pill tw:no-border tw:bg-transparent"
+                :aria-label="switchLabel" :title="switchLabel"
+                :aria-controls="front === 'player' ? 'pdf-hotbar-host' : 'podcast-panel-card'"
+                @pointerenter="reveal" @pointerleave="hidePreview" @blur="hidePreview" @click="swap"/>
       </div>
-      <div ref="readerCard" class="floating-panel-stack__reader"
-           :class="{ 'floating-panel-stack__card--interactive': readerInteractive }"
-           :inert="!readerInteractive" :aria-hidden="!readerInteractive || undefined">
-        <!-- Vue's Teleport target must be stable, including while the reader is hidden. -->
-        <div id="pdf-hotbar-host" />
-      </div>
-      <button v-if="shared" type="button" class="floating-panel-stack__switch tw:cursor-pointer tw:rounded-pill tw:no-border tw:bg-transparent"
-              :aria-label="switchLabel" :title="switchLabel"
-              :aria-controls="front === 'player' ? 'pdf-hotbar-host' : 'podcast-panel-card'"
-              @pointerenter="reveal" @pointerleave="hidePreview" @blur="hidePreview" @click="swap"/>
     </div>
   </div>
 </template>

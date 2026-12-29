@@ -24,6 +24,16 @@ export function useCookiePanelClearance(
       let floor = 0
       let playerProgress = 0
       let playerTarget = 0
+      const sharedProgress = Boolean(player?.hasAttribute('data-player-motion') &&
+        host!.closest('.floating-panel-root')?.hasAttribute('data-player-reveal-motion'))
+      // The card itself is in its natural position (its child is the one
+      // translating). This target is valid even while the child is invisible.
+      if(sharedProgress && playerCard) {
+        const natural = playerCard.getBoundingClientRect()
+        const scale = playerCard.offsetHeight ? natural.height / playerCard.offsetHeight : 1
+        playerTarget = window.innerHeight - natural.top + gap
+        notice!.style.setProperty('--cookie-player-travel', 'calc(' + natural.height + 'px + var(--player-edge) * ' + scale + ')')
+      }
       // An outgoing element is still painted during its CSS exit. Do not
       // use store visibility: it changes before the actual panel leaves.
       for (const [panel, card] of [[player, playerCard], [reader, readerCard]] as const) {
@@ -32,7 +42,10 @@ export function useCookiePanelClearance(
         if (style.opacity === '0') continue
         const rect = panel.getBoundingClientRect()
         if (!rect.height || !rect.width) continue
-        floor = Math.max(floor, window.innerHeight - rect.top + gap)
+        // The native scalar also determines the player's clearance floor.
+        // Mixing its fresh progress with a stale RAF floor can briefly move
+        // the notice backwards on a seek/reversal.
+        if (panel !== player || !sharedProgress) floor = Math.max(floor, window.innerHeight - rect.top + gap)
         if (panel === player && panel.offsetHeight) {
           // The player moves a greater distance than the notice. Derive both
           // from its actual transform, so the notice starts moving at once
@@ -42,7 +55,7 @@ export function useCookiePanelClearance(
           const naturalTop = rect.top - shift
           const travel = Math.max(rect.height, window.innerHeight - naturalTop)
           playerProgress = 1 - Math.max(0, Math.min(1, shift / travel))
-          playerTarget = window.innerHeight - naturalTop + gap
+          if (!sharedProgress) playerTarget = window.innerHeight - naturalTop + gap
         }
       }
       notice!.style.setProperty('--cookie-panel-floor', Math.max(0, floor) + 'px')
@@ -61,12 +74,16 @@ export function useCookiePanelClearance(
     function schedule() {
       if (!frame) frame = requestAnimationFrame(tick)
     }
+    function revealChanged() {
+      if (measure()) schedule()
+    }
     const observer = new ResizeObserver(schedule)
     for (const element of [host, playerCard, readerCard]) if (element) observer.observe(element)
     // Mount/removal and role changes may precede the transitionrun event.
     // Avoid observing inline styles on the continuously updating timeline.
     const mutation = new MutationObserver(schedule)
     mutation.observe(host, {attributes:true, attributeFilter:['class', 'data-front', 'data-player-motion'], childList:true, subtree:true})
+    host.addEventListener('player-reveal-change', revealChanged)
     host.addEventListener('transitionrun', schedule)
     host.addEventListener('transitionend', schedule)
     host.addEventListener('transitioncancel', schedule)
@@ -77,6 +94,7 @@ export function useCookiePanelClearance(
       if (frame) cancelAnimationFrame(frame)
       observer.disconnect()
       mutation.disconnect()
+      host.removeEventListener('player-reveal-change', revealChanged)
       host.removeEventListener('transitionrun', schedule)
       host.removeEventListener('transitionend', schedule)
       host.removeEventListener('transitioncancel', schedule)
