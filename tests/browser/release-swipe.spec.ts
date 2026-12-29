@@ -145,7 +145,7 @@ test('paper carousels swipe both ways, wrap and preserve the selected cover link
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
       await Promise.resolve()
       const leaving = node.querySelector('.card.leaving')!
-      const anim = leaving.getAnimations().find(animation => (animation as CSSAnimation).animationName.startsWith('flip'))!
+      const anim = leaving.getAnimations().find(animation => (animation as CSSAnimation).animationName?.startsWith('flip'))!
       anim.pause(); anim.currentTime = 100
       const first = node.querySelector('.cover-link')?.getAttribute('aria-label')
       touch(-100)
