@@ -71,6 +71,36 @@ test('interrupted content changes keep one native action and clear constraints o
   await expect(text).not.toHaveAttribute('data-content-resizing','')
 })
 
+test('zero-duration resize cannot write a stale width after cancellation before the next frame', async ({page}) => {
+  await page.goto('/showcase.html')
+  const control = page.getByRole('region',{name:'PodcastPlayButton · управление выпуском'})
+    .locator('li.state-matrix__example').first().locator('button').nth(1)
+  await expect(control).toHaveAttribute('aria-label',/^Слушать:/)
+  await control.scrollIntoViewIfNeeded()
+  const frames = await control.evaluate(async node => {
+    const button = node as HTMLButtonElement
+    // CSS can resolve reduced-motion tokens before the media-query change
+    // listener runs. Model that window without relying on browser event order.
+    button.style.setProperty('--motion-resize-visual-duration', '0ms')
+    button.style.setProperty('--motion-resize-anticipation-duration', '0ms')
+    button.click()
+    await Promise.resolve()
+    // Cancel in the Vue update turn, before Motion's deferred instant frame.
+    window.dispatchEvent(new Event('resize'))
+    const samples: string[] = []
+    for (let frame = 0; frame < 5; frame++) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+      samples.push(button.style.inlineSize)
+    }
+    button.style.removeProperty('--motion-resize-visual-duration')
+    button.style.removeProperty('--motion-resize-anticipation-duration')
+    return samples
+  })
+  await expect(control).toHaveAttribute('aria-label',/^Пауза:/)
+  expect(frames).toEqual(['', '', '', '', ''])
+  await expect(control).not.toHaveAttribute('data-content-resizing','')
+})
+
 test('release row title and playback button keep the same immediate action', async ({page}) => {
   await page.goto('/showcase.html')
   const rows=page.locator('#podcast-rail-demo .podcast-chart__row--release')
