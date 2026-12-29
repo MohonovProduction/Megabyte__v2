@@ -37,10 +37,13 @@
     --motion-filter-reveal-visual-duration: var(--motion-list);
     --motion-filter-reveal-bounce: .4;
     --motion-filter-reveal-offset: var(--space-6);
-    /* Native mobile sheets: restrained positional overshoot on entry and
-       anticipation on exit. Ink/backdrop keep their original monotonic curve. */
+    /* Native mobile sheets: restrained positional overshoot on entry, then
+       anticipation and a complete slide on exit. A slower monotonic fade
+       keeps the moving sheet visible rather than disappearing in place. */
     --motion-sheet-enter-easing: cubic-bezier(.18, 1, .32, 1.08);
-    --motion-sheet-exit-easing: cubic-bezier(.36, -.08, .65, 0);
+    --motion-sheet-exit-duration: var(--motion-spatial-panel);
+    --motion-sheet-exit-easing: cubic-bezier(.48, -.22, .7, 1);
+    --motion-sheet-exit-opacity-easing: cubic-bezier(.68, 0, .8, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -179,8 +179,9 @@ test('native sheet has a real bounded visual exit on both engines and can reopen
   const result=await dialog.evaluate(async el=>{
     const sheet=el as HTMLDialogElement
     const overlay=CSS.supports('overlay:auto')
-    const actual=getComputedStyle(sheet).getPropertyValue('--motion-spatial-exit').trim()
-    sheet.style.setProperty('--motion-spatial-exit','800ms')
+    const exitToken=matchMedia('(max-width: 800px)').matches?'--motion-sheet-exit-duration':'--motion-spatial-exit'
+    const actual=getComputedStyle(sheet).getPropertyValue(exitToken).trim()
+    sheet.style.setProperty(exitToken,'800ms')
     sheet.querySelector<HTMLButtonElement>('button')!.click()
     const samples:{open:boolean;display:string;opacity:number;closing:boolean}[]=[]
     const start=performance.now()
@@ -190,10 +191,10 @@ test('native sheet has a real bounded visual exit on both engines and can reopen
       samples.push({open:sheet.open,display:style.display,opacity:Number(style.opacity),closing:sheet.hasAttribute('data-sheet-closing')})
       if(!sheet.open && style.display==='none')break
     }
-    sheet.style.removeProperty('--motion-spatial-exit')
+    sheet.style.removeProperty(exitToken)
     return {overlay,actual,samples}
   })
-  expect(result.actual).toBe('180ms')
+  expect(result.actual).toBe((page.viewportSize()?.width??1440)<=800?'400ms':'180ms')
   const intermediate=result.samples.filter(frame=>frame.display!=='none'&&frame.opacity>.01&&frame.opacity<.99)
   expect(intermediate.length).toBeGreaterThan(0)
   expect(intermediate.every(frame=>result.overlay ? !frame.open : frame.open&&frame.closing)).toBe(true)
@@ -269,6 +270,7 @@ test('mobile native sheet overshoots above its resting position and anticipates 
     for(const animation of animations)animation.finish()
     return {duration,samples}
   })
+  expect(leaving.duration).toBe(400)
   const anticipation=Math.min(...leaving.samples.map(sample=>sample.y))
   const anticipationIndex=leaving.samples.findIndex(sample=>sample.y===anticipation)
   expect(anticipation).toBeLessThan(-1)
@@ -297,6 +299,54 @@ test('mobile native sheet overshoots above its resting position and anticipates 
   await expect(dialog).toHaveCSS('transform','none')
   await page.keyboard.press('Escape')
   await expect(dialog).not.toHaveAttribute('open','')
+  await expect(opener).toBeFocused()
+})
+
+test('mobile native sheet stays visible through its actual downward slide before top-layer removal', async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.route('https://mbradio.ru/api/**',route=>route.fulfill({
+    json:route.request().url().includes('/authors')?[]:{count:0,results:[],next:null},
+    headers:{'Access-Control-Allow-Origin':'*'}
+  }))
+  await page.goto('/articles')
+  const opener=page.getByRole('button',{name:'Фильтрация',exact:true})
+  const dialog=page.locator('dialog[aria-label="Фильтрация"]')
+  await opener.click()
+  await expect(dialog).toHaveCSS('transform','none')
+  await expect(dialog).toHaveCSS('opacity','1')
+
+  const leaving=await dialog.evaluate(async el=>{
+    const sheet=el as HTMLDialogElement
+    const height=sheet.getBoundingClientRect().height
+    sheet.querySelector<HTMLButtonElement>('button')!.click()
+    void getComputedStyle(sheet).transform
+    const timings=sheet.getAnimations().filter(a=>['opacity','transform'].includes((a as CSSTransition).transitionProperty))
+      .map(a=>Number(a.effect!.getTiming().duration))
+    const start=performance.now()
+    const samples=[]
+    while(performance.now()-start<1400) {
+      const style=getComputedStyle(sheet)
+      const opacity=Number(style.opacity)
+      const backdrop=Number(getComputedStyle(sheet,'::backdrop').opacity)
+      const matrix=new DOMMatrix(style.transform)
+      samples.push({elapsed:performance.now()-start,y:matrix.m42/height,opacity,backdrop,display:style.display,connected:sheet.isConnected})
+      if(!sheet.isConnected||(!sheet.open&&style.display==='none'))break
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    }
+    return {timings,samples}
+  })
+  expect(leaving.timings).toEqual([400,400])
+  const visible=leaving.samples.filter(s=>s.connected&&s.display!=='none'&&s.opacity>.1)
+  // Actual frames, rather than a paused animation sampled at chosen offsets.
+  // The old curve had opacity <.025 after moving only 14% of its height.
+  const travel=visible.filter(s=>s.y>.15&&s.y<.85)
+  expect(travel.length).toBeGreaterThanOrEqual(2)
+  expect(visible.some(s=>s.y>.45&&s.opacity>.25)).toBe(true)
+  expect(visible.some(s=>s.y>.15&&s.y<.65&&s.backdrop>.25)).toBe(true)
+  expect(leaving.samples.at(-1)?.elapsed).toBeGreaterThan(300)
+  const final=leaving.samples.at(-1)!
+  expect(!final.connected||final.display==='none').toBe(true)
+  await expect(dialog).toHaveCount(0)
   await expect(opener).toBeFocused()
 })
 
