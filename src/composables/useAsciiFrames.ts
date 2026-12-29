@@ -22,6 +22,10 @@ export function useAsciiFrames(element: Ref<HTMLElement | undefined>, source: Re
   watch(reduced, sync)
   watch(source, () => { frame.value = 0 })
   onMounted(() => {
+    // The decoration must never prevent the application (including the manual
+    // infinite-feed fallback) from mounting on browsers without this API.
+    // Without visibility detection, retain the original mask without a timer.
+    if (typeof IntersectionObserver !== 'function') return
     observer = new IntersectionObserver(entries => {
       inView = Boolean(entries[0]?.isIntersecting)
       sync()

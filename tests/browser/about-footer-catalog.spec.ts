@@ -52,9 +52,13 @@ test('footer randomly selects a different mask on page navigation and keeps its 
   for(const [i,name] of ['О нас','Большие истории','Газета','Журнал NewTone','Подкасты'].entries()){
     const current=(await art.getAttribute('data-art'))!
     seen.add(current)
-    const b=(await footer.boundingBox())!, l=(await footer.locator('.footer__brand').boundingBox())!
-    expect(l.x+l.width).toBeLessThanOrEqual(b.x+b.width+1)
-    expect(l.y+l.height).toBeLessThanOrEqual(b.y+b.height+1)
+    // Compare both rectangles in the same frame while native/Lenis navigation settles.
+    const geometry=await footer.evaluate(el=>{
+      const b=el.getBoundingClientRect(), l=el.querySelector('.footer__brand')!.getBoundingClientRect()
+      return {footerRight:b.right,footerBottom:b.bottom,logoRight:l.right,logoBottom:l.bottom}
+    })
+    expect(geometry.logoRight).toBeLessThanOrEqual(geometry.footerRight+1)
+    expect(geometry.logoBottom).toBeLessThanOrEqual(geometry.footerBottom+1)
     if(i===0){
       await footer.scrollIntoViewIfNeeded()
       await pre.scrollIntoViewIfNeeded()
@@ -95,6 +99,29 @@ test('footer pauses outside viewport and hash navigation retains the selected ar
   await expect(art).toHaveAttribute('data-art',original!)
   await pre.scrollIntoViewIfNeeded()
   await expect.poll(()=>pre.textContent()).not.toBe(offscreen)
+})
+
+test('without IntersectionObserver the decorative footer and 404 render static art without errors',async({page})=>{
+  const errors:string[]=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  await mockApi(page)
+  await page.addInitScript(()=>Object.defineProperty(window,'IntersectionObserver',{value:undefined,configurable:true}))
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/not-a-page')
+  const errorArt=page.locator('.not-found-page__art')
+  await expect(page.getByRole('heading',{name:'404',level:1})).toBeVisible()
+  const original=await errorArt.textContent()
+  const footer=page.locator('.footer-ascii pre')
+  await footer.scrollIntoViewIfNeeded()
+  const mask=await footer.textContent()
+  expect(original?.trim()).toBeTruthy()
+  expect(mask?.trim()).toBeTruthy()
+  await page.waitForTimeout(1000)
+  expect(await errorArt.textContent()).toBe(original)
+  expect(await footer.textContent()).toBe(mask)
+  await page.locator('.footer').getByRole('link',{name:'О нас',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'О нас',level:1})).toBeVisible()
+  expect(errors).toEqual([])
 })
 
 test('stories render all descriptions and match paper archive heading typography',async({page})=>{
