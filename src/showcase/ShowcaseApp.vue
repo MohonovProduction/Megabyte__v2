@@ -232,7 +232,7 @@ const samplePaper = { title: 'Как студенческая редакция �
               <SiteHeader/>
             </div>
             <div id="mobile-menu-demo" class="showcase__sample showcase__menu-demo">
-              <h3>MobileMenu · текстовое меню, последовательное появление, Escape и возврат фокуса</h3>
+              <h3>MobileMenu · захлёст карточки, отложенное появление пунктов, Escape и возврат фокуса</h3>
               <MobileMenu :open="demoMenuOpen" :links="demoNavLinks" @toggle="demoMenuOpen = !demoMenuOpen" @close="demoMenuOpen = false"/>
             </div>
             <div class="showcase__sample">

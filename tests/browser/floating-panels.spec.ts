@@ -613,6 +613,63 @@ test.describe('unacknowledged cookie notice',()=>{
     }
   })
 
+  test('two native reveal clocks share the notice floor when both panels enter together',async({page})=>{
+    await fixture(page)
+    await page.goto('/podcasts/1')
+    const root=page.locator('.floating-panel-root')
+    const open=page.getByRole('button',{name:'Слушать последний выпуск: Проверочный подкаст'})
+    await open.evaluate(async button=>{
+      ;(button as HTMLButtonElement).click()
+      await Promise.resolve()
+      const root=document.querySelector<HTMLElement>('.floating-panel-root')!
+      const player=root.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k))!
+      player.pause()
+      await player.ready
+      player.currentTime=0
+      const observer=new MutationObserver(()=>{
+        const reader=root.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--reader-reveal-progress' in k))
+        if(reader){reader.pause();observer.disconnect()}
+      })
+      observer.observe(root,{attributes:true,attributeFilter:['data-reader-reveal-motion']})
+    })
+    await navigate(page,'На бумаге')
+    await page.getByRole('link',{name:/Проверочный выпуск/}).click()
+    await expect(page.getByRole('group',{name:'Режим просмотра'})).toBeVisible()
+    await page.locator('.pdf-reader__toolbar').scrollIntoViewIfNeeded()
+    await expect(root).toHaveAttribute('data-reader-reveal-motion','')
+    await expect(root).toHaveAttribute('data-player-reveal-motion','')
+    const settled=await page.evaluate(async()=>{
+      const root=document.querySelector<HTMLElement>('.floating-panel-root')!
+      const player=root.querySelector<HTMLElement>('.mini-player--managed')!
+      const reader=root.querySelector<HTMLElement>('#pdf-hotbar-host')!
+      const notice=root.querySelector<HTMLElement>('.cookie-banner')!
+      const find=(prop:string)=>root.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>prop in k))!
+      const clocks=[find('--player-reveal-progress'),find('--reader-reveal-progress')]
+      await Promise.all(clocks.map(a=>a.ready))
+      const stack=root.querySelector<HTMLElement>('.floating-panel-stack')!
+      const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+      const start=performance.now()
+      while(stack.getAnimations({subtree:true}).some(a=>a.playState==='running')&&performance.now()-start<2000)await frame()
+      const snapshot=()=>{const bottom=notice.getBoundingClientRect().bottom
+        return {bottom,player:player.getBoundingClientRect().top,reader:reader.getBoundingClientRect().top}
+      }
+      const samples=[]
+      for(const ratio of [0,.15,.3,.5,.7,.76,.9,1]) {
+        for(const clock of clocks)clock.currentTime=Number(clock.effect!.getTiming().duration)*ratio
+        const direct=snapshot()
+        await frame()
+        samples.push(direct,snapshot())
+      }
+      clocks.forEach(a=>a.finish())
+      for(let i=0;i<5;i++)await frame()
+      return {samples,final:snapshot()}
+    })
+    expect(settled.samples.every(f=>f.bottom<=Math.min(f.player,f.reader)+1)).toBe(true)
+    expect(settled.samples.some(f=>f.player<settled.final.player-2)).toBe(true)
+    await expect(root).not.toHaveAttribute('data-reader-reveal-motion','')
+    await expect(root).not.toHaveAttribute('data-player-reveal-motion','')
+  })
+
   test('notice clears the real player and PDF stack, and hides in fullscreen',async({page})=>{
     await page.emulateMedia({reducedMotion:'reduce'})
     await fixture(page)
