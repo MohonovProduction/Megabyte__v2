@@ -10,6 +10,8 @@ test('player advances manually and on ended, then stops at newest episode', asyn
   class TestAudio extends EventTarget {
     constructor() { super(); audio = this }
     pause() {}
+    removeAttribute() { this.src = '' }
+    load() {}
     async play() { this.currentSrc = this.src; this.ended = false }
     finish() { this.ended = true; this.dispatchEvent(new Event('ended')) }
   }
