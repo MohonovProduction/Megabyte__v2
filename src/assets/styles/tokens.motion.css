@@ -37,6 +37,10 @@
     --motion-filter-reveal-visual-duration: var(--motion-list);
     --motion-filter-reveal-bounce: .4;
     --motion-filter-reveal-offset: var(--space-6);
+    /* Native mobile sheets: restrained positional overshoot on entry and
+       anticipation on exit. Ink/backdrop keep their original monotonic curve. */
+    --motion-sheet-enter-easing: cubic-bezier(.18, 1, .32, 1.08);
+    --motion-sheet-exit-easing: cubic-bezier(.36, -.08, .65, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {

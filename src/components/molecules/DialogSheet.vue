@@ -237,4 +237,21 @@ defineExpose({open, close})
     .dialog-sheet[open]::backdrop { opacity: 0; }
   }
 }
+
+/* The native dialog/display/overlay transitions retain sole ownership of the
+   sheet on both engines. Only the mobile transform has position overshoot;
+   desktop motion, opacity, backdrop and the native lifecycle stay unchanged. */
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
+  .dialog-sheet.toc-sheet {
+    --sheet-closed-offset: calc(100% + var(--toc-sheet-edge));
+  }
+  .dialog-sheet, .dialog-sheet[open][data-sheet-closing] {
+    transition-timing-function: var(--motion-easing), var(--motion-sheet-exit-easing),
+                                var(--motion-easing), var(--motion-easing);
+  }
+  .dialog-sheet[open]:not([data-sheet-closing]) {
+    transition-timing-function: var(--motion-easing), var(--motion-sheet-enter-easing),
+                                var(--motion-easing), var(--motion-easing);
+  }
+}
 </style>

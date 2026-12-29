@@ -214,6 +214,92 @@ test('native sheet has a real bounded visual exit on both engines and can reopen
   await expect(opener).toBeFocused()
 })
 
+test('mobile native sheet overshoots above its resting position and anticipates dismissal without scaling', async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/showcase.html')
+  const opener=page.getByRole('button',{name:'Открыть пример диалога'})
+  const dialog=page.locator('dialog[aria-label="Пример панели"]')
+  await opener.scrollIntoViewIfNeeded()
+  const entering=await opener.evaluate(async button=>{
+    ;(button as HTMLButtonElement).click()
+    const sheet=document.querySelector<HTMLDialogElement>('dialog[aria-label="Пример панели"]')!
+    void getComputedStyle(sheet).transform
+    const animations=sheet.getAnimations()
+    const movement=animations.find(a=>(a as CSSTransition).transitionProperty==='transform')!
+    if(!movement)throw new Error('No native sheet entrance transition')
+    for(const animation of animations)animation.pause()
+    await Promise.all(animations.map(a=>a.ready))
+    const duration=Number(movement.effect!.getTiming().duration)
+    const samples=[]
+    for(let i=0;i<=30;i++) {
+      movement.currentTime=duration*i/30
+      const matrix=new DOMMatrix(getComputedStyle(sheet).transform)
+      samples.push({y:matrix.m42,x:matrix.m41,sx:matrix.m11,sy:matrix.m22})
+    }
+    const height=sheet.getBoundingClientRect().height
+    for(const animation of animations)animation.finish()
+    return {duration,height,samples}
+  })
+  await expect(dialog).toHaveAttribute('open','')
+  await expect(dialog.getByRole('button',{name:'Закрыть'})).toBeFocused()
+  expect(entering.samples[0].y).toBeGreaterThan(entering.height*.95)
+  const peak=Math.min(...entering.samples.map(sample=>sample.y))
+  expect(peak).toBeLessThan(-1)
+  expect(peak).toBeGreaterThan(-entering.height*.05)
+  expect(Math.abs(entering.samples.at(-1)!.y)).toBeLessThan(.5)
+  expect(entering.samples.every(s=>s.x===0&&s.sx===1&&s.sy===1)).toBe(true)
+  expect(entering.duration).toBe(400)
+
+  const leaving=await dialog.evaluate(async el=>{
+    const sheet=el as HTMLDialogElement
+    sheet.querySelector<HTMLButtonElement>('button')!.click()
+    void getComputedStyle(sheet).transform
+    const animations=sheet.getAnimations()
+    const movement=animations.find(a=>(a as CSSTransition).transitionProperty==='transform')!
+    if(!movement)throw new Error('No native sheet exit transition')
+    for(const animation of animations)animation.pause()
+    await Promise.all(animations.map(a=>a.ready))
+    const duration=Number(movement.effect!.getTiming().duration)
+    const samples=[]
+    for(let i=0;i<=30;i++) {
+      movement.currentTime=duration*i/30
+      const matrix=new DOMMatrix(getComputedStyle(sheet).transform)
+      samples.push({y:matrix.m42,x:matrix.m41,sx:matrix.m11,sy:matrix.m22})
+    }
+    for(const animation of animations)animation.finish()
+    return {duration,samples}
+  })
+  const anticipation=Math.min(...leaving.samples.map(sample=>sample.y))
+  const anticipationIndex=leaving.samples.findIndex(sample=>sample.y===anticipation)
+  expect(anticipation).toBeLessThan(-1)
+  expect(anticipation).toBeGreaterThan(-entering.height*.05)
+  expect(anticipationIndex).toBeLessThan(15)
+  expect(leaving.samples.at(-1)!.y).toBeGreaterThan(entering.height*.95)
+  expect(leaving.samples.every(s=>s.x===0&&s.sx===1&&s.sy===1)).toBe(true)
+  await expect(dialog).not.toHaveAttribute('open','')
+  await expect(opener).toBeFocused()
+
+  await opener.click()
+  await expect(dialog).toHaveCSS('transform','none')
+  // Reverse a real in-flight close rather than waiting for its completion.
+  await opener.evaluate(async button=>{
+    const sheet=document.querySelector<HTMLDialogElement>('dialog[aria-label="Пример панели"]')!
+    sheet.querySelector<HTMLButtonElement>('button')!.click()
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    ;(button as HTMLButtonElement).click()
+  })
+  await expect(dialog).toHaveAttribute('open','')
+  await expect(dialog).toHaveCSS('transform','none')
+  await expect(dialog).not.toHaveAttribute('aria-hidden','true')
+  await expect(dialog).not.toHaveAttribute('inert','')
+  await expect(dialog.getByRole('button',{name:'Закрыть'})).toBeFocused()
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(dialog).toHaveCSS('transform','none')
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toHaveAttribute('open','')
+  await expect(opener).toBeFocused()
+})
+
 test('filter popup keeps desktop overlay and animates mobile inline flow without stale interactive panels', async ({page})=>{
   await page.goto('/showcase.html')
   const sample=page.locator('#catalog-filters')
