@@ -2,6 +2,13 @@
    use directional size roles; growth has a stronger, independently tuned overshoot.
    Existing list/panel/flip/scroll tokens and curves stay intact. */
 :root {
+    /* Stop physical springs only when the residual distance and velocity
+       are imperceptible. Scalar and pixel properties use different units. */
+    --motion-landing-scalar-delta: .0002;
+    --motion-landing-scalar-speed: .004;
+    --motion-landing-pixel-delta: .1;
+    --motion-landing-pixel-speed: .75;
+
     --motion-control-hover-scale: 1.025;
     --motion-control-press-scale: .97;
     --motion-control-hover-visual-duration: 160ms;
@@ -32,7 +39,7 @@
     /* Local positional overshoot; independent, delayed text reveal. */
     --motion-menu-enter-duration: var(--motion-spatial-panel);
     --motion-menu-enter-offset: var(--space-6);
-    --motion-menu-enter-easing: cubic-bezier(.18, 1, .32, 1.42);
+    --motion-menu-enter-easing: cubic-bezier(.32, 1.756, .5, 1);
     --motion-menu-item-start: 80ms;
     --motion-menu-item-duration: var(--motion-feedback);
     --motion-menu-item-stagger: 45ms;
@@ -43,11 +50,11 @@
     --motion-filter-reveal-offset: var(--space-6);
     /* Bounded local crest for floating surfaces. Position alone can overshoot. */
     --motion-floating-entry-overshoot: var(--space-1);
-    --motion-floating-entry-turn: .76;
+    --motion-floating-entry-turn: .62;
     /* Native mobile sheets: restrained positional overshoot on entry, then
        anticipation and a complete slide on exit. A slower monotonic fade
        keeps the moving sheet visible rather than disappearing in place. */
-    --motion-sheet-enter-easing: cubic-bezier(.18, 1, .32, 1.08);
+    --motion-sheet-enter-easing: cubic-bezier(.23, 1.266, .42, 1);
     --motion-sheet-exit-duration: var(--motion-spatial-panel);
     --motion-sheet-exit-easing: cubic-bezier(.48, -.22, .7, 1);
     --motion-sheet-exit-opacity-easing: cubic-bezier(.68, 0, .8, 1);

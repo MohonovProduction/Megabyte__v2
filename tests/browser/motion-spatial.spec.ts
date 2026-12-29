@@ -248,6 +248,7 @@ test('mobile native sheet overshoots above its resting position and anticipates 
   expect(peak).toBeLessThan(-1)
   expect(peak).toBeGreaterThan(-entering.height*.05)
   expect(Math.abs(entering.samples.at(-1)!.y)).toBeLessThan(.5)
+  expect(Math.abs(entering.samples[28]!.y/entering.samples[0]!.y)).toBeLessThan(.0015)
   expect(entering.samples.every(s=>s.x===0&&s.sx===1&&s.sy===1)).toBe(true)
   expect(entering.duration).toBe(400)
 
@@ -776,7 +777,7 @@ test('mobile menu has a bounded local upward overshoot and lets the last link fi
     transitions.forEach(a=>a.pause())
     await Promise.all([...transitions,reveal].map(a=>a.ready))
     const frames=[]
-    for (const ms of [0,80,160,200,225,250,300,360,400]) {
+    for (const ms of [0,80,160,200,225,250,300,360,380,400]) {
       transitions.forEach(a=>a.currentTime=ms)
       frames.push(sample())
     }
@@ -794,6 +795,7 @@ test('mobile menu has a bounded local upward overshoot and lets the last link fi
   expect(peak).toBeGreaterThanOrEqual(-4.1)
   expect(peak).toBeLessThan(-2)
   expect(trace.frames.at(-1)!.y).toBeCloseTo(0,0)
+  expect(Math.abs(trace.frames.at(-2)!.y)).toBeLessThan(.15)
   expect(trace.frames.every((f,i)=>f.opacity>=0&&f.opacity<=1&&(!i||f.opacity>=trace.frames[i-1]!.opacity-0.01))).toBe(true)
   expect(trace.held).toMatchObject({parentSettled:true,marker:true,sameAnimation:true})
   expect(trace.held.opacity).toBeGreaterThan(0)

@@ -3,16 +3,16 @@ import type { MotionTokens } from './tokens'
 
 export type ControlPhase = 'idle' | 'hover' | 'press' | 'release'
 
-export function springTransition(visualDuration: number, bounce: number, reduced = false) {
+export function springTransition(visualDuration: number, bounce: number, reduced = false, landing?: {restDelta: number; restSpeed: number}) {
   if (reduced || visualDuration === 0) return { type: 'tween' as const, duration: 0 }
-  return { type: 'spring' as const, visualDuration, bounce }
+  return { type: 'spring' as const, visualDuration, bounce, ...(bounce > 0 ? landing : {}) }
 }
 
 export function controlTransition(tokens: MotionTokens, phase: ControlPhase, reduced = false) {
   const c = tokens.control
   if (phase === 'press') return springTransition(c.pressDuration, 0, reduced)
   if (phase === 'hover') return springTransition(c.hoverDuration, 0, reduced)
-  return springTransition(c.releaseDuration, c.releaseBounce, reduced)
+  return springTransition(c.releaseDuration, c.releaseBounce, reduced, tokens.landing.scalar)
 }
 
 export function controlScale(tokens: MotionTokens, hovered: boolean, pressed: boolean, disabled: boolean, reduced: boolean) {
@@ -22,11 +22,11 @@ export function controlScale(tokens: MotionTokens, hovered: boolean, pressed: bo
 }
 
 export function segmentTransition(tokens: MotionTokens, reduced = false) {
-  return springTransition(tokens.segment.duration, tokens.segment.bounce, reduced)
+  return springTransition(tokens.segment.duration, tokens.segment.bounce, reduced, tokens.landing.pixel)
 }
 
 export function resizeTransition(tokens: MotionTokens, reduced = false, growing = false) {
-  return springTransition(tokens.resize.duration, growing ? tokens.resize.growBounce : tokens.resize.bounce, reduced)
+  return springTransition(tokens.resize.duration, growing ? tokens.resize.growBounce : tokens.resize.bounce, reduced, tokens.landing.pixel)
 }
 
 /** A distinct anticipation phase is only used for local shrinking surfaces. */
@@ -53,9 +53,9 @@ export function spatialTransition(tokens: MotionTokens, role: SpatialRole, reduc
  * avoids depending on CSS linear() support, and opacity/layout/closing stay
  * independent monotonic tweens. The native engine interpolates between samples. */
 export function filterRevealFrames(tokens: MotionTokens, reduced = false) {
-  const transition = springTransition(tokens.filterReveal.duration, tokens.filterReveal.bounce, reduced)
+  const transition = springTransition(tokens.filterReveal.duration, tokens.filterReveal.bounce, reduced, tokens.landing.scalar)
   if (transition.type !== 'spring') return {duration:0, progress:[1]}
-  const generator = spring({keyframes:[0, 1], visualDuration:transition.visualDuration, bounce:transition.bounce})
+  const generator = spring({keyframes:[0, 1], visualDuration:transition.visualDuration, bounce:transition.bounce, restDelta:transition.restDelta, restSpeed:transition.restSpeed})
   const step = 1000 / 60
   const progress = [0]
   let time = 0

@@ -68,3 +68,24 @@ Median interval stayed ~16.7ms in all samples; median mobile frame count improve
 - `useFilterReveal` keeps one animation owner per surface. An interrupted enter freezes its computed pose before the calm exit; departing surfaces immediately become inert and aria-hidden. Both WAAPI animations retain their fill until the equivalent final inline state is installed, then release; on enter the final inline state is cleared, on leave the invisible state persists through Vue removal. Native WAAPI does not depend on CSS `linear()` support. A reproduced Linux WebKit frame trace of a CSS-only implementation showed a near-opaque frame returning just before removal; the WAAPI handoff is chosen to prevent that class-cleanup flash. The mobile measured-height wrapper still uses the shared bounded tween and clips during layout; resize does not spring the neighbours. Live reduced-motion preference finishes active transitions before releasing their owners.
 - Showcase `#motion`, section 08 points to the actual catalog filter example. New regression samples the downwards overshoot, unit scale, monotonic opacity and mobile height, calm visible exit without rebrightening, rapid interruption, live reduced motion, focus/outside dismissal and compact↔desktop remount. Test verifies production tokens before locally extending time to compensate for sparse software-rendered WebKit frames. A targeted WebKit run of the WAAPI implementation passed all six filter and TOC cases (desktop/mobile); full CI remains the release gate.
 - CI #52376458777: 210/212 Chromium passed, but both TOC checks encountered strict-mode ambiguity between “Оглавление” and “Закрыть оглавление”. The preceding separate test-only commit uses exact accessible-name matching, and preserves assertions for synchronous native closure, focus transfer and Escape restoration; no TOC production change.
+
+
+## Soft landing refinement (2026-12-29)
+
+Keep the accepted role-specific amplitudes and visual durations. The shared
+motion tokens now specify physical spring rest thresholds separately for
+unitless scale/progress and pixel geometry (`--motion-landing-scalar-*` and
+`--motion-landing-pixel-*`). Apply them only to overshooting Motion-v
+transitions (button release, horizontal segment indicator, content size and
+filter entrance); monotonic hover/press, layout motion and reduced motion
+remain unchanged. The generator is allowed to finish its small residual
+movement instead of snapping to the target.
+
+The CSS menu and sheet entrance curves have a horizontal tangent at their
+endpoint (zero terminal velocity), preserving their prior measured overshoot
+and 400ms duration. For the shared floating-player/reader scalar clock, the
+4px crest now happens at 62% (248ms), leaving 152ms rather than 96ms to
+return using the established symmetric easing. Cookie clearance still uses
+that same clock; fullscreen entry/exit, physical page turns and ordinary
+exit remain independent. Tested using actual native seeks near the end of
+the curve and measured spring-generator residual distance/velocity.

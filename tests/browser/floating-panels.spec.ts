@@ -262,22 +262,22 @@ test.describe('unacknowledged cookie notice',()=>{
       const waitFrame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
       const frames=[]
       const crest=Number(getComputedStyle(element).getPropertyValue('--motion-floating-entry-turn'))
-      const fractions=[0,.1,.2,.3,.4,.5,.6,.7,crest,.8,.9,1]
+      const fractions=[...new Set([...Array.from({length:21},(_,i)=>i/20),crest])].sort((a,b)=>a-b)
       for(const fraction of fractions) {
         a.currentTime=duration*fraction
         const direct=element.getBoundingClientRect(), directNotice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
-        frames.push({top:direct.top,bannerY:directNotice.y,bannerBottom:directNotice.bottom,opacity:Number(getComputedStyle(element).opacity)})
+        frames.push({fraction,top:direct.top,bannerY:directNotice.y,bannerBottom:directNotice.bottom,opacity:Number(getComputedStyle(element).opacity)})
         await waitFrame()
         const box=element.getBoundingClientRect()
         const notice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
-        frames.push({top:box.top,bannerY:notice.y,bannerBottom:notice.bottom,opacity:Number(getComputedStyle(element).opacity)})
+        frames.push({fraction,top:box.top,bannerY:notice.y,bannerBottom:notice.bottom,opacity:Number(getComputedStyle(element).opacity)})
       }
       a.finish()
       for(let i=0;i<5;i++) {
         await waitFrame()
         const box=element.getBoundingClientRect()
         const notice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
-        frames.push({top:box.top,bannerY:notice.y,bannerBottom:notice.bottom,opacity:Number(getComputedStyle(element).opacity)})
+        frames.push({fraction:1,top:box.top,bannerY:notice.y,bannerBottom:notice.bottom,opacity:Number(getComputedStyle(element).opacity)})
       }
       return {duration,frames,transform:getComputedStyle(element).transform,opacity:getComputedStyle(element).opacity}
     })
@@ -285,6 +285,7 @@ test.describe('unacknowledged cookie notice',()=>{
     expect(entry.transform).toBe('none')
     expect(entry.opacity).toBe('1')
     expectBoundedEntry(entry.frames.map(f=>f.top),true)
+    expect(Math.abs(entry.frames.find(f=>f.fraction===.9)!.top-entry.frames.at(-1)!.top)).toBeLessThan(.8)
     expectBoundedEntry(entry.frames.map(f=>f.bannerY),true)
     expect(entry.frames.every((f,i)=>f.opacity>=0&&f.opacity<=1&&(!i||f.opacity>=entry.frames[i-1]!.opacity-.01))).toBe(true)
     expect(entry.frames.every(f=>f.bannerBottom<=f.top+1)).toBe(true)
@@ -473,7 +474,7 @@ test.describe('unacknowledged cookie notice',()=>{
         animation.currentTime=ratio*duration
         const direct=snapshot()
         await frame()
-        samples.push({direct,painted:snapshot()})
+        samples.push({ratio,direct,painted:snapshot()})
       }
       animation.finish()
       for(let i=0;i<5;i++)await frame()
@@ -483,6 +484,7 @@ test.describe('unacknowledged cookie notice',()=>{
     expect(entry.transform).toBe('none')
     const frames=entry.samples.flatMap(f=>[f.direct,f.painted])
     const final=entry.settled.top
+    expect(Math.abs(entry.samples.find(f=>f.ratio===.9)!.direct.top-final)).toBeLessThan(.8)
     const peak=final-Math.min(...frames.map(f=>f.top))
     expect(peak).toBeGreaterThan(2)
     expect(peak).toBeLessThanOrEqual(4.1)
@@ -655,7 +657,8 @@ test.describe('unacknowledged cookie notice',()=>{
         return {bottom,player:player.getBoundingClientRect().top,reader:reader.getBoundingClientRect().top}
       }
       const samples=[]
-      for(const ratio of [0,.15,.3,.5,.7,.76,.9,1]) {
+      const crest=Number(getComputedStyle(player).getPropertyValue('--motion-floating-entry-turn'))
+      for(const ratio of [...new Set([0,.15,.3,.5,.7,crest,.9,1])].sort((a,b)=>a-b)) {
         for(const clock of clocks)clock.currentTime=Number(clock.effect!.getTiming().duration)*ratio
         const direct=snapshot()
         await frame()

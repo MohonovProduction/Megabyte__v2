@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { spring } from 'motion-v'
 import { floatingEntry, readMotionTokens, seconds } from '../src/motion/tokens.ts'
 import { controlScale, controlTransition, resizeAnticipation, resizeTransition, segmentTransition, spatialTransition, filterRevealFrames } from '../src/motion/presets.ts'
 
@@ -112,8 +113,55 @@ test('filter entrance uses a separate positional spring with a bounded overshoot
 
 
 test('floating entry uses a separate bounded crest token and reduced motion removes it', () => {
-  assert.deepEqual(floatingEntry(reader()), {overshoot:4,turn:.76})
-  assert.deepEqual(floatingEntry(reader(true)), {overshoot:0,turn:.76})
+  assert.deepEqual(floatingEntry(reader()), {overshoot:4,turn:.62})
+  assert.deepEqual(floatingEntry(reader(true)), {overshoot:0,turn:.62})
   assert.throws(() => floatingEntry(reader(false, {'--motion-floating-entry-turn': '1.2'})), /outside/)
   assert.throws(() => floatingEntry(reader(false, {'--motion-floating-entry-overshoot': '2rem'})), /Invalid motion token/)
+})
+
+test('overshooting springs use role-specific near-zero landing thresholds without changing their peak', () => {
+  const tokens = readMotionTokens(reader())
+  const cases = [
+    {transition: controlTransition(tokens,'release'), from:.97, to:1.025, rest:tokens.landing.scalar},
+    {transition: segmentTransition(tokens), from:0, to:130, rest:tokens.landing.pixel},
+    {transition: resizeTransition(tokens,false,true), from:100, to:150, rest:tokens.landing.pixel},
+    {transition: resizeTransition(tokens), from:200, to:150, rest:tokens.landing.pixel},
+  ]
+  for (const {transition,from,to,rest} of cases) {
+    assert.equal(transition.restDelta,rest.restDelta)
+    assert.equal(transition.restSpeed,rest.restSpeed)
+    const generator = spring({keyframes:[from,to],visualDuration:transition.visualDuration,bounce:transition.bounce,...rest})
+    let peak = from
+    let previous = from
+    let beforePrevious = from
+    let elapsed = 0
+    for (;elapsed<3000;elapsed++) {
+      const frame=generator.next(elapsed)
+      if(frame.done) break
+      beforePrevious=previous
+      previous=frame.value
+      peak=from<to?Math.max(peak,frame.value):Math.min(peak,frame.value)
+    }
+    assert.ok(elapsed<3000)
+    assert.ok(from<to?peak>to:peak<to)
+    assert.ok(Math.abs(previous-to)<=rest.restDelta+rest.restSpeed/1000*2)
+    assert.ok(Math.abs(previous-beforePrevious)*1000<=rest.restSpeed*1.1)
+  }
+  assert.equal(controlTransition(tokens,'press').restDelta,undefined)
+  assert.equal(controlTransition(tokens,'hover').restSpeed,undefined)
+})
+
+test('CSS menu and sheet overshoot curves approach their target with zero endpoint velocity', () => {
+  for (const role of ['menu','sheet']) {
+    const curve=reader()('--motion-'+role+'-enter-easing').slice('cubic-bezier('.length,-1).split(',').map(Number)
+    const [x1,y1,x2,y2]=curve
+    assert.ok(x1>0 && x2<1 && y1>1)
+    assert.equal(y2,1) // dy/dx = 0 at t=1, no velocity discontinuity at rest
+    let peak=0
+    for(let i=0;i<=1000;i++) {
+      const t=i/1000
+      peak=Math.max(peak,3*(1-t)**2*t*y1+3*(1-t)*t*t*y2+t**3)
+    }
+    assert.ok(role==='menu'?peak>1.15 && peak<1.17:peak>1.022 && peak<1.025)
+  }
 })
