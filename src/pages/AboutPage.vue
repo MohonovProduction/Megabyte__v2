@@ -36,7 +36,7 @@ onScopeDispose(() => controller.abort())
   <div class="reader-page tw:grid tw:content-start tw:gap-section tw:page-container tw:min-h-reader-min-height tw:mx-auto tw:pt-12 tw:pb-section about-page">
     <div class="about-column tw:grid tw:gap-section tw:w-full tw:max-w-reader tw:min-w-0 tw:mx-auto tw:type-reader tw:text-left tw:break-anywhere">
       <header class="editorial-section about-intro tw:grid tw:gap-content tw:min-w-0">
-        <h1 class="about-intro__title tw:type-card">О нас</h1>
+        <h1 class="about-intro__title">О нас</h1>
         <p class="about-intro__lead">{{ about.lead }}</p>
         <p class="about-prose">{{ about.work }}</p>
         <BaseButton class="about-intro__contact tw:justify-self-start" :to="{ name: 'about', hash: '#contacts' }">
@@ -144,6 +144,10 @@ onScopeDispose(() => controller.abort())
 <style scoped>
 .about-column :is(h1, h2, h3, p, dl, dd) {
   margin: 0;
+}
+
+.about-intro__title {
+  font: var(--type-card);
 }
 
 .about-intro__lead,
