@@ -57,6 +57,8 @@ function toggleCard(initial: EpisodeState) {
     <PodcastTimeline :duration="3827" :position="timelinePosition" @seek="timelinePosition = $event"/>
     <p class="editorial-meta">Длительность неизвестна</p>
     <PodcastTimeline/>
+    <p class="editorial-meta">Восстановленная позиция, длительность ещё неизвестна</p>
+    <PodcastTimeline :position="195" :available="false"/>
   </div>
 
   <div v-else-if="level === 'molecules'" id="podcast-cards" tabindex="-1" class="podcast-example">
