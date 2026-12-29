@@ -142,6 +142,10 @@ onScopeDispose(() => playbackTimers.forEach(timer => clearTimeout(timer)))
         <h3 id="motion-filter-title">08 · Раскрытие фильтров</h3>
         <p class="editorial-meta">В <a class="tw:underline" href="#catalog-filters">реальном компоненте фильтров</a> панель движется вниз с лёгким захлёстом и возвратом. Масштаб, высота мобильной раскладки, непрозрачность и закрытие не пружинят.</p>
       </section>
+      <section class="motion-lab__example" aria-labelledby="motion-floating-title">
+        <h3 id="motion-floating-title">09 · Захлёст меню и плавающих панелей</h3>
+        <p class="editorial-meta">Проверь открытие <a class="tw:underline" href="#mobile-menu-demo">мобильного меню</a> и <a class="tw:underline" href="#podcast-player-demo">плеера</a> на реальных компонентах. Позиция чуть проходит конечную точку и возвращается, прозрачность меняется без захлёста. В обычном PDF-ридере нижняя панель использует тот же ограниченный профиль; полноэкранный переход остаётся спокойным.</p>
+      </section>
     </div>
   </MotionConfig>
 </template>

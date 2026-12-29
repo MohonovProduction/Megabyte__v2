@@ -16,13 +16,21 @@ const emit = defineEmits<{ toggle: []; close: [] }>()
 const menuId = useId()
 const trigger = ref<HTMLButtonElement>()
 
+const revealGenerations = new WeakMap<Element, symbol>()
+
 function beginReveal(element: Element) {
   presence.enter(element)
+  revealGenerations.set(element, Symbol())
   element.setAttribute('data-menu-revealing', '')
 }
 
-function endReveal(element: Element) {
-  element.removeAttribute('data-menu-revealing')
+async function endReveal(element: Element) {
+  const generation = revealGenerations.get(element)
+  // The surface can settle before the final link has finished revealing.
+  const pending = element.getAnimations({subtree:true}).filter(animation =>
+    (animation as CSSAnimation).animationName === 'mobile-menu-item-reveal')
+  await Promise.allSettled(pending.map(animation => animation.finished))
+  if (revealGenerations.get(element) === generation) element.removeAttribute('data-menu-revealing')
 }
 
 function closeMenu() {

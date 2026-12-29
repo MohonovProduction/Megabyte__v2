@@ -117,6 +117,26 @@ test('audio progress is monotonic outside a gesture and directly tracks a dragge
   await expect(fill).toHaveCSS('inline-size','0px')
 })
 
+test('timeline shows actual position even when seeking is unavailable', async ({page}) => {
+  await page.goto('/showcase.html')
+  const timelines = page.locator('#podcast-covers .podcast-timeline')
+  const time = (index: number) => timelines.nth(index).locator('.podcast-timeline__time').first()
+  await expect(time(1)).toHaveText('00:00')
+  await expect(timelines.nth(1).locator('.podcast-timeline__total')).toHaveText('—')
+  await expect(timelines.nth(1).getByRole('slider')).toHaveCount(0)
+  await expect(time(2)).toHaveText('03:15')
+  await expect(timelines.nth(2).getByRole('slider')).toHaveCount(0)
+  await expect(timelines.nth(2).locator('.podcast-timeline__total')).toHaveText('—')
+
+  const slider = timelines.first().getByRole('slider')
+  await slider.press('Home')
+  await expect(time(0)).toHaveText('00:00')
+  await slider.press('ArrowRight')
+  await expect(time(0)).toHaveText('00:05')
+  await slider.press('End')
+  await expect(time(0)).toHaveText('1:03:47')
+})
+
 test('placeholder remains during image fade; skeleton animation is viewport-gated and reduced-motion safe', async ({page}) => {
   let release!: () => void
   const gate = new Promise<void>(resolve => { release=resolve })

@@ -143,7 +143,7 @@
 @media (max-width: 800px) {
   .mobile-menu-button, .mobile-menu {
     --menu-edge: max(var(--space-4), env(safe-area-inset-bottom));
-    --menu-size: calc(var(--size-tap) + var(--space-3));
+    --menu-size: var(--mobile-floating-control-size);
     position: fixed;
     inset-inline-end: max(var(--space-4), env(safe-area-inset-right));
     box-shadow: var(--shadow-floating-panel);

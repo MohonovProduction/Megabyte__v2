@@ -176,7 +176,7 @@
     position: fixed;
     inset: auto max(var(--space-4), env(safe-area-inset-right)) var(--toc-sheet-edge) max(var(--space-4), env(safe-area-inset-left));
     inline-size: auto;
-    max-inline-size: var(--player-width);
+    max-inline-size: var(--toc-panel-max-width);
     max-block-size: min(var(--sheet-height), calc(100dvh - var(--toc-sheet-edge) - max(var(--space-4), env(safe-area-inset-top))));
     margin: 0 auto;
     border: 0;

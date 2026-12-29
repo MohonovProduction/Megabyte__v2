@@ -29,7 +29,8 @@ const valueText = computed(() => {
 })
 
 function clamp(position: number) {
-  return Math.min(duration.value ?? 0, Math.max(0, Number.isFinite(position) ? position : 0))
+  const finite = Math.max(0, Number.isFinite(position) ? position : 0)
+  return duration.value === undefined ? finite : Math.min(duration.value, finite)
 }
 
 function pointerValue(event: PointerEvent) {
@@ -102,7 +103,7 @@ watch([duration, enabled], reset)
 <template>
   <div class="podcast-timeline tw:grid tw:items-center tw:gap-x-2 tw:min-w-0 tw:min-h-tap tw:type-meta tw:text-muted tw:tabular-nums" :class="{ 'podcast-timeline--enabled': enabled, 'podcast-timeline--preview': preview !== undefined }"
        :style="{ '--seek-progress': percentage + '%' }">
-    <span class="podcast-timeline__time" aria-hidden="true">{{ enabled ? formatPodcastTime(current) : '—' }}</span>
+    <span class="podcast-timeline__time" aria-hidden="true">{{ formatPodcastTime(current) }}</span>
     <div class="podcast-timeline__control tw:flex tw:items-center tw:min-w-0 tw:min-h-tap tw:rounded-small" :role="enabled ? 'slider' : undefined"
          :tabindex="enabled ? 0 : undefined" :aria-label="enabled ? label : undefined"
          :aria-valuemin="enabled ? 0 : undefined" :aria-valuemax="enabled ? duration : undefined"
@@ -116,7 +117,7 @@ watch([duration, enabled], reset)
       }}</span>
     <span v-if="!enabled" class="sr-only">
       {{
-        duration === undefined ? 'Длительность неизвестна. Перемотка недоступна.' : 'Перемотка недоступна. Длительность: ' + formatPodcastTime(duration)
+        'Текущая позиция: ' + formatPodcastTime(current) + '. ' + (duration === undefined ? 'Длительность неизвестна. Перемотка недоступна.' : 'Перемотка недоступна. Длительность: ' + formatPodcastTime(duration))
       }}
     </span>
   </div>

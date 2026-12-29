@@ -171,3 +171,53 @@ test('catalog disclosure and removable author chip share component styles and pr
     await expect(filter).toBeFocused()
   }
 })
+
+for (const {path, listId, scope, errorText, emptyText} of [
+  {path: '/', listId: 'feed-list', scope: 'section[aria-labelledby="feed-title"]', errorText: 'Не удалось загрузить материалы.', emptyText: 'Материалов пока нет.'},
+  {path: '/articles', listId: 'article-catalog-list', scope: 'main .articles', errorText: 'Не удалось загрузить статьи.', emptyText: 'Ничего не найдено'},
+  {path: '/topics/science', listId: 'topic-list', scope: 'section[aria-labelledby="topic-title"]', errorText: 'Не удалось загрузить материалы.', emptyText: 'Материалов пока нет.'},
+]) {
+  test(`article lists use only API data through loading, failure, empty and success: ${path}`, async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'})
+    let mode: 'error' | 'empty' | 'ready' = 'error'
+    let release!: () => void
+    const pending = new Promise<void>(resolve => { release = resolve })
+    const responseHeaders = {'Access-Control-Allow-Origin': '*'}
+    const fixture = {...article, id: 901, title: 'Материал, полученный только из API'}
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url())
+      if (url.hostname === '127.0.0.1') return route.continue()
+      if (url.hostname !== 'mbradio.ru' || !url.pathname.startsWith('/api/')) return route.abort()
+      if (url.pathname === '/api/catalog/') {
+        await pending
+        if (mode === 'error') return route.fulfill({status: 503, json: {detail: 'Unavailable'}, headers: responseHeaders})
+        const results = mode === 'ready' ? [fixture] : []
+        return route.fulfill({json: {count: results.length, results, next: null}, headers: responseHeaders})
+      }
+      const json = url.pathname === '/api/authors/' ? [] : {count: 0, results: [], next: null}
+      return route.fulfill({json, headers: responseHeaders})
+    })
+    const list = page.locator('#' + listId)
+    const status = page.locator(scope).locator('.editorial-status').getByRole('status')
+    const cards = list.locator('.editorial-card')
+    try {
+      await page.goto(path)
+      await expect(list).toHaveAttribute('aria-busy', 'true')
+      await expect(list.locator('.editorial-skeleton').first()).toBeVisible()
+      await expect(cards).toHaveCount(0)
+    } finally { release() }
+    await expect(status).toHaveText(errorText)
+    await expect(cards).toHaveCount(0)
+    await expect(list).toHaveAttribute('aria-busy', 'false')
+    mode = 'empty'
+    await page.locator(scope).getByRole('button', {name: 'Повторить'}).click()
+    await expect(status).toHaveText(emptyText)
+    await expect(cards).toHaveCount(0)
+    await expect(page.locator('.not-found-page')).toHaveCount(0)
+    mode = 'ready'
+    await page.reload()
+    await expect(cards).toHaveCount(1)
+    await expect(cards.first()).toHaveAttribute('href', '/publication/901')
+    await expect(cards.first().getByRole('heading')).toHaveText(fixture.title)
+  })
+}

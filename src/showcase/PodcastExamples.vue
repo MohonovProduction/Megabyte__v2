@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject, reactive, ref } from 'vue'
 import BaseChip from '@/components/atoms/BaseChip.vue'
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import PodcastCover from '@/components/atoms/PodcastCover.vue'
 import PodcastPlayButton from '@/components/atoms/PodcastPlayButton.vue'
 import PodcastTimeline from '@/components/atoms/PodcastTimeline.vue'
@@ -57,6 +58,8 @@ function toggleCard(initial: EpisodeState) {
     <PodcastTimeline :duration="3827" :position="timelinePosition" @seek="timelinePosition = $event"/>
     <p class="editorial-meta">Длительность неизвестна</p>
     <PodcastTimeline/>
+    <p class="editorial-meta">Восстановленная позиция, длительность ещё неизвестна</p>
+    <PodcastTimeline :position="195" :available="false"/>
   </div>
 
   <div v-else-if="level === 'molecules'" id="podcast-cards" tabindex="-1" class="podcast-example">
@@ -84,9 +87,11 @@ function toggleCard(initial: EpisodeState) {
 
   <div v-else id="podcast-player-demo" tabindex="-1" class="podcast-example">
     <h3 tabindex="-1">PodcastPlayer · мини-плеер</h3>
-    <p class="editorial-meta">Использует тот же демонстрационный трек, что и <a href="#podcast-chart-demo">чарт</a>. Здесь панель показана в блоке, на сайте она закреплена снизу.</p>
-    <PodcastPlayer inline/>
-    <p v-if="!player.track" class="editorial-meta">Нет выбранного выпуска. Выбери сценарий с треком в чарте.</p>
+    <p class="editorial-meta">Использует тот же демонстрационный трек, что и <a href="#podcast-chart-demo">чарт</a>. Здесь показана та же анимация появления, что и у плавающего плеера на сайте. Закрой и открой панель снова, чтобы проверить захлёст.</p>
+    <div class="floating-panel-root podcast-example__reveal tw:overflow-clip">
+      <PodcastPlayer inline managed/>
+    </div>
+    <BaseButton v-if="!player.track" class="tw:justify-self-start" @click="select('ready')">Открыть плеер</BaseButton>
   </div>
 </template>
 
@@ -104,6 +109,7 @@ function toggleCard(initial: EpisodeState) {
 .podcast-example__covers figure { display: grid; gap: var(--space-2); }
 .podcast-example__cover { inline-size: var(--compact-cover); }
 .podcast-example__series { max-inline-size: 16rem; }
+.podcast-example__reveal { inline-size: min(100%, var(--player-width)); padding-block: var(--space-1); }
 .podcast-example :deep(.state-matrix__examples) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 }

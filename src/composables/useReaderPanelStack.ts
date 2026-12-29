@@ -1,6 +1,7 @@
 import {computed, onMounted, onScopeDispose, ref, watch, type Ref} from 'vue'
 import {usePlayerStore} from '@/stores/player'
 import {useReaderPanelsStore} from '@/stores/readerPanels'
+import {useReaderHotbarReveal} from '@/motion/readerReveal'
 import {previewFrontScale, rearPanelScale, type PanelSize} from '@/utils/floatingPanels'
 
 type Panel = 'player' | 'reader'
@@ -29,6 +30,7 @@ export function useReaderPanelStack(paperIssue: Readonly<Ref<boolean>>) {
     const readerInteractive = computed(() => readerVisible.value && (!shared.value || front.value === 'reader'))
     const switchLabel = computed(() => front.value === 'player' ? 'Показать навигацию по PDF' : 'Показать плеер')
     const raisedReader = computed(() => !hasPlayer.value && readerNeedsLift.value)
+    useReaderHotbarReveal(readerCard,readerVisible,fullscreen,paperIssue)
 
     function measure() {
         const host = shell.value

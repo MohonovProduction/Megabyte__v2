@@ -8,6 +8,7 @@ const copied = ref(false)
 const manual = ref('')
 const input = ref<HTMLInputElement>()
 const button = ref<HTMLButtonElement>()
+const heading = ref<HTMLElement>()
 let timer: ReturnType<typeof setTimeout> | undefined
 let generation = 0
 
@@ -41,7 +42,8 @@ function copyFromTitle(event: MouseEvent) {
 
 function dismiss() {
   manual.value = ''
-  button.value?.focus({preventScroll: true})
+  const target = button.value?.getClientRects().length ? button.value : heading.value
+  target?.focus({preventScroll: true})
 }
 
 onScopeDispose(() => {
@@ -51,8 +53,8 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <component :is="as" :id="id" class="anchor-heading" :aria-labelledby="`${id}-anchor-label`" tabindex="-1">
-    <button ref="button" class="anchor-heading__button" type="button" aria-label="Скопировать ссылку на раздел"
+  <component :is="as" :id="id" ref="heading" class="anchor-heading" :aria-labelledby="`${id}-anchor-label`" tabindex="-1">
+    <button ref="button" class="anchor-heading__button tw:hidden tw:content:grid" type="button" aria-label="Скопировать ссылку на раздел"
             :aria-describedby="`${id}-anchor-label`" @click="copy">
       <AppIcon name="link" :size="inGutter ? 16 : 20"/>
     </button>
@@ -90,7 +92,6 @@ onScopeDispose(() => {
   inset-inline-end: 100%;
   inset-block-start: 50%;
   transform: translateY(-50%);
-  display: grid;
   place-items: center;
   grid-template-columns: minmax(0, 1fr);
   inline-size: min(var(--page-gutter), var(--size-tap));
@@ -101,12 +102,6 @@ onScopeDispose(() => {
   color: var(--text-muted);
   font: var(--type-body);
   cursor: pointer;
-}
-
-@media (width < 768px) {
-  .anchor-heading__button .app-icon {
-    scale: .8;
-  }
 }
 
 .anchor-heading__button:hover {

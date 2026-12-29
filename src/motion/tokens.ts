@@ -24,6 +24,13 @@ function bounded(read: TokenReader, name: string, min: number, max: number): num
   return value
 }
 
+export function floatingEntry(read: TokenReader) {
+  return {
+    overshoot: parseToken(read, '--motion-floating-entry-overshoot', pxPattern),
+    turn: bounded(read, '--motion-floating-entry-turn', .5, .95),
+  }
+}
+
 /** The shared spatial curve is monotonic. A spring or overshooting curve
  * must never replace it globally (it is also the existing scroll easing). */
 export function spatialBezier(read: TokenReader): [number, number, number, number] {
@@ -39,6 +46,10 @@ export function spatialBezier(read: TokenReader): [number, number, number, numbe
 
 export function readMotionTokens(read: TokenReader) {
   return {
+    landing: {
+      scalar: {restDelta: bounded(read, '--motion-landing-scalar-delta', .00001, .01), restSpeed: bounded(read, '--motion-landing-scalar-speed', .0001, .05)},
+      pixel: {restDelta: bounded(read, '--motion-landing-pixel-delta', .01, 1), restSpeed: bounded(read, '--motion-landing-pixel-speed', .1, 5)},
+    },
     control: {
       hoverScale: bounded(read, '--motion-control-hover-scale', 1, 1.1),
       pressScale: bounded(read, '--motion-control-press-scale', .85, 1),

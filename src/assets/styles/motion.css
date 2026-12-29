@@ -3,9 +3,13 @@
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 
-  .header-swap-enter-active, .mobile-menu-enter-active, .panel-swap-enter-active {
+  .header-swap-enter-active, .panel-swap-enter-active {
     transition: opacity var(--motion-spatial-list) var(--motion-easing),
                 translate var(--motion-spatial-list) var(--motion-easing);
+  }
+  .mobile-menu-enter-active {
+    transition: opacity var(--motion-menu-enter-duration) var(--motion-easing),
+                translate var(--motion-menu-enter-duration) var(--motion-menu-enter-easing);
   }
   .header-swap-leave-active, .mobile-menu-leave-active, .panel-swap-leave-active {
     pointer-events: none;
@@ -15,7 +19,7 @@
   /* Keep the same child animation if an opening menu is immediately closed.
      Normal closing animates only the surface; the reveal marker is gone. */
   .mobile-menu[data-menu-revealing] > a {
-    --mobile-menu-link-delay: min(calc(var(--motion-menu-item-stagger) * var(--mobile-menu-link-index)), max(0s, calc(var(--motion-spatial-list) - var(--motion-menu-item-duration))));
+    --mobile-menu-link-delay: calc(var(--motion-menu-item-start) + var(--motion-menu-item-stagger) * var(--mobile-menu-link-index));
     animation: mobile-menu-item-reveal var(--motion-menu-item-duration) var(--motion-easing) var(--mobile-menu-link-delay) backwards;
   }
   /* A keyboard user can focus any item immediately, including during delay. */
@@ -32,8 +36,9 @@
     pointer-events: none;
     transition: opacity var(--motion-spatial-exit) var(--motion-symmetric);
   }
-  .header-swap-enter-from, .mobile-menu-enter-from, .mobile-menu-leave-to,
+  .header-swap-enter-from, .mobile-menu-leave-to,
   .panel-swap-enter-from { opacity: 0; translate: 0 var(--motion-spatial-offset); }
+  .mobile-menu-enter-from { opacity: 0; translate: 0 var(--motion-menu-enter-offset); }
   .header-swap-leave-to, .panel-swap-leave-to {
     opacity: 0;
     translate: 0 calc(-1 * var(--motion-spatial-offset));

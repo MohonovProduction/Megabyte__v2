@@ -81,8 +81,8 @@ test('PDF hot bar stacks behind a playing podcast, previews with hover and swaps
     await expect(host.getByRole('button', {name: 'Следующая страница'})).toHaveCount(0)
     async function expectRearPeeks(frontId: 'player' | 'reader') {
         await expect.poll(() => stack.evaluate((node, id) => {
-            const player = node.querySelector('.floating-panel-stack__player')!.getBoundingClientRect()
-            const reader = node.querySelector('.floating-panel-stack__reader')!.getBoundingClientRect()
+            const player = node.querySelector('.mini-player--managed')!.getBoundingClientRect()
+            const reader = node.querySelector('#pdf-hotbar-host')!.getBoundingClientRect()
             const [front, rear] = id === 'player' ? [player, reader] : [reader, player]
             return rear.bottom - front.bottom >= 8 && rear.top >= front.top &&
                 rear.left >= front.left && rear.right <= front.right
@@ -149,10 +149,24 @@ test('solo hot bar stays centered on narrow and wide screens without crossing th
             const overlap = Boolean(menu?.offsetWidth && box && bar.right > box.left && bar.left < box.right &&
                 bar.bottom > box.top && bar.top < box.bottom)
             return Math.abs((bar.left + bar.right) / 2 - window.innerWidth / 2) <= 2 &&
-                !overlap && document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
+                !overlap && (!menu?.offsetWidth || !box || Math.abs(bar.height-box.height)<=.5) &&
+                document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
         })).toBe(true)
     }
 })
+
+/** An entering surface can pass its final position once by the local
+ * motion token. Real-time compositing may skip the crest; native seeks below
+ * also prove that the crest exists and settles back to the exact target. */
+function expectBoundedEntry(values:number[], required=false) {
+  const minimum=Math.min(...values)
+  const crest=values.indexOf(minimum)
+  const settled=values.at(-1)!
+  expect(minimum).toBeGreaterThanOrEqual(settled-(required?4.1:5))
+  if(required) expect(minimum).toBeLessThan(settled-2)
+  expect(values.slice(0,crest+1).every((y,i)=>i===0||y<=values[i-1]!+1)).toBe(true)
+  expect(values.slice(crest).every((y,i,tail)=>i===0||y>=tail[i-1]!-1)).toBe(true)
+}
 
 test.describe('unacknowledged cookie notice',()=>{
   test.use({storageState:{cookies:[],origins:[]}})
@@ -213,12 +227,17 @@ test.describe('unacknowledged cookie notice',()=>{
       // assertions on these real-time frames, including the final handoff.
       expect(frames.every(f=>f.panelTop===null||f.bottom<=f.panelTop+1)).toBe(true)
       expect(frames.every(f=>Math.abs(f.x+f.width/2-f.viewport/2)<=1)).toBe(true)
-      const monotonic=(values:number[])=>values.flatMap((y,i)=>i===0||(frames===entering?y<=values[i-1]!+1:y>=values[i-1]!-1)
-        ?[]:[{before:values[i-1],after:y,frame:i}])
-      // Check the actual animation owner too: WebKit CI previously showed
-      // its transform jumping ~60px backward in one end-of-entry frame.
-      expect(monotonic(frames.flatMap(f=>f.panelTop===null?[]:[f.panelTop]))).toEqual([])
-      expect(monotonic(frames.map(f=>f.y))).toEqual([])
+      const positions=frames.flatMap(f=>f.panelTop===null?[]:[f.panelTop])
+      const noticePositions=frames.map(f=>f.y)
+      if(frames===entering) {
+        expectBoundedEntry(positions)
+        expectBoundedEntry(noticePositions)
+      } else {
+        const monotonic=(values:number[])=>values.flatMap((y,i)=>i===0||y>=values[i-1]!-1
+          ?[]:[{before:values[i-1],after:y,frame:i}])
+        expect(monotonic(positions)).toEqual([])
+        expect(monotonic(noticePositions)).toEqual([])
+      }
     }
   })
 
@@ -236,33 +255,39 @@ test.describe('unacknowledged cookie notice',()=>{
       ;(button as HTMLButtonElement).click()
       await Promise.resolve()
       const element=document.querySelector<HTMLElement>('.mini-player--managed')!
-      const a=element.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))!
+      const a=[...(element.closest('.floating-panel-root')?.getAnimations()??[]),...element.getAnimations()].find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k||k.transform))!
       const duration=Number(a.effect!.getTiming().duration)
       a.pause()
       await a.ready
       const waitFrame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
       const frames=[]
-      for(let i=0;i<10;i++) {
-        a.currentTime=duration*i/10
+      const crest=Number(getComputedStyle(element).getPropertyValue('--motion-floating-entry-turn'))
+      const fractions=[...new Set([...Array.from({length:21},(_,i)=>i/20),crest])].sort((a,b)=>a-b)
+      for(const fraction of fractions) {
+        a.currentTime=duration*fraction
+        const direct=element.getBoundingClientRect(), directNotice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
+        frames.push({fraction,top:direct.top,bannerY:directNotice.y,bannerBottom:directNotice.bottom,opacity:Number(getComputedStyle(element).opacity)})
         await waitFrame()
         const box=element.getBoundingClientRect()
         const notice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
-        frames.push({top:box.top,bannerY:notice.y,bannerBottom:notice.bottom})
+        frames.push({fraction,top:box.top,bannerY:notice.y,bannerBottom:notice.bottom,opacity:Number(getComputedStyle(element).opacity)})
       }
       a.finish()
       for(let i=0;i<5;i++) {
         await waitFrame()
         const box=element.getBoundingClientRect()
         const notice=document.querySelector('.cookie-banner')!.getBoundingClientRect()
-        frames.push({top:box.top,bannerY:notice.y,bannerBottom:notice.bottom})
+        frames.push({fraction:1,top:box.top,bannerY:notice.y,bannerBottom:notice.bottom,opacity:Number(getComputedStyle(element).opacity)})
       }
       return {duration,frames,transform:getComputedStyle(element).transform,opacity:getComputedStyle(element).opacity}
     })
     expect(entry.duration).toBe(400)
     expect(entry.transform).toBe('none')
     expect(entry.opacity).toBe('1')
-    expect(entry.frames.every((f,i)=>i===0||f.top<=entry.frames[i-1]!.top+1)).toBe(true)
-    expect(entry.frames.every((f,i)=>i===0||f.bannerY<=entry.frames[i-1]!.bannerY+1)).toBe(true)
+    expectBoundedEntry(entry.frames.map(f=>f.top),true)
+    expect(Math.abs(entry.frames.find(f=>f.fraction===.9)!.top-entry.frames.at(-1)!.top)).toBeLessThan(.8)
+    expectBoundedEntry(entry.frames.map(f=>f.bannerY),true)
+    expect(entry.frames.every((f,i)=>f.opacity>=0&&f.opacity<=1&&(!i||f.opacity>=entry.frames[i-1]!.opacity-.01))).toBe(true)
     expect(entry.frames.every(f=>f.bannerBottom<=f.top+1)).toBe(true)
     await expect(player).not.toHaveAttribute('data-player-motion','enter')
     await expect(player).toHaveCSS('opacity','1')
@@ -277,7 +302,7 @@ test.describe('unacknowledged cookie notice',()=>{
       const element=button.closest<HTMLElement>('.mini-player--managed')!
       ;(button as HTMLButtonElement).click()
       await Promise.resolve()
-      const a=element.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))!
+      const a=[...(element.closest('.floating-panel-root')?.getAnimations()??[]),...element.getAnimations()].find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k||k.transform))!
       const duration=Number(a.effect!.getTiming().duration)
       a.pause()
       await a.ready
@@ -290,6 +315,7 @@ test.describe('unacknowledged cookie notice',()=>{
       }
       for(let i=0;i<10;i++) {
         a.currentTime=duration*i/10
+        sample()
         await waitFrame()
         sample()
       }
@@ -315,7 +341,7 @@ test.describe('unacknowledged cookie notice',()=>{
       ;(button as HTMLButtonElement).click()
       await Promise.resolve()
       const old=document.querySelector<HTMLElement>('.mini-player--managed')!
-      const exit=old.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))!
+      const exit=[...(old.closest('.floating-panel-root')?.getAnimations()??[]),...old.getAnimations()].find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k||k.transform))!
       exit.pause()
       await exit.ready
       exit.currentTime=Number(exit.effect!.getTiming().duration)/2
@@ -338,15 +364,46 @@ test.describe('unacknowledged cookie notice',()=>{
     await player.getByRole('button',{name:'Закрыть плеер'}).click()
     await expect(player).toHaveCount(0)
     await page.emulateMedia({reducedMotion:'no-preference'})
-    await open.evaluate(async button=>{
-      ;(button as HTMLButtonElement).click()
-      await Promise.resolve()
-      const element=document.querySelector<HTMLElement>('.mini-player--managed')!
-      const a=element.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))!
-      a.pause()
+    // WebKit's media emulation can expose the new query before the
+    // computed CSS tokens have caught up. Require both the query and the
+    // restored duration before starting a normal-motion entrance.
+    // The separate delayed-event test still exercises stale JS notifications.
+    await expect.poll(()=>page.locator('.floating-panel-root').evaluate(el=>({
+      reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+      duration:getComputedStyle(el).getPropertyValue('--motion-player-enter').trim(),
+    }))).toEqual({reduced:false,duration:'400ms'})
+    const interrupted=await open.evaluate(async button=>{
+      const root=document.querySelector<HTMLElement>('.floating-panel-root')!
+      // Observe the actual owner before clicking, rather than assuming
+      // Vue's mounted transition and WAAPI are ready after one microtask.
+      const a=await new Promise<Animation>((resolve,reject)=>{
+        const find=()=>{
+          const element=root.querySelector<HTMLElement>('.mini-player--managed')
+          const animation=[...root.getAnimations(),...(element?.getAnimations()??[])].find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k||k.transform))
+          if(!animation)return
+          observer.disconnect()
+          clearTimeout(timer)
+          animation.pause()
+          resolve(animation)
+        }
+        const observer=new MutationObserver(find)
+        observer.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['data-player-motion','data-player-reveal-motion']})
+        const timer=window.setTimeout(()=>{
+          observer.disconnect()
+          reject(new Error('Expected real native player entrance after restoring normal motion'))
+        },2000)
+        ;(button as HTMLButtonElement).click()
+        find()
+      })
       await a.ready
-      a.currentTime=Number(a.effect!.getTiming().duration)/4
+      const duration=Number(a.effect!.getTiming().duration)
+      a.currentTime=duration/4
+      const element=root.querySelector<HTMLElement>('.mini-player--managed')!
+      return {duration,owner:element.getAttribute('data-player-motion'),transform:getComputedStyle(element).transform}
     })
+    expect(interrupted.duration).toBe(400)
+    expect(interrupted.owner).toBe('enter')
+    expect(interrupted.transform).not.toBe('none')
     await page.emulateMedia({reducedMotion:'reduce'})
     await expect(player).toHaveCSS('transform','none')
     await expect(player).not.toHaveAttribute('data-player-motion','enter')
@@ -393,7 +450,7 @@ test.describe('unacknowledged cookie notice',()=>{
       ;(button as HTMLButtonElement).click()
       await Promise.resolve()
       const el=document.querySelector<HTMLElement>('.mini-player--managed')!
-      const a=el.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))
+      const a=[...(el.closest('.floating-panel-root')?.getAnimations()??[]),...el.getAnimations()].find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k||k.transform))
       if(!a)return null
       a.pause()
       await a.ready
@@ -410,6 +467,250 @@ test.describe('unacknowledged cookie notice',()=>{
     await expect(player).toHaveCount(0)
   })
 
+  test('reader reveal crosses and returns on the native clock, with synchronized notice and calm fullscreen handoff',async({page})=>{
+    await page.setViewportSize({width:page.viewportSize()!.width,height:420})
+    await fixture(page)
+    await page.goto('/paper-materials/newspaper/1')
+    const stack=page.locator('.floating-panel-stack')
+    const root=page.locator('.floating-panel-root')
+    const host=page.locator('#pdf-hotbar-host')
+    const banner=page.locator('.cookie-banner')
+    await expect(page.getByRole('group',{name:'Режим просмотра'})).toBeVisible()
+    await expect(banner).toHaveCSS('opacity','1')
+    await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}))
+    await expect(stack).not.toHaveClass(/floating-panel-stack--reader-visible/)
+    await expect(host).toHaveCSS('opacity','0')
+    await expect(root).not.toHaveAttribute('data-reader-reveal-motion','')
+    const noticeBaseline=await banner.evaluate(el=>{
+      const rect=el.getBoundingClientRect()
+      const gap=parseFloat(getComputedStyle(el).getPropertyValue('--space-2'))
+      return {top:rect.top,height:rect.height,gap}
+    })
+    const entry=await page.evaluate(async()=>{
+      const root=document.querySelector<HTMLElement>('.floating-panel-root')!
+      const el=document.querySelector<HTMLElement>('#pdf-hotbar-host')!
+      const notice=document.querySelector<HTMLElement>('.cookie-banner')!
+      const find=()=>root.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--reader-reveal-progress' in k))
+      const animation=await new Promise<Animation>(resolve=>{
+        const observer=new MutationObserver(()=>{const a=find();if(a){observer.disconnect();a.pause();resolve(a)}})
+        observer.observe(root,{attributes:true,attributeFilter:['data-reader-reveal-motion']})
+        document.querySelector('[data-pdf-page="1"]')!.scrollIntoView({block:'center',behavior:'instant'})
+      })
+      await animation.ready
+      const duration=Number(animation.effect!.getTiming().duration)
+      const turn=animation.effect instanceof KeyframeEffect?animation.effect.getKeyframes()[1]!.computedOffset:0
+      const snapshot=()=>{const rect=notice.getBoundingClientRect();return {top:el.getBoundingClientRect().top,y:rect.y,bottom:rect.bottom,opacity:Number(getComputedStyle(el).opacity)}}
+      const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+      const samples=[]
+      for(const ratio of [...new Set([...Array.from({length:20},(_,i)=>i/20),turn])].sort((a,b)=>a-b)) {
+        animation.currentTime=ratio*duration
+        const direct=snapshot()
+        await frame()
+        samples.push({ratio,direct,painted:snapshot()})
+      }
+      animation.finish()
+      for(let i=0;i<5;i++)await frame()
+      return {duration,samples,settled:snapshot(),transform:getComputedStyle(el).transform}
+    })
+    expect(entry.duration).toBe(400)
+    expect(entry.transform).toBe('none')
+    const frames=entry.samples.flatMap(f=>[f.direct,f.painted])
+    const final=entry.settled.top
+    expect(Math.abs(entry.samples.find(f=>f.ratio===.9)!.direct.top-final)).toBeLessThan(.8)
+    const peak=final-Math.min(...frames.map(f=>f.top))
+    expect(peak).toBeGreaterThan(2)
+    expect(peak).toBeLessThanOrEqual(4.1)
+    // The aligned 56px mobile bar can already fit below the menu-safe
+    // notice baseline, including its 4px crest. In that case the notice
+    // must not move needlessly; otherwise follow the actual clearance floor.
+    const expectedNoticeCrest=Math.min(noticeBaseline.top,
+      Math.min(...frames.map(f=>f.top))-noticeBaseline.gap-noticeBaseline.height)
+    expect(Math.abs(Math.min(...frames.map(f=>f.y))-expectedNoticeCrest)).toBeLessThanOrEqual(1)
+    expect(entry.settled.y-Math.min(...frames.map(f=>f.y))).toBeLessThanOrEqual(4.1)
+    expect(frames.every((f,i)=>f.opacity>=0&&f.opacity<=1&&(!i||f.opacity>=frames[i-1]!.opacity-.01))).toBe(true)
+    expect(frames.every(f=>f.opacity===0||f.bottom<=f.top+1)).toBe(true)
+    expect(entry.samples.every(f=>Math.abs(f.direct.top-f.painted.top)<=1&&Math.abs(f.direct.y-f.painted.y)<=1)).toBe(true)
+    await expect(root).not.toHaveAttribute('data-reader-reveal-motion','')
+    await expect(host).toHaveCSS('opacity','1')
+
+    await page.getByRole('button',{name:'На весь экран'}).click()
+    await expect(stack).toHaveClass(/floating-panel-stack--fullscreen/)
+    await page.evaluate(()=>{
+      const root=document.querySelector('.floating-panel-root')!
+      const state={entries:0,observer:new MutationObserver(()=>{if(root.hasAttribute('data-reader-reveal-motion'))state.entries++})}
+      state.observer.observe(root,{attributes:true,attributeFilter:['data-reader-reveal-motion']})
+      Object.assign(window,{readerFullscreenProbe:state})
+    })
+    await page.getByRole('button',{name:'Выйти из полноэкранного режима'}).click()
+    await expect(stack).not.toHaveClass(/floating-panel-stack--fullscreen/)
+    await expect(stack).toHaveClass(/floating-panel-stack--reader-visible/)
+    await expect(host).toHaveCSS('transform','none')
+    await expect(page.locator('.pdf-fullscreen-veil,.pdf-fullscreen-bar-snapshot')).toHaveCount(0)
+    expect(await page.evaluate(()=>{const state=(window as unknown as {readerFullscreenProbe:{entries:number;observer:MutationObserver}}).readerFullscreenProbe;state.observer.disconnect();return state.entries})).toBe(0)
+  })
+
+  test('reader reveal retargets from the actual crest on rapid viewport reversal',async({page})=>{
+    await page.setViewportSize({width:page.viewportSize()!.width,height:420})
+    await fixture(page)
+    await page.goto('/paper-materials/newspaper/1')
+    const stack=page.locator('.floating-panel-stack')
+    const root=page.locator('.floating-panel-root')
+    const host=page.locator('#pdf-hotbar-host')
+    await expect(page.getByRole('group',{name:'Режим просмотра'})).toBeVisible()
+    await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}))
+    await expect(stack).not.toHaveClass(/floating-panel-stack--reader-visible/)
+    await expect(host).toHaveCSS('opacity','0')
+    await expect(root).not.toHaveAttribute('data-reader-reveal-motion','')
+    const trace=await page.evaluate(async()=>{
+      const root=document.querySelector<HTMLElement>('.floating-panel-root')!
+      const el=document.querySelector<HTMLElement>('#pdf-hotbar-host')!
+      const notice=document.querySelector<HTMLElement>('.cookie-banner')!
+      const find=()=>root.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--reader-reveal-progress' in k))
+      const enter=()=>document.querySelector('[data-pdf-page="1"]')!.scrollIntoView({block:'center',behavior:'instant'})
+      const leave=()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})
+      const next=async(action:()=>void,previous?:Animation)=>{
+        const animation=await new Promise<Animation>(resolve=>{
+          const observer=new MutationObserver(()=>{const a=find();if(a&&a!==previous){observer.disconnect();a.pause();resolve(a)}})
+          observer.observe(root,{attributes:true,attributeFilter:['data-reader-reveal-motion']})
+          action()
+        })
+        await animation.ready
+        return animation
+      }
+      const top=()=>el.getBoundingClientRect().top
+      const first=await next(enter)
+      first.currentTime=Number(first.effect!.getTiming().duration)*Number(getComputedStyle(el).getPropertyValue('--motion-floating-entry-turn'))
+      const crest=top()
+      const exit=await next(leave,first)
+      exit.currentTime=0
+      const exitStart=top()
+      exit.currentTime=Number(exit.effect!.getTiming().duration)/2
+      const half=top()
+      const reopen=await next(enter,exit)
+      reopen.currentTime=0
+      const reopenStart=top()
+      const clear=notice.getBoundingClientRect().bottom<=top()+1
+      reopen.finish()
+      return {crest,exitStart,half,reopenStart,clear}
+    })
+    expect(Math.abs(trace.exitStart-trace.crest)).toBeLessThanOrEqual(1)
+    expect(Math.abs(trace.reopenStart-trace.half)).toBeLessThanOrEqual(1)
+    expect(trace.clear).toBe(true)
+    await expect(host).toHaveCSS('transform','none')
+    await expect(host).toHaveCSS('opacity','1')
+    await expect(root).not.toHaveAttribute('data-reader-reveal-motion','')
+  })
+
+  test('notice clears both actually painted panels while the reader joins and leaves a playing podcast',async({page})=>{
+    await page.setViewportSize({width:page.viewportSize()!.width,height:420})
+    await fixture(page)
+    await page.goto('/podcasts/1')
+    await page.getByRole('button',{name:'Слушать последний выпуск: Проверочный подкаст'}).click()
+    const stack=page.locator('.floating-panel-stack')
+    const root=page.locator('.floating-panel-root')
+    const host=page.locator('#pdf-hotbar-host')
+    await expect(root).not.toHaveAttribute('data-player-reveal-motion','')
+    await navigate(page,'На бумаге')
+    await page.getByRole('link',{name:/Проверочный выпуск/}).click()
+    await expect(page.getByRole('group',{name:'Режим просмотра'})).toBeVisible()
+    await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}))
+    await expect(stack).not.toHaveClass(/floating-panel-stack--reader-visible/)
+    await expect(host).toHaveCSS('opacity','0')
+    await expect(root).not.toHaveAttribute('data-reader-reveal-motion','')
+    const frames=await page.evaluate(async()=>{
+      const root=document.querySelector<HTMLElement>('.floating-panel-root')!
+      const el=document.querySelector<HTMLElement>('#pdf-hotbar-host')!
+      const player=document.querySelector<HTMLElement>('.mini-player--managed')!
+      const notice=document.querySelector<HTMLElement>('.cookie-banner')!
+      const state=document.querySelector<HTMLElement>('.floating-panel-stack')!
+      const snapshot=()=>{const rect=notice.getBoundingClientRect();return {
+        bottom:rect.bottom,player:player.getBoundingClientRect().top,
+        reader:Number(getComputedStyle(el).opacity)>.01?el.getBoundingClientRect().top:null,
+        opacity:Number(getComputedStyle(el).opacity),
+      }}
+      const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+      async function record(entering:boolean) {
+        const samples=[]
+        if(entering)document.querySelector('[data-pdf-page="1"]')!.scrollIntoView({block:'center',behavior:'instant'})
+        else window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})
+        const start=performance.now()
+        let stable=0
+        while(performance.now()-start<5000) {
+          await frame()
+          const value=snapshot()
+          samples.push(value)
+          const complete=state.classList.contains('floating-panel-stack--reader-visible')===entering&&!root.hasAttribute('data-reader-reveal-motion')&&value.opacity===(entering?1:0)
+          stable=complete?stable+1:0
+          if(stable>=5)break
+        }
+        return {samples,complete:stable>=5}
+      }
+      return {entry:await record(true),exit:await record(false)}
+    })
+    for(const result of [frames.entry,frames.exit]){
+      expect(result.complete).toBe(true)
+      expect(result.samples.filter(f=>f.bottom>f.player+1||(f.reader!==null&&f.bottom>f.reader+1))).toEqual([])
+    }
+  })
+
+  test('two native reveal clocks share the notice floor when both panels enter together',async({page})=>{
+    await fixture(page)
+    await page.goto('/podcasts/1')
+    const root=page.locator('.floating-panel-root')
+    const open=page.getByRole('button',{name:'Слушать последний выпуск: Проверочный подкаст'})
+    await open.evaluate(async button=>{
+      ;(button as HTMLButtonElement).click()
+      await Promise.resolve()
+      const root=document.querySelector<HTMLElement>('.floating-panel-root')!
+      const player=root.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--player-reveal-progress' in k))!
+      player.pause()
+      await player.ready
+      player.currentTime=0
+      const observer=new MutationObserver(()=>{
+        const reader=root.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'--reader-reveal-progress' in k))
+        if(reader){reader.pause();observer.disconnect()}
+      })
+      observer.observe(root,{attributes:true,attributeFilter:['data-reader-reveal-motion']})
+    })
+    await navigate(page,'На бумаге')
+    await page.getByRole('link',{name:/Проверочный выпуск/}).click()
+    await expect(page.getByRole('group',{name:'Режим просмотра'})).toBeVisible()
+    await page.locator('.pdf-reader__toolbar').scrollIntoViewIfNeeded()
+    await expect(root).toHaveAttribute('data-reader-reveal-motion','')
+    await expect(root).toHaveAttribute('data-player-reveal-motion','')
+    const settled=await page.evaluate(async()=>{
+      const root=document.querySelector<HTMLElement>('.floating-panel-root')!
+      const player=root.querySelector<HTMLElement>('.mini-player--managed')!
+      const reader=root.querySelector<HTMLElement>('#pdf-hotbar-host')!
+      const notice=root.querySelector<HTMLElement>('.cookie-banner')!
+      const find=(prop:string)=>root.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>prop in k))!
+      const clocks=[find('--player-reveal-progress'),find('--reader-reveal-progress')]
+      await Promise.all(clocks.map(a=>a.ready))
+      const stack=root.querySelector<HTMLElement>('.floating-panel-stack')!
+      const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+      const start=performance.now()
+      while(stack.getAnimations({subtree:true}).some(a=>a.playState==='running')&&performance.now()-start<2000)await frame()
+      const snapshot=()=>{const bottom=notice.getBoundingClientRect().bottom
+        return {bottom,player:player.getBoundingClientRect().top,reader:reader.getBoundingClientRect().top}
+      }
+      const samples=[]
+      const crest=Number(getComputedStyle(player).getPropertyValue('--motion-floating-entry-turn'))
+      for(const ratio of [...new Set([0,.15,.3,.5,.7,crest,.9,1])].sort((a,b)=>a-b)) {
+        for(const clock of clocks)clock.currentTime=Number(clock.effect!.getTiming().duration)*ratio
+        const direct=snapshot()
+        await frame()
+        samples.push(direct,snapshot())
+      }
+      clocks.forEach(a=>a.finish())
+      for(let i=0;i<5;i++)await frame()
+      return {samples,final:snapshot()}
+    })
+    expect(settled.samples.every(f=>f.bottom<=Math.min(f.player,f.reader)+1)).toBe(true)
+    expect(settled.samples.some(f=>f.player<settled.final.player-2)).toBe(true)
+    await expect(root).not.toHaveAttribute('data-reader-reveal-motion','')
+    await expect(root).not.toHaveAttribute('data-player-reveal-motion','')
+  })
+
   test('notice clears the real player and PDF stack, and hides in fullscreen',async({page})=>{
     await page.emulateMedia({reducedMotion:'reduce'})
     await fixture(page)
@@ -423,7 +724,7 @@ test.describe('unacknowledged cookie notice',()=>{
       const banner=document.querySelector('.cookie-banner')!.getBoundingClientRect()
       const stack=document.querySelector('.floating-panel-stack')!
       const player=stack.querySelector('.floating-panel-stack__player')!.getBoundingClientRect()
-      const reader=stack.querySelector('.floating-panel-stack__reader')!.getBoundingClientRect()
+      const reader=stack.querySelector('#pdf-hotbar-host')!.getBoundingClientRect()
       const top=stack.classList.contains('floating-panel-stack--reader-visible')?Math.min(player.top,reader.top):player.top
       return banner.bottom<=top+1
     })

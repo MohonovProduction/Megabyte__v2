@@ -1,3 +1,22 @@
+/* The managed reveal has one inheritable native progress clock. Both the
+   player and its cookie notice render from the same sampled value. */
+@property --player-reveal-progress {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 1;
+}
+
+@property --reader-reveal-progress {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+
+.floating-panel-root[data-player-reveal-motion] .mini-player--managed[data-player-motion] {
+    transform: translateY(max(calc(-1 * var(--motion-floating-entry-overshoot)), calc((100% + var(--player-edge)) * (1 - var(--player-reveal-progress)))));
+    opacity: clamp(0, var(--player-reveal-progress), 1);
+}
+
 .site-shell:has(.mini-player:not(.mini-player--inline)) {
     padding-bottom: var(--player-viewport-space);
 }
@@ -7,10 +26,40 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
 }
 
 .mini-player {
+    --player-loading-layer: -1;
+    isolation: isolate;
     inset: auto max(var(--space-4), env(safe-area-inset-right)) var(--player-edge) max(var(--space-4), env(safe-area-inset-left));
     inline-size: min(var(--player-width), calc(100% - var(--space-8)));
-    grid-template-columns: var(--size-tap) var(--size-tap) minmax(0, 1fr) minmax(12rem, 1.4fr) var(--size-tap);
+    gap: var(--player-gap);
+    grid-template-columns: var(--player-control-size) var(--player-control-size) minmax(0, 1fr) minmax(calc(var(--space-24) * 2), 1.4fr) var(--player-control-size);
     grid-template-areas: "toggle next copy timeline close";
+}
+
+/* A persistent background layer is independent of the player's managed
+   transform/opacity and of the interactive controls. The shared skeleton
+   observer owns shimmer visibility; idle/fading surfaces pause the sweep. */
+.mini-player__loading-surface {
+    position: absolute;
+    inset: 0;
+    z-index: var(--player-loading-layer);
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: var(--player-loading-surface);
+}
+
+.mini-player--loading .mini-player__loading-surface {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .mini-player__loading-surface {
+        transition: opacity var(--motion-image-reveal) var(--motion-easing);
+    }
+
+    .mini-player:not(.mini-player--loading) .mini-player__loading-surface[data-shimmer-track]::before {
+        animation-play-state: paused;
+    }
 }
 
 .mini-player__next {
@@ -30,19 +79,27 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     align-self: center;
     grid-area: copy;
     min-inline-size: 0;
-    min-block-size: var(--player-copy-height);
 }
 
-.mini-player :is(.mini-player__title, .mini-player__meta, .mini-player__status) {
+.mini-player :is(.mini-player__title, .mini-player__meta) {
     display: block;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
-.mini-player__meta, .mini-player__status {
+.mini-player__title {
+    font: var(--type-compact);
+}
+
+.mini-player__meta, .mini-player__error {
     font: var(--type-meta);
     color: var(--text-muted);
+}
+
+.mini-player__error {
+    display: block;
+    overflow-wrap: anywhere;
 }
 
 .mini-player__timeline {
@@ -51,21 +108,11 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
 
 .mini-player__close {
     grid-area: close;
-    display: grid;
-    place-items: center;
-    inline-size: var(--size-tap);
-    block-size: var(--size-tap);
-    padding: 0;
-    --control-surface: transparent;
-    border: none;
-    border-radius: var(--radius-pill);
-    color: var(--text-primary);
-    cursor: pointer;
 }
 
-.mini-player__close:hover {
-    --control-surface: var(--color-ink);
-    color: var(--color-surface);
+.mini-player :is(.mini-player__toggle, .mini-player__next, .mini-player__close) {
+    inline-size: var(--player-control-size);
+    block-size: var(--player-control-size);
 }
 
 .mini-player :focus-visible {
@@ -84,9 +131,8 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     .mini-player {
         inset-inline-end: max(var(--player-menu-clearance), env(safe-area-inset-right));
         inline-size: auto;
-        grid-template-columns: var(--size-tap) var(--size-tap) minmax(0, 1fr) var(--size-tap);
+        grid-template-columns: var(--player-control-size) var(--player-control-size) minmax(0, 1fr) var(--player-control-size);
         grid-template-areas: "toggle next copy close" "timeline timeline timeline timeline";
-        row-gap: var(--space-1);
     }
 
     .site-shell:has(.mini-player:not(.mini-player--inline)) .mobile-menu {
@@ -166,13 +212,24 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     inset-inline-start: 50%;
     inline-size: max-content;
     max-inline-size: 100%;
-    opacity: 0;
-    transform: translate(-50%, calc(100% + var(--player-edge))) scale(var(--panel-scale));
+    transform: translate(-50%, var(--panel-shift)) scale(var(--panel-scale));
 }
 
-.floating-panel-stack--reader-visible .floating-panel-stack__reader {
+/* The stable Teleport host owns reveal only. The surrounding card can still
+   center, scale and peek without owning the same transform. */
+#pdf-hotbar-host {
+    transform: translateY(calc(100% + var(--player-edge)));
+    opacity: 0;
+    transition: opacity var(--motion-list) var(--motion-easing);
+}
+
+.floating-panel-stack--reader-visible #pdf-hotbar-host {
+    transform: none;
     opacity: 1;
-    transform: translate(-50%, var(--panel-shift)) scale(var(--panel-scale));
+}
+
+.floating-panel-root[data-reader-reveal-motion] #pdf-hotbar-host {
+    transform: translateY(max(calc(-1 * var(--motion-floating-entry-overshoot)), calc((100% + var(--player-edge)) * (1 - var(--reader-reveal-progress)))));
 }
 
 .floating-panel-stack--shared[data-front='player'] .floating-panel-stack__player,
@@ -297,7 +354,8 @@ html:has(.site-shell--paper .mini-player:not(.mini-player--inline)) {
     .floating-panel-stack,
     .floating-panel-stack__player,
     .floating-panel-stack__reader,
-    .floating-panel-stack__switch {
+    .floating-panel-stack__switch,
+    #pdf-hotbar-host {
         transition: none;
     }
 }
