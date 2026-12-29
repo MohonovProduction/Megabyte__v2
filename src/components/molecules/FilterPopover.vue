@@ -118,7 +118,7 @@ button.filter-trigger[aria-expanded=true] {
 
 .filter-panel[data-filter-leaving] { pointer-events: none; }
 
-@media (width < 1200px) {
+@media (width < 768px) {
   .filter-panel-flow { display: flow-root; position: relative; }
   .filter-panel {
     position: relative;
