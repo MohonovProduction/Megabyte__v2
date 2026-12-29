@@ -33,12 +33,13 @@ test('editorial controls do not suppress every keyboard focus outline', () => {
   assert.match(foundation, /:focus-visible\s*\{[^}]*outline:\s*var\(--focus-width\)/)
 })
 
-test('content compact breakpoint has one CSS/JS threshold', async () => {
-  const { contentCompactQuery } = await import('../src/utils/breakpoints.ts')
+test('catalog compact breakpoint matches eight- and four-column grids without changing global content breakpoint', async () => {
+  const { contentCompactQuery, catalogCompactQuery } = await import('../src/utils/breakpoints.ts')
   assert.equal(contentCompactQuery, '(width < 768px)')
   const filters = readFileSync(new URL('src/components/molecules/CatalogFilters.vue', root), 'utf8')
-  assert.match(filters, /matchMedia\(contentCompactQuery\)/)
-  assert.ok(filters.includes(`@media ${contentCompactQuery}`))
+  assert.equal(catalogCompactQuery, '(width < 1200px)')
+  assert.match(filters, /matchMedia\(catalogCompactQuery\)/)
+  assert.ok(filters.includes(`@media ${catalogCompactQuery}`))
   assert.match(editorialStyles, /@media \(width < 768px\)/)
   assert.doesNotMatch(editorialStyles, /max-width:\s*767(?:\.98)?px/)
 })

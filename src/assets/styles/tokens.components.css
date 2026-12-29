@@ -1,5 +1,10 @@
 /* Shared component geometry; local and measured values stay with owners. */
 :root {
+    --about-team-group-gap: calc(var(--space-6) * 3);
+    --footer-logo-width: calc(var(--space-24) * 3);
+    --footer-brand-region: calc(var(--space-20) * 2);
+    --footer-art-height: var(--footer-brand-region);
+    --project-media-size: var(--author-avatar-size);
     --sheet-height: 80svh;
     --toc-line-height: var(--space-1);
     --toc-line-gap: calc(var(--space-1) / 2);
@@ -18,6 +23,13 @@
     --player-viewport-space: calc(var(--player-edge) + var(--player-control-size) + 2 * var(--player-padding) + var(--space-2));
     /* Room alongside the fixed mobile-menu toggle, including its tap target and gutter. */
     --player-menu-clearance: calc(var(--space-16) + var(--space-6));
+}
+
+@media (min-width: 768px) {
+    :root {
+        --footer-brand-region: var(--space-28);
+        --footer-art-height: calc(var(--space-24) * 2);
+    }
 }
 
 @media (max-width: 800px) {

@@ -111,9 +111,8 @@ onUnmounted(() => {
 <style scoped>
 .catalog-tail { min-block-size: 1px; }
 
-@media (width < 768px) {
+@media (width < 1200px) {
   .catalog-controls {
-    grid-row: 1;
     position: sticky;
     top: calc(var(--header-top) + var(--header-height) + var(--space-2));
     z-index: var(--layer-sticky);
@@ -123,5 +122,9 @@ onUnmounted(() => {
   :global(.header--scroll-hidden + main .articles .catalog-controls) {
     top: var(--header-top)
   }
+}
+
+@media (width < 768px) {
+  .catalog-controls { grid-row: 1; }
 }
 </style>

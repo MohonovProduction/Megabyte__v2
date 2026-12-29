@@ -7,6 +7,7 @@ import ContentStatus from '@/components/molecules/ContentStatus.vue'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
+import ProjectCard from '@/components/molecules/ProjectCard.vue'
 import {about, mediaRegistration, productionCookieNotice} from '@/content/about'
 
 const groups = ref<Awaited<ReturnType<typeof fetchTeam>>>([])
@@ -61,7 +62,7 @@ onScopeDispose(() => controller.abort())
         <AnchorHeading id="team" class="about-heading" in-gutter>Кто делает «Мегабайт»</AnchorHeading>
         <p class="about-prose">{{ about.team }}</p>
         <ContentStatus :loading="loading" :error="error" :empty="!groups.length" @load="loadTeam"/>
-        <div class="about-grid tw:grid tw:grid-cols-1 tw:gap-y-6 tw:min-w-0">
+        <div class="about-grid tw:grid tw:grid-cols-1 tw:gap-y-about-team-group tw:min-w-0">
           <section v-for="group in groups" :key="group.role" :aria-label="group.role" class="about-panel motion-reveal tw:grid tw:content-start tw:gap-3 tw:min-w-0">
             <h3>{{ group.role }}</h3>
             <ul class="about-team tw:grid tw:grid-cols-1 tw:content:grid-cols-2 tw:wide:grid-cols-3 tw:content-start tw:gap-y-3 tw:gap-x-column tw:min-w-0 tw:list-none tw:p-0 tw:m-0">
@@ -78,14 +79,9 @@ onScopeDispose(() => controller.abort())
 
       <section v-if="about.projects.length" class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="projects">
         <AnchorHeading id="projects" class="about-heading" in-gutter>Проекты</AnchorHeading>
-        <ul class="about-grid tw:grid tw:grid-cols-1 tw:content:grid-cols-2 tw:gap-y-6 tw:gap-x-column tw:list-none tw:p-0 tw:m-0">
-          <li v-for="project in about.projects" :key="project.title" class="about-panel tw:grid tw:content-start tw:gap-3 tw:min-w-0">
-            <h3>{{ project.title }}</h3>
-            <p>{{ project.description }}</p>
-            <a v-if="project.href" class="about-link tw:inline-flex tw:gap-2 tw:items-center tw:justify-self-start tw:min-h-tap tw:font-emphasis" :href="project.href" :aria-label="'Подробнее: ' + project.title">
-              Подробнее
-              <AppIcon name="arrow_outward"/>
-            </a>
+        <ul class="about-projects tw:grid tw:grid-cols-1 tw:gap-y-section tw:min-w-0 tw:list-none tw:p-0 tw:m-0">
+          <li v-for="project in about.projects" :key="project.title" class="tw:min-w-0">
+            <ProjectCard :project="project"/>
           </li>
         </ul>
       </section>
@@ -151,7 +147,7 @@ onScopeDispose(() => controller.abort())
 }
 
 .about-intro__title {
-  font: var(--type-display);
+  font: var(--type-card);
 }
 
 .about-intro__lead,
@@ -192,7 +188,7 @@ onScopeDispose(() => controller.abort())
   gap: var(--space-2) var(--column-gap);
 }
 
-.about-social a {
+.about-social :deep(a) {
   display: inline-flex;
   min-block-size: var(--size-tap);
   align-items: center;

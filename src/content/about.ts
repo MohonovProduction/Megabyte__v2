@@ -1,7 +1,14 @@
-interface AboutProject {
+import scienceMediaImage from '@/assets/projects/sciencemedia-ai.webp'
+import schoolImage from '@/assets/projects/mbschool.webp'
+import kinoImage from '@/assets/projects/itmo-kino.webp'
+import modulImage from '@/assets/projects/modul.webp'
+import megahouseImage from '@/assets/projects/megahouse.webp'
+
+export interface AboutProject {
   title: string
   description: string
   href?: string
+  media: { type: 'image'; src: string }
 }
 
 export const mediaRegistration = {
@@ -30,25 +37,30 @@ export const about = {
   projects: [
     {
       title: 'ScienceMedia AI',
+      media: { type: 'image', src: scienceMediaImage },
       description: 'Медиахакатон об искусственном интеллекте в медиа. Участники знакомятся с генеративными инструментами и принципами их этичного использования, а затем в командах делают мультимедийные материалы с помощью ИИ.',
       href: 'https://ai.mbradio.ru/',
     },
     {
       title: 'Медиашкола «Мегабайт» (MBschool)',
+      media: { type: 'image', src: schoolImage },
       description: 'Образовательный проект, где студенты пробуют себя в медиа на практике. В школе учатся писать для сайта, газеты и журнала, заниматься дизайном и анимацией, снимать видео и работать со светом, записывать подкасты, держаться в кадре, вести соцсети и осваивать диджеинг.',
       href: 'https://story.mbradio.ru/education',
     },
     // Source: https://student.itmo.ru/ru/student_life/organization/megabyte (Projects).
     {
       title: 'ИТМО КИНО',
+      media: { type: 'image', src: kinoImage },
       description: 'Участники объединяются в съёмочные команды и создают короткометражные фильмы: пишут сценарии, подбирают актёров и локации, снимают и монтируют.',
     },
     {
       title: 'Модуль',
+      media: { type: 'image', src: modulImage },
       description: 'Музыкальная вечеринка сообщества ИТМО, ранее известная как ITMOTION. Дважды в год объединяет разные музыкальные жанры и приглашённых исполнителей.',
     },
     {
       title: 'Megahouse',
+      media: { type: 'image', src: megahouseImage },
       description: 'Музыкальный проект «Мегабайта» и СЕАНСА: съёмка диджей-сетов, трансляций и джемов с резидентами и гостями на городских площадках.',
     },
   ] as readonly AboutProject[],

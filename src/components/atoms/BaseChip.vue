@@ -5,6 +5,7 @@ import AppIcon from './AppIcon.vue'
 
 const props = withDefaults(defineProps<{
   removable?: boolean;
+  compactLeading?: boolean;
   active?: boolean;
   disabled?: boolean;
   label: string;
@@ -16,12 +17,12 @@ const isRemove = computed(() => props.removable)
 </script>
 
 <template>
-  <button v-control-feedback="{ enabled: variant !== 'segment', blocked: Boolean(disabled) }" class="base-chip motion-control tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:min-h-tap tw:py-2 tw:px-4 tw:no-border tw:rounded-pill tw:text-primary tw:type-badge tw:cursor-pointer" type="button" :class="[`base-chip--${variant}`, { 'base-chip--removable': isRemove, active }]"
+  <button v-control-feedback="{ enabled: variant !== 'segment', blocked: Boolean(disabled) }" class="base-chip motion-control tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:min-h-tap tw:py-2 tw:no-border tw:rounded-pill tw:text-primary tw:type-badge tw:cursor-pointer" type="button" :class="[compactLeading ? 'tw:ps-2 tw:pe-4' : 'tw:px-4', `base-chip--${variant}`, { 'base-chip--removable': isRemove, active }]"
           :disabled="disabled" :aria-pressed="isRemove ? undefined : Boolean(active)"
           :aria-label="isRemove ? removeLabel ?? `Убрать ${label}` : undefined" @click="$emit('select')">
     <span class="motion-control__content">
       <slot name="leading"/>
-      {{ label }}
+      <span class="tw:min-w-0 tw:break-anywhere">{{ label }}</span>
       <AppIcon v-if="isRemove" name="close" size="sm"/>
     </span>
   </button>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/atoms/BrandLogo.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
+import FooterAsciiArt from '@/components/molecules/FooterAsciiArt.vue'
 import {about, mediaRegistration} from '@/content/about'
 
 const sections = [
@@ -14,10 +15,7 @@ const sections = [
 
 <template>
   <footer class="footer tw:text-on-footer tw:type-body tw:pb-6 tw:shell-compact:pb-player-clearance">
-    <div class="footer__inner tw:page-container tw:mx-auto tw:p-6 tw:content:p-10 tw:rounded-card tw:bg-footer">
-      <RouterLink class="footer__brand tw:flex tw:items-center tw:w-fit tw:max-w-full tw:min-h-tap tw:mb-6" to="/">
-        <BrandLogo class="footer__logo tw:max-w-full tw:h-auto" tone="light" alt="Мегабайт Медиа"/>
-      </RouterLink>
+    <div class="footer__inner tw:page-container tw:mx-auto tw:p-6 tw:content:p-10 tw:rounded-card tw:bg-footer tw:relative tw:overflow-hidden">
       <div class="footer__groups tw:grid tw:gap-y-5 tw:gap-x-column tw:content:grid-cols-3">
         <nav class="footer__group tw:grid tw:content-start tw:justify-items-start tw:min-w-0" aria-labelledby="footer-sections">
           <h2 id="footer-sections">Разделы</h2>
@@ -30,21 +28,33 @@ const sections = [
         </nav>
         <nav class="footer__group tw:grid tw:content-start tw:justify-items-start tw:min-w-0" aria-labelledby="footer-social">
           <h2 id="footer-social">Соцсети</h2>
-          <SocialLinks variant="text"/>
+          <SocialLinks variant="text" tone="footer"/>
         </nav>
       </div>
-      <div class="footer__legal tw:flex tw:items-center tw:flex-wrap tw:mt-5 tw:pt-3 tw:gap-y-1 tw:gap-x-6 tw:text-footer-caption tw:type-meta">
-        <span>© Мегабайт Медиа, {{ about.official.ageRating }}</span>
-        <RouterLink to="/about#official">
-          Свидетельство СМИ {{ mediaRegistration.number }} от
-          <time :datetime="mediaRegistration.dateISO">{{ mediaRegistration.date }}</time>
-        </RouterLink>
+      <div class="footer__bottom tw:grid tw:gap-x-column tw:gap-y-3 tw:items-end tw:mt-5">
+        <div class="footer__legal tw:flex tw:items-center tw:flex-wrap tw:pt-3 tw:gap-y-1 tw:gap-x-6 tw:text-footer-caption tw:type-meta tw:min-w-0">
+          <span>© Мегабайт Медиа, {{ about.official.ageRating }}</span>
+          <RouterLink to="/about#official">
+            Свидетельство СМИ {{ mediaRegistration.number }} от
+            <time :datetime="mediaRegistration.dateISO">{{ mediaRegistration.date }}</time>
+          </RouterLink>
+        </div>
+        <div class="footer__brand-cell tw:relative tw:grid tw:items-end tw:justify-items-end tw:min-w-0 tw:min-h-footer-brand-region">
+          <FooterAsciiArt/>
+          <RouterLink class="footer__brand tw:relative tw:flex tw:items-center tw:w-full tw:max-w-footer-logo tw:min-h-tap" to="/">
+            <BrandLogo class="footer__logo tw:w-full tw:h-auto" tone="light" alt="Мегабайт Медиа"/>
+          </RouterLink>
+        </div>
       </div>
     </div>
   </footer>
 </template>
 
 <style scoped>
+@media (min-width: 768px) {
+  .footer__bottom { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}
+
 /* Heading typography and child links override the global article typography,
    including the text variant of SocialLinks. */
 .footer__group h2 {
