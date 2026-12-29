@@ -38,7 +38,7 @@ const sampleCard = { id: 1, title: 'Демонстрационная стать�
 const chipSelected = ref(false)
 const demoMenuOpen = ref(false)
 const cookieDemoVisible = ref(true)
-const demoNavLinks = [{ label: 'Статьи', icon: 'article', to: '/articles' }, { label: 'Подкасты', icon: 'podcasts', to: '/podcasts' }]
+const demoNavLinks = [{ label: 'Статьи', to: '/articles' }, { label: 'Подкасты', to: '/podcasts' }, { label: 'На бумаге', to: '/paper-materials' }, { label: 'Большие истории', to: '/stories' }, { label: 'О нас', to: '/about' }]
 function preventExternalNavigation(event: MouseEvent) {
   const link = (event.target as HTMLElement)?.closest<HTMLAnchorElement>('a[href]')
   if (link && /^https?:/.test(link.href) && new URL(link.href).origin !== window.location.origin) event.preventDefault()
@@ -232,7 +232,7 @@ const samplePaper = { title: 'Как студенческая редакция �
               <SiteHeader/>
             </div>
             <div id="mobile-menu-demo" class="showcase__sample showcase__menu-demo">
-              <h3>MobileMenu · меню, Escape и возврат фокуса</h3>
+              <h3>MobileMenu · текстовое меню, последовательное появление, Escape и возврат фокуса</h3>
               <MobileMenu :open="demoMenuOpen" :links="demoNavLinks" @toggle="demoMenuOpen = !demoMenuOpen" @close="demoMenuOpen = false"/>
             </div>
             <div class="showcase__sample">
@@ -332,7 +332,7 @@ const samplePaper = { title: 'Как студенческая редакция �
   display: grid; position: static; inline-size: min(100%, 16rem); gap: var(--space-1); padding: var(--space-2);
   background: var(--surface-control); border-radius: var(--radius-card); box-shadow: none;
 }
-.showcase__menu-demo :deep(.mobile-menu a) { display: flex; align-items: center; min-block-size: var(--size-tap); gap: var(--space-2); padding-inline: var(--space-2); }
+.showcase__menu-demo :deep(.mobile-menu a) { display: flex; align-items: center; min-block-size: var(--size-tap); padding-inline: var(--space-2); }
 .showcase__sample :deep(.footer) { padding: 0; }
 .showcase__sample :deep(.footer__inner) { width: 100%; }
 .grid-example { grid-template-rows: var(--space-10); grid-auto-rows: 0; }

@@ -6,7 +6,6 @@ import {useId, ref} from 'vue'
 
 export interface MobileNavLink {
   label: string;
-  icon: string;
   to?: string;
   href?: string
 }
@@ -17,6 +16,15 @@ const emit = defineEmits<{ toggle: []; close: [] }>()
 const menuId = useId()
 const trigger = ref<HTMLButtonElement>()
 
+function beginReveal(element: Element) {
+  presence.enter(element)
+  element.setAttribute('data-menu-revealing', '')
+}
+
+function endReveal(element: Element) {
+  element.removeAttribute('data-menu-revealing')
+}
+
 function closeMenu() {
   emit('close');
   trigger.value?.focus({preventScroll: true})
@@ -24,16 +32,11 @@ function closeMenu() {
 </script>
 
 <template>
-  <Transition name="mobile-menu" @before-leave="presence.leave" @before-enter="presence.enter" @after-leave="presence.done" @leave-cancelled="presence.enter">
+  <Transition name="mobile-menu" @before-leave="presence.leave" @before-enter="beginReveal" @after-enter="endReveal" @after-leave="presence.done" @leave-cancelled="presence.enter">
     <nav v-if="open" :id="menuId" class="mobile-menu" @keydown.esc.prevent="closeMenu" aria-label="Мобильная навигация">
-      <template v-for="link in links" :key="link.label">
-        <a v-if="link.href" :href="link.href" @click="$emit('close')">
-          <AppIcon :name="link.icon"/>
-          {{ link.label }}</a>
-        <RouterLink v-else :to="link.to!" @click="$emit('close')">
-          <AppIcon :name="link.icon"/>
-          {{ link.label }}
-        </RouterLink>
+      <template v-for="(link, index) in links" :key="link.label">
+        <a v-if="link.href" :href="link.href" :style="{ '--mobile-menu-link-index': index }" @click="$emit('close')">{{ link.label }}</a>
+        <RouterLink v-else :to="link.to!" :style="{ '--mobile-menu-link-index': index }" @click="$emit('close')">{{ link.label }}</RouterLink>
       </template>
     </nav>
   </Transition>

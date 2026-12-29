@@ -505,3 +505,106 @@ test('TOC navigation releases the native modal synchronously, including without 
   await page.keyboard.press('Escape')
   await expect(trigger).toBeFocused()
 })
+
+test('mobile menu reveals text-only links in sequence without delaying access or replaying on close', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await page.route('https://mbradio.ru/api/**',route=>route.fulfill({
+    json:route.request().url().includes('/authors')?[]:{count:0,results:[],next:null},
+    headers:{'Access-Control-Allow-Origin':'*'}
+  }))
+  await page.goto('/articles')
+  const trigger=page.locator('.mobile-menu-button')
+  const menu=page.locator('.mobile-menu')
+  const entry=await trigger.evaluate(async button=>{
+    // Observe the actual CSS animations in the insertion turn before slow
+    // software rendering can skip frames; then sample the common clock at 45ms.
+    ;(button as HTMLButtonElement).click()
+    await Promise.resolve()
+    const nav=document.querySelector<HTMLElement>('.mobile-menu')!
+    const links=[...nav.querySelectorAll<HTMLAnchorElement>('a')]
+    const animations=links.map(link=>{
+      void getComputedStyle(link).opacity
+      return link.getAnimations().find(animation=>(animation as CSSAnimation).animationName==='mobile-menu-item-reveal')!
+    })
+    const timings=animations.map(animation=>animation.effect!.getTiming())
+    animations.forEach(animation=>{animation.pause();animation.currentTime=45})
+    const sampled=links.map(link=>Number(getComputedStyle(link).opacity))
+    links.at(-1)!.focus({preventScroll:true})
+    const last=links.at(-1)!
+    const focused={focus:document.activeElement===last, visible:last.matches(':focus-visible'),opacity:Number(getComputedStyle(last).opacity)}
+    ;(button as HTMLButtonElement).focus({preventScroll:true})
+    animations.forEach(animation=>animation.play())
+    return {
+      names:links.map(link=>link.textContent?.trim()),
+      iconCount:nav.querySelectorAll('.app-icon, .material-symbols-rounded, svg').length,
+      delays:timings.map(timing=>timing.delay),
+      durations:timings.map(timing=>timing.duration),
+      sampled, focused,
+      isInert:nav.inert,
+    }
+  })
+  expect(entry.names).toEqual(['Статьи','Подкасты','На бумаге','Большие истории','О нас'])
+  expect(entry.iconCount).toBe(0)
+  expect(entry.delays).toEqual([0,30,60,90,120])
+  expect(entry.durations).toEqual([180,180,180,180,180])
+  expect(entry.sampled[0]).toBeGreaterThan(entry.sampled[1]!)
+  expect(entry.sampled[1]).toBeGreaterThan(0)
+  expect(entry.sampled.slice(2)).toEqual([0,0,0])
+  expect(entry.isInert).toBe(false)
+  expect(entry.focused.focus).toBe(true)
+  if(entry.focused.visible) expect(entry.focused.opacity).toBe(1)
+  await expect(trigger.locator('.material-symbols-rounded')).not.toHaveCount(0)
+  await expect(menu.getByRole('link',{name:'Статьи'})).toHaveAttribute('aria-current','page')
+  await expect(menu).not.toHaveAttribute('data-menu-revealing','')
+  const closing=await trigger.evaluate(async button=>{
+    ;(button as HTMLButtonElement).click()
+    await Promise.resolve()
+    const nav=document.querySelector<HTMLElement>('.mobile-menu')!
+    return {inert:nav.inert, reveals:nav.getAnimations({subtree:true}).filter(animation=>(animation as CSSAnimation).animationName==='mobile-menu-item-reveal').length}
+  })
+  expect(closing).toEqual({inert:true,reveals:0})
+
+  // Rapid reopen must not revive the inert outgoing navigation; Escape
+  // immediately restores focus and an accessible path through the control.
+  await trigger.click()
+  await expect(menu).not.toHaveAttribute('inert','')
+  await menu.getByRole('link',{name:'О нас'}).focus()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await expect(menu).toHaveCount(0)
+
+  const interrupted=await trigger.evaluate(async button=>{
+    ;(button as HTMLButtonElement).click()
+    await Promise.resolve()
+    const nav=document.querySelector<HTMLElement>('.mobile-menu')!
+    const link=nav.querySelectorAll('a')[4]!
+    void getComputedStyle(link).opacity
+    const reveal=link.getAnimations().find(animation=>(animation as CSSAnimation).animationName==='mobile-menu-item-reveal')!
+    reveal.pause()
+    reveal.currentTime=45
+    const before=getComputedStyle(link).opacity
+    ;(button as HTMLButtonElement).click()
+    await Promise.resolve()
+    const during=getComputedStyle(link).opacity
+    const retained=link.getAnimations().includes(reveal)
+    reveal.play()
+    ;(button as HTMLButtonElement).click()
+    await Promise.resolve()
+    const newMenu=document.querySelector<HTMLElement>('.mobile-menu')!
+    return {before,during,retained,accessible:!newMenu.inert,menus:document.querySelectorAll('.mobile-menu').length}
+  })
+  expect(interrupted).toEqual({before:'0',during:'0',retained:true,accessible:true,menus:1})
+  await trigger.click()
+  await expect(menu).toHaveCount(0)
+
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await trigger.click()
+  const reduced=await menu.evaluate(nav=>({
+    reveals:nav.getAnimations({subtree:true}).filter(animation=>(animation as CSSAnimation).animationName==='mobile-menu-item-reveal').length,
+    visible:[...nav.querySelectorAll('a')].every(link=>getComputedStyle(link).opacity==='1'),
+  }))
+  expect(reduced).toEqual({reveals:0,visible:true})
+  await menu.getByRole('link',{name:'Подкасты'}).click()
+  await expect(page).toHaveURL(/\/podcasts$/)
+  await expect(menu).toHaveCount(0)
+})

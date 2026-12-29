@@ -29,6 +29,10 @@
     --motion-ascii-frame: var(--motion-spatial-list);
     --motion-spatial-exit: var(--motion-feedback);
     --motion-spatial-offset: var(--motion-list-offset);
+    /* Text links reveal inside the already-moving menu surface. */
+    --motion-menu-item-duration: var(--motion-feedback);
+    --motion-menu-item-stagger: 30ms;
+    --motion-menu-item-offset: var(--space-1);
     /* Local positional spring only: never drive the surrounding layout with it. */
     --motion-filter-reveal-visual-duration: var(--motion-list);
     --motion-filter-reveal-bounce: .4;
@@ -51,6 +55,7 @@
         --motion-resize-anticipation-duration: 0ms;
         --motion-resize-anticipation-ratio: 0;
         --motion-resize-anticipation-max: 0px;
+        --motion-menu-item-stagger: 0ms;
         --motion-ascii-frame: 0ms;
         --motion-filter-reveal-visual-duration: 0ms;
         --motion-filter-reveal-bounce: 0;
