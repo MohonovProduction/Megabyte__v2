@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { readMotionTokens, seconds } from '../src/motion/tokens.ts'
+import { floatingEntry, readMotionTokens, seconds } from '../src/motion/tokens.ts'
 import { controlScale, controlTransition, resizeAnticipation, resizeTransition, segmentTransition, spatialTransition, filterRevealFrames } from '../src/motion/presets.ts'
 
 const styles = readFileSync(new URL('../src/assets/styles/tokens.motion.css', import.meta.url), 'utf8')
@@ -108,4 +108,12 @@ test('filter entrance uses a separate positional spring with a bounded overshoot
   assert.deepEqual(filterRevealFrames(readMotionTokens(reader(true))),{duration:0,progress:[1]})
   assert.deepEqual(spatialTransition(tokens,'panel'),{type:'tween',duration:.4,ease:[.22,1,.36,1]})
   assert.throws(()=>readMotionTokens(reader(false,{'--motion-filter-reveal-bounce':'.8'})),/outside/)
+})
+
+
+test('floating entry uses a separate bounded crest token and reduced motion removes it', () => {
+  assert.deepEqual(floatingEntry(reader()), {overshoot:4,turn:.76})
+  assert.deepEqual(floatingEntry(reader(true)), {overshoot:0,turn:.76})
+  assert.throws(() => floatingEntry(reader(false, {'--motion-floating-entry-turn': '1.2'})), /outside/)
+  assert.throws(() => floatingEntry(reader(false, {'--motion-floating-entry-overshoot': '2rem'})), /Invalid motion token/)
 })

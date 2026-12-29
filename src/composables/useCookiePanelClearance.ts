@@ -15,6 +15,7 @@ export function useCookiePanelClearance(
     if (!notice || !host || !active) return
     const playerCard = host.querySelector<HTMLElement>('.floating-panel-stack__player')
     const readerCard = host.querySelector<HTMLElement>('.floating-panel-stack__reader')
+    const readerHost = readerCard?.querySelector<HTMLElement>('#pdf-hotbar-host')
     let frame = 0
 
     function measure() {
@@ -24,8 +25,16 @@ export function useCookiePanelClearance(
       let floor = 0
       let playerProgress = 0
       let playerTarget = 0
-      const sharedProgress = Boolean(player?.hasAttribute('data-player-motion') &&
-        host!.closest('.floating-panel-root')?.hasAttribute('data-player-reveal-motion'))
+      const root=host!.closest('.floating-panel-root')
+      const sharedProgress = Boolean(player?.hasAttribute('data-player-motion') && root?.hasAttribute('data-player-reveal-motion'))
+      const sharedReaderProgress=Boolean(reader&&root?.hasAttribute('data-reader-reveal-motion'))
+      if(sharedReaderProgress&&readerCard) {
+        const natural=readerCard.getBoundingClientRect()
+        const scale=readerCard.offsetHeight?natural.height/readerCard.offsetHeight:1
+        notice!.style.setProperty('--cookie-reader-target',Math.max(0,innerHeight-natural.top+gap)+'px')
+        notice!.style.setProperty('--cookie-reader-travel','calc('+natural.height+'px + var(--player-edge) * '+scale+')')
+        notice!.style.setProperty('--cookie-reader-scale',String(scale))
+      } else notice!.style.setProperty('--cookie-reader-target','0px')
       // The card itself is in its natural position (its child is the one
       // translating). This target is valid even while the child is invisible.
       if(sharedProgress && playerCard) {
@@ -39,6 +48,7 @@ export function useCookiePanelClearance(
       // use store visibility: it changes before the actual panel leaves.
       for (const [panel, card] of [[player, playerCard], [reader, readerCard]] as const) {
         if (!panel || !card || getComputedStyle(card).opacity === '0') continue
+        if(panel===reader&&readerHost&&getComputedStyle(readerHost).opacity==='0')continue
         const style = getComputedStyle(panel)
         if (style.opacity === '0') continue
         const rect = panel.getBoundingClientRect()
@@ -46,7 +56,7 @@ export function useCookiePanelClearance(
         // The native scalar also determines the player's clearance floor.
         // Mixing its fresh progress with a stale RAF floor can briefly move
         // the notice backwards on a seek/reversal.
-        if (panel !== player || !sharedProgress) floor = Math.max(floor, window.innerHeight - rect.top + gap)
+        if (!(panel===player&&sharedProgress) && !(panel===reader&&sharedReaderProgress)) floor = Math.max(floor, window.innerHeight - rect.top + gap)
         if (panel === player && panel.offsetHeight) {
           // The player moves a greater distance than the notice. Derive both
           // from its actual transform, so the notice starts moving at once
@@ -64,7 +74,7 @@ export function useCookiePanelClearance(
       notice!.style.setProperty('--cookie-player-progress', String(playerProgress))
       // Managed player's WAAPI owner publishes its lifetime; the surrounding
       // card and reader still use their existing native CSS transitions.
-      return Boolean(player?.hasAttribute('data-player-motion')) || [host!, playerCard, readerCard, player, reader].some(element =>
+      return sharedReaderProgress || Boolean(readerHost?.getAnimations().some(animation=>animation.playState==='running')) || Boolean(player?.hasAttribute('data-player-motion')) || [host!, playerCard, readerCard, readerHost, player, reader].some(element =>
         element?.getAnimations().some(animation => animation.playState === 'running' &&
           ['transform', 'translate', 'opacity', 'inset-block-end', 'inset-inline-end', 'bottom', 'right'].includes((animation as CSSTransition).transitionProperty)))
     }
@@ -85,6 +95,7 @@ export function useCookiePanelClearance(
     const mutation = new MutationObserver(schedule)
     mutation.observe(host, {attributes:true, attributeFilter:['class', 'data-front', 'data-player-motion'], childList:true, subtree:true})
     host.addEventListener('player-reveal-change', revealChanged)
+    host.addEventListener('reader-reveal-change', revealChanged)
     host.addEventListener('transitionrun', schedule)
     host.addEventListener('transitionend', schedule)
     host.addEventListener('transitioncancel', schedule)
@@ -96,6 +107,7 @@ export function useCookiePanelClearance(
       observer.disconnect()
       mutation.disconnect()
       host.removeEventListener('player-reveal-change', revealChanged)
+      host.removeEventListener('reader-reveal-change', revealChanged)
       host.removeEventListener('transitionrun', schedule)
       host.removeEventListener('transitionend', schedule)
       host.removeEventListener('transitioncancel', schedule)

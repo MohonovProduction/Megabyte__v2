@@ -412,7 +412,7 @@ test('hot bar is only interactive while the PDF area is visible and fades out be
   await expect(page.getByRole('group',{name:'Навигация по страницам'})).toBeVisible()
   await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}))
   await expect(stack).not.toHaveClass(/floating-panel-stack--reader-visible/)
-  await expect(stack.locator('.floating-panel-stack__reader')).toHaveCSS('opacity','0')
+  await expect(stack.locator('#pdf-hotbar-host')).toHaveCSS('opacity','0')
   await expect(page.getByRole('group',{name:'Навигация по страницам'})).toHaveCount(0)
 })
 

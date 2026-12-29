@@ -6,6 +6,12 @@
     initial-value: 1;
 }
 
+@property --reader-reveal-progress {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+
 .floating-panel-root[data-player-reveal-motion] .mini-player--managed[data-player-motion] {
     transform: translateY(max(calc(-1 * var(--motion-floating-entry-overshoot)), calc((100% + var(--player-edge)) * (1 - var(--player-reveal-progress)))));
     opacity: clamp(0, var(--player-reveal-progress), 1);
@@ -206,13 +212,24 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     inset-inline-start: 50%;
     inline-size: max-content;
     max-inline-size: 100%;
-    opacity: 0;
-    transform: translate(-50%, calc(100% + var(--player-edge))) scale(var(--panel-scale));
+    transform: translate(-50%, var(--panel-shift)) scale(var(--panel-scale));
 }
 
-.floating-panel-stack--reader-visible .floating-panel-stack__reader {
+/* The stable Teleport host owns reveal only. The surrounding card can still
+   center, scale and peek without owning the same transform. */
+#pdf-hotbar-host {
+    transform: translateY(calc(100% + var(--player-edge)));
+    opacity: 0;
+    transition: opacity var(--motion-list) var(--motion-easing);
+}
+
+.floating-panel-stack--reader-visible #pdf-hotbar-host {
+    transform: none;
     opacity: 1;
-    transform: translate(-50%, var(--panel-shift)) scale(var(--panel-scale));
+}
+
+.floating-panel-root[data-reader-reveal-motion] #pdf-hotbar-host {
+    transform: translateY(max(calc(-1 * var(--motion-floating-entry-overshoot)), calc((100% + var(--player-edge)) * (1 - var(--reader-reveal-progress)))));
 }
 
 .floating-panel-stack--shared[data-front='player'] .floating-panel-stack__player,
@@ -337,7 +354,8 @@ html:has(.site-shell--paper .mini-player:not(.mini-player--inline)) {
     .floating-panel-stack,
     .floating-panel-stack__player,
     .floating-panel-stack__reader,
-    .floating-panel-stack__switch {
+    .floating-panel-stack__switch,
+    #pdf-hotbar-host {
         transition: none;
     }
 }
