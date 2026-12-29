@@ -454,6 +454,11 @@ test.describe('unacknowledged cookie notice',()=>{
     await expect(stack).not.toHaveClass(/floating-panel-stack--reader-visible/)
     await expect(host).toHaveCSS('opacity','0')
     await expect(root).not.toHaveAttribute('data-reader-reveal-motion','')
+    const noticeBaseline=await banner.evaluate(el=>{
+      const rect=el.getBoundingClientRect()
+      const gap=parseFloat(getComputedStyle(el).getPropertyValue('--space-2'))
+      return {top:rect.top,height:rect.height,gap}
+    })
     const entry=await page.evaluate(async()=>{
       const root=document.querySelector<HTMLElement>('.floating-panel-root')!
       const el=document.querySelector<HTMLElement>('#pdf-hotbar-host')!
@@ -488,7 +493,12 @@ test.describe('unacknowledged cookie notice',()=>{
     const peak=final-Math.min(...frames.map(f=>f.top))
     expect(peak).toBeGreaterThan(2)
     expect(peak).toBeLessThanOrEqual(4.1)
-    expect(entry.settled.y-Math.min(...frames.map(f=>f.y))).toBeGreaterThan(2)
+    // The aligned 56px mobile bar can already fit below the menu-safe
+    // notice baseline, including its 4px crest. In that case the notice
+    // must not move needlessly; otherwise follow the actual clearance floor.
+    const expectedNoticeCrest=Math.min(noticeBaseline.top,
+      Math.min(...frames.map(f=>f.top))-noticeBaseline.gap-noticeBaseline.height)
+    expect(Math.abs(Math.min(...frames.map(f=>f.y))-expectedNoticeCrest)).toBeLessThanOrEqual(1)
     expect(entry.settled.y-Math.min(...frames.map(f=>f.y))).toBeLessThanOrEqual(4.1)
     expect(frames.every((f,i)=>f.opacity>=0&&f.opacity<=1&&(!i||f.opacity>=frames[i-1]!.opacity-.01))).toBe(true)
     expect(frames.every(f=>f.opacity===0||f.bottom<=f.top+1)).toBe(true)

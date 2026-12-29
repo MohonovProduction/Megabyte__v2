@@ -466,8 +466,13 @@ test('normal physical turns retain reading scroll and do not reveal a hidden sit
   await expect(nav.locator('.pdf-reader__counter')).toContainText('Страница 1 из 6')
   await expect(header).toHaveClass(/header--scroll-hidden/)
   expect(Math.abs(await page.evaluate(()=>window.scrollY)-before)).toBeLessThan(2)
-  // Genuine upward user scrolling still reveals the header.
-  await page.evaluate(()=>window.scrollBy({top:-90,behavior:'instant'}))
+  // The new counter is committed before the existing three-render-frame
+  // position handoff releases the reader's scroll owner. Scroll as a user
+  // only after that handoff, not between its compensation frames.
+  await page.evaluate(async()=>{
+    for(let i=0;i<4;i++) await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    window.scrollBy({top:-90,behavior:'instant'})
+  })
   await expect(header).not.toHaveClass(/header--scroll-hidden/)
 })
 
