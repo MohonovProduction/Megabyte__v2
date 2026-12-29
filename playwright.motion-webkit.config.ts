@@ -6,7 +6,7 @@ import base from './playwright.config'
 // This is native Linux WebKit, not an actual Safari device.
 export default defineConfig({
   ...base,
-  testMatch: ['**/motion-content.spec.ts', '**/motion-controls.spec.ts', '**/motion-lab.spec.ts', '**/segmented-control.spec.ts', '**/motion-microinteractions.spec.ts', '**/motion-spatial.spec.ts', '**/routes.spec.ts', '**/paper-card-spacing.spec.ts', '**/author-profile.spec.ts', '**/cookie-banner.spec.ts', '**/floating-panels.spec.ts', '**/not-found.spec.ts', '**/paper-header.spec.ts', '**/about.spec.ts', '**/hero-chips.spec.ts', '**/hero-redesign.spec.ts', '**/infinite-archive.spec.ts', '**/release-swipe.spec.ts'],
+  testMatch: ['**/motion-content.spec.ts', '**/motion-controls.spec.ts', '**/motion-lab.spec.ts', '**/segmented-control.spec.ts', '**/motion-microinteractions.spec.ts', '**/motion-spatial.spec.ts', '**/routes.spec.ts', '**/paper-card-spacing.spec.ts', '**/author-profile.spec.ts', '**/cookie-banner.spec.ts', '**/floating-panels.spec.ts', '**/not-found.spec.ts', '**/paper-header.spec.ts', '**/about.spec.ts', '**/hero-chips.spec.ts', '**/hero-redesign.spec.ts', '**/infinite-archive.spec.ts', '**/release-swipe.spec.ts', '**/player-layout.spec.ts', '**/podcast-resume.spec.ts'],
   outputDir: 'test-results/motion-webkit',
   reporter: [['list'], ['html', {open:'never', outputFolder:'playwright-report/motion-webkit'}]],
   use: {...base.use, launchOptions: undefined},
