@@ -16,7 +16,7 @@ const sections = [
 <template>
   <footer class="footer tw:text-on-footer tw:type-body tw:pb-6 tw:shell-compact:pb-player-clearance">
     <div class="footer__inner tw:page-container tw:mx-auto tw:p-6 tw:content:p-10 tw:rounded-card tw:bg-footer tw:relative tw:overflow-hidden">
-      <div class="footer__groups tw:grid tw:gap-y-5 tw:gap-x-column tw:content:grid-cols-3">
+      <div class="footer__groups tw:z-10 tw:grid tw:gap-y-5 tw:gap-x-column tw:content:grid-cols-3 tw:relative">
         <nav class="footer__group tw:grid tw:content-start tw:justify-items-start tw:min-w-0" aria-labelledby="footer-sections">
           <h2 id="footer-sections">Разделы</h2>
           <RouterLink v-for="section in sections" :key="section.to" :to="section.to">{{ section.label }}</RouterLink>
