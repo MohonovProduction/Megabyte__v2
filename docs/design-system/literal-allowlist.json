@@ -71,13 +71,6 @@
   },
   {
     "file": "assets/styles/player.css",
-    "prop": "grid-template-columns",
-    "value": "var(--size-tap) var(--size-tap) minmax(0, 1fr) minmax(12rem, 1.4fr) var(--size-tap)",
-    "count": 1,
-    "reason": "Intrinsic grid tracks for time measures and player metadata; component layout rather than spacing."
-  },
-  {
-    "file": "assets/styles/player.css",
     "prop": "max-block-size",
     "value": "calc(100dvh - var(--player-viewport-space) - env(safe-area-inset-top) - var(--space-4))",
     "count": 1,

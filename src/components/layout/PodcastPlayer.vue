@@ -33,23 +33,24 @@ function close() {
 
 <template>
   <Transition name="mini-player" v-bind="managed ? reveal : {}">
-    <aside v-if="player.track" ref="panel" class="mini-player tw:fixed tw:layer-player tw:mx-auto tw:box-border tw:grid tw:items-center tw:gap-4 tw:p-player-padding tw:text-primary tw:bg-paper tw:rounded-card tw:shadow-floating-panel tw:type-body" :class="{ 'mini-player--inline': inline, 'mini-player--managed': managed }" aria-label="Плеер">
+    <aside v-if="player.track" ref="panel" class="mini-player tw:fixed tw:layer-player tw:mx-auto tw:box-border tw:grid tw:items-center tw:p-player-padding tw:text-primary tw:bg-paper tw:rounded-card tw:shadow-floating-panel tw:type-body" :class="{ 'mini-player--inline': inline, 'mini-player--managed': managed }" aria-label="Плеер">
       <PodcastPlayButton class="mini-player__toggle" :status="player.status" :episode-title="player.track.title"
                          @toggle="player.track && player.toggle(player.track)"/>
       <IconButton class="mini-player__next" icon="skip_next" label="Следующий выпуск"
                   :disabled="!player.nextEpisode" @click="player.next()"/>
       <div class="mini-player__copy">
-        <strong class="mini-player__title" :title="player.track.title">{{ player.track.title }}</strong>
-        <span class="mini-player__meta" :title="player.track.series">{{ player.track.series }}</span>
-        <span class="mini-player__status" role="status">{{
-            player.status === 'error' ? 'Нет аудио' : player.status === 'loading' ? 'Загрузка…' : ''
-          }}</span>
+        <span v-if="player.status === 'error'" class="mini-player__error">Нет аудио</span>
+        <template v-else>
+          <strong class="mini-player__title" :title="player.track.title">{{ player.track.title }}</strong>
+          <span class="mini-player__meta" :title="player.track.series">{{ player.track.series }}</span>
+        </template>
       </div>
       <PodcastTimeline :key="player.track.source" class="mini-player__timeline"
                        :duration="player.duration ?? player.durations.get(player.track.source)"
                        :position="player.position" :available="player.canSeek"
                        :label="`Позиция воспроизведения: ${player.track.title}`" @seek="player.seek"/>
       <IconButton class="mini-player__close" icon="close" label="Закрыть плеер" @click="close"/>
+      <span class="sr-only mini-player__status" role="status">{{ player.status === 'loading' ? 'Загрузка…' : player.status === 'error' ? 'Нет аудио' : '' }}</span>
     </aside>
   </Transition>
 </template>

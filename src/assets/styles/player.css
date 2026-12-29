@@ -9,7 +9,8 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
 .mini-player {
     inset: auto max(var(--space-4), env(safe-area-inset-right)) var(--player-edge) max(var(--space-4), env(safe-area-inset-left));
     inline-size: min(var(--player-width), calc(100% - var(--space-8)));
-    grid-template-columns: var(--size-tap) var(--size-tap) minmax(0, 1fr) minmax(12rem, 1.4fr) var(--size-tap);
+    gap: var(--player-gap);
+    grid-template-columns: var(--player-control-size) var(--player-control-size) minmax(0, 1fr) minmax(calc(var(--space-24) * 2), 1.4fr) var(--player-control-size);
     grid-template-areas: "toggle next copy timeline close";
 }
 
@@ -30,19 +31,27 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     align-self: center;
     grid-area: copy;
     min-inline-size: 0;
-    min-block-size: var(--player-copy-height);
 }
 
-.mini-player :is(.mini-player__title, .mini-player__meta, .mini-player__status) {
+.mini-player :is(.mini-player__title, .mini-player__meta) {
     display: block;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
-.mini-player__meta, .mini-player__status {
+.mini-player__title {
+    font: var(--type-compact);
+}
+
+.mini-player__meta, .mini-player__error {
     font: var(--type-meta);
     color: var(--text-muted);
+}
+
+.mini-player__error {
+    display: block;
+    overflow-wrap: anywhere;
 }
 
 .mini-player__timeline {
@@ -51,21 +60,11 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
 
 .mini-player__close {
     grid-area: close;
-    display: grid;
-    place-items: center;
-    inline-size: var(--size-tap);
-    block-size: var(--size-tap);
-    padding: 0;
-    --control-surface: transparent;
-    border: none;
-    border-radius: var(--radius-pill);
-    color: var(--text-primary);
-    cursor: pointer;
 }
 
-.mini-player__close:hover {
-    --control-surface: var(--color-ink);
-    color: var(--color-surface);
+.mini-player :is(.mini-player__toggle, .mini-player__next, .mini-player__close) {
+    inline-size: var(--player-control-size);
+    block-size: var(--player-control-size);
 }
 
 .mini-player :focus-visible {
@@ -84,9 +83,8 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     .mini-player {
         inset-inline-end: max(var(--player-menu-clearance), env(safe-area-inset-right));
         inline-size: auto;
-        grid-template-columns: var(--size-tap) var(--size-tap) minmax(0, 1fr) var(--size-tap);
+        grid-template-columns: var(--player-control-size) var(--player-control-size) minmax(0, 1fr) var(--player-control-size);
         grid-template-areas: "toggle next copy close" "timeline timeline timeline timeline";
-        row-gap: var(--space-1);
     }
 
     .site-shell:has(.mini-player:not(.mini-player--inline)) .mobile-menu {
