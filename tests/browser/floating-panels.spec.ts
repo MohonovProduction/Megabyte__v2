@@ -355,6 +355,61 @@ test.describe('unacknowledged cookie notice',()=>{
     await expect(player).toHaveCount(0)
   })
 
+  test('managed player reads the live motion preference before a delayed media-query change callback', async ({page}) => {
+    await page.emulateMedia({reducedMotion:'reduce'})
+    // WebKit can update the CSS/media query before dispatching its change event.
+    // Hold that notification, but leave the actual browser preference and
+    // production animation untouched, to reproduce the observed CI race.
+    await page.addInitScript(() => {
+      const state=window as Window & { heldMotionChanges?: (()=>void)[]; releaseMotionChanges?: ()=>void }
+      const queued: (()=>void)[]=[]
+      state.heldMotionChanges=queued
+      let holding=true
+      const add=MediaQueryList.prototype.addEventListener
+      MediaQueryList.prototype.addEventListener=function(type,listener,options) {
+        if(type!=='change'||!this.media.includes('prefers-reduced-motion')||!listener) {
+          return add.call(this,type,listener,options)
+        }
+        const wrapped=(event:Event)=>{
+          const call=()=>typeof listener==='function'?listener.call(this,event):listener.handleEvent(event)
+          if(holding) queued.push(call)
+          else call()
+        }
+        return add.call(this,type,wrapped,options)
+      }
+      state.releaseMotionChanges=()=>{holding=false;queued.splice(0).forEach(call=>call())}
+    })
+    await fixture(page)
+    await page.goto('/podcasts/1')
+    const open=page.getByRole('button',{name:'Слушать последний выпуск: Проверочный подкаст'})
+    const player=page.locator('.mini-player--managed')
+    await expect(open).toBeVisible()
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await expect.poll(()=>page.evaluate(()=>{
+      const state=window as Window & {heldMotionChanges?: (()=>void)[]}
+      return {reduced:matchMedia('(prefers-reduced-motion: reduce)').matches, held:Boolean(state.heldMotionChanges?.length)}
+    })).toEqual({reduced:false,held:true})
+    const animation=await open.evaluate(async button=>{
+      ;(button as HTMLButtonElement).click()
+      await Promise.resolve()
+      const el=document.querySelector<HTMLElement>('.mini-player--managed')!
+      const a=el.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))
+      if(!a)return null
+      a.pause()
+      await a.ready
+      a.currentTime=Number(a.effect!.getTiming().duration)/4
+      return {duration:Number(a.effect!.getTiming().duration),owner:el.getAttribute('data-player-motion')}
+    })
+    expect(animation).toEqual({duration:400,owner:'enter'})
+    await page.evaluate(()=> (window as Window & {releaseMotionChanges?:()=>void}).releaseMotionChanges!())
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await expect(player).toHaveCSS('transform','none')
+    await expect(player).not.toHaveAttribute('data-player-motion','enter')
+    await expect(player).toHaveCSS('opacity','1')
+    await player.getByRole('button',{name:'Закрыть плеер'}).click()
+    await expect(player).toHaveCount(0)
+  })
+
   test('notice clears the real player and PDF stack, and hides in fullscreen',async({page})=>{
     await page.emulateMedia({reducedMotion:'reduce'})
     await fixture(page)

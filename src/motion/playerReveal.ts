@@ -1,5 +1,5 @@
 import {onMounted, onScopeDispose} from 'vue'
-import {subscribeMotionPreferences} from './preferences'
+import {currentMotionPreferences, subscribeMotionPreferences} from './preferences'
 import {seconds, spatialBezier} from './tokens'
 import {useLeavingPresence} from './presence'
 
@@ -13,7 +13,6 @@ const hiddenTransform = 'translateY(calc(100% + var(--player-edge)))'
 export function useManagedPlayerReveal() {
   const presence = useLeavingPresence()
   const jobs = new Map<HTMLElement, {animation?: Animation; finish: () => void}>()
-  let reduced = false
   let unsubscribe: (()=>void) | undefined
 
   function stop(element: Element, freeze = false) {
@@ -36,7 +35,7 @@ export function useManagedPlayerReveal() {
     // A cancelled leave has an existing frozen pose. New elements are
     // concealed before insertion so their first paint cannot jump in place.
     element.style.removeProperty('pointer-events')
-    if (!element.style.transform && !reduced) {
+    if (!element.style.transform && !currentMotionPreferences().reduced) {
       element.style.transform=hiddenTransform
       element.style.opacity='0'
     }
@@ -73,7 +72,7 @@ export function useManagedPlayerReveal() {
       },
     }
     jobs.set(el,job)
-    if (reduced || !duration || !el.animate) {job.finish();return}
+    if (currentMotionPreferences().reduced || !duration || !el.animate) {job.finish();return}
     el.setAttribute('data-player-motion',entering?'enter':'leave')
     const animation=el.animate([from,to],{duration,easing,fill:'both'})
     job.animation=animation
@@ -96,8 +95,7 @@ export function useManagedPlayerReveal() {
 
   onMounted(()=>{
     unsubscribe=subscribeMotionPreferences(next=>{
-      reduced=next.reduced
-      if(reduced)for(const job of [...jobs.values()])job.finish()
+      if(next.reduced)for(const job of [...jobs.values()])job.finish()
     })
   })
   onScopeDispose(()=>{
