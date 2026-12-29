@@ -49,7 +49,7 @@ test('footer randomly selects a different mask on page navigation and keeps its 
   await expect(art).toHaveAttribute('aria-hidden','true')
   await expect(footer).toHaveCSS('overflow','hidden')
   const seen=new Set<string>()
-  for(const [i,name] of ['О нас','Большие истории','Газета','Журнал NewTone','Подкасты'].entries()){
+  for(const [i,name] of ['О нас','Большие истории','Газета','Журнал NewTone','Подкасты','О нас','Большие истории','Газета','Журнал NewTone','Подкасты'].entries()){
     const current=(await art.getAttribute('data-art'))!
     seen.add(current)
     // Compare both rectangles in the same frame while native/Lenis navigation settles.
@@ -75,7 +75,7 @@ test('footer randomly selects a different mask on page navigation and keeps its 
     await nav.click()
     await expect(art).not.toHaveAttribute('data-art',current)
   }
-  expect(seen.size).toBe(5)
+  expect([...seen]).toEqual(Array.from({length:10},(_,i)=>String(i+1)))
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual((page.viewportSize()!).width+1)
 })
 

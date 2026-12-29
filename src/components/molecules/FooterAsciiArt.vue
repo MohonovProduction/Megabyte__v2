@@ -7,6 +7,11 @@ import second from '@/content/footer-art/2.txt?raw'
 import third from '@/content/footer-art/3.txt?raw'
 import fourth from '@/content/footer-art/4.txt?raw'
 import fifth from '@/content/footer-art/5.txt?raw'
+import sixth from '@/content/footer-art/6.txt?raw'
+import seventh from '@/content/footer-art/7.txt?raw'
+import eighth from '@/content/footer-art/8.txt?raw'
+import ninth from '@/content/footer-art/9.txt?raw'
+import tenth from '@/content/footer-art/10.txt?raw'
 
 // Trim only empty outer padding, never gaps within the painted mask.
 function mask(source: string) {
@@ -18,7 +23,7 @@ function mask(source: string) {
   const right = Math.max(...occupied.map(line => line.trimEnd().length))
   return {source: lines.map(line => line.padEnd(right).slice(left, right)).join('\n'), rows: lines.length, columns: right - left}
 }
-const masks = [first, second, third, fourth, fifth].map(mask)
+const masks = [first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth].map(mask)
 const index = ref(Math.floor(Math.random() * masks.length))
 const route = useRoute()
 watch(() => route.path, () => {
