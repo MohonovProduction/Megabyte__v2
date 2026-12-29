@@ -15,7 +15,7 @@ const sections = [
 
 <template>
   <footer class="footer tw:text-on-footer tw:type-body tw:pb-6 tw:shell-compact:pb-player-clearance">
-    <div class="footer__inner tw:page-container tw:mx-auto tw:p-6 tw:content:p-10 tw:rounded-card tw:bg-footer tw:relative tw:overflow-hidden">
+    <div class="footer__inner tw:page-container tw:mx-auto tw:p-6 tw:content:pl-16 tw:content:pr-16 tw:content:pt-10 tw:content:pb-10 tw:rounded-card tw:bg-footer tw:relative tw:overflow-hidden">
       <div class="footer__groups tw:z-10 tw:grid tw:gap-y-5 tw:gap-x-column tw:content:grid-cols-3 tw:relative">
         <nav class="footer__group tw:grid tw:content-start tw:justify-items-start tw:min-w-0" aria-labelledby="footer-sections">
           <h2 id="footer-sections">Разделы</h2>
@@ -32,7 +32,7 @@ const sections = [
         </nav>
       </div>
       <div class="footer__bottom tw:grid tw:gap-x-column tw:gap-y-3 tw:items-end tw:mt-5">
-        <div class="footer__legal tw:flex tw:items-center tw:flex-wrap tw:pt-3 tw:gap-y-1 tw:gap-x-6 tw:text-footer-caption tw:type-meta tw:min-w-0">
+        <div class="footer__legal tw:relative tw:z-10 tw:flex tw:items-center tw:flex-wrap tw:pt-3 tw:gap-y-1 tw:gap-x-6 tw:text-footer-caption tw:type-meta tw:min-w-0">
           <span>© Мегабайт Медиа, {{ about.official.ageRating }}</span>
           <RouterLink to="/about#official">
             Свидетельство СМИ {{ mediaRegistration.number }} от

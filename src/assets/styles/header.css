@@ -43,7 +43,7 @@
     gap: var(--space-1);
     min-height: var(--header-nav-target);
     min-width: var(--header-nav-target);
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-3);
     border: 0;
     border-radius: var(--radius-pill);
     --header-control-background: transparent;
