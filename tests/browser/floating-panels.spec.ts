@@ -156,6 +156,60 @@ test('solo hot bar stays centered on narrow and wide screens without crossing th
 
 test.describe('unacknowledged cookie notice',()=>{
   test.use({storageState:{cookies:[],origins:[]}})
+  test('compact centered notice follows the real player through entrance and exit without a gap jump',async({page,browserName})=>{
+    await fixture(page)
+    await page.goto('/podcasts/1')
+    const banner=page.locator('.cookie-banner')
+    await expect(banner).toHaveCSS('opacity','1')
+    const initial=(await banner.boundingBox())!.y
+    // Confirm the real token contract. Software-rendered Linux WebKit can
+    // emit only a handful of frames in 320ms; stretch the test's local
+    // timing (not production) so the same geometry assertions are sampled.
+    const timings=await page.locator('.floating-panel-stack').evaluate(el=>{
+      const css=getComputedStyle(el)
+      return [css.getPropertyValue('--motion-player-enter').trim(),css.getPropertyValue('--motion-player-leave').trim()]
+    })
+    expect(timings).toEqual(['400ms','320ms'])
+    const sampleDuration=browserName==='webkit'?2200:1000
+    if(browserName==='webkit') await page.locator('.floating-panel-stack').evaluate(el=>{
+      const style=(el as HTMLElement).style
+      style.setProperty('--motion-player-enter','1200ms')
+      style.setProperty('--motion-player-leave','1200ms')
+    })
+    async function record(action: () => Promise<void>) {
+      const samples=page.evaluate(async duration=>{
+        const samples:{y:number;bottom:number;panelTop:number|null;x:number;width:number;viewport:number}[]=[]
+        const start=performance.now()
+        while(performance.now()-start<duration) {
+          await new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+          const rect=document.querySelector('.cookie-banner')!.getBoundingClientRect()
+          const panel=document.querySelector<HTMLElement>('.mini-player--managed')
+          const box=panel?.getBoundingClientRect()
+          const visible=Boolean(box && Number(getComputedStyle(panel!).opacity)>.01)
+          samples.push({y:rect.y,bottom:rect.bottom,panelTop:visible?box!.top:null,x:rect.x,width:rect.width,viewport:innerWidth})
+        }
+        return samples
+      },sampleDuration)
+      await action()
+      return samples
+    }
+    const entering=await record(()=>page.getByRole('button',{name:'Слушать последний выпуск: Проверочный подкаст'}).click())
+    const raised=(await banner.boundingBox())!.y
+    expect(raised).toBeLessThan(initial-16)
+    const leaving=await record(()=>page.getByRole('button',{name:'Закрыть плеер'}).click())
+    await expect(page.locator('.mini-player--managed')).toHaveCount(0)
+    expect((await banner.boundingBox())!.y).toBeCloseTo(initial,0)
+    for (const frames of [entering,leaving]) {
+      // Many intermediate positions; no independent easing falling behind the
+      // real card. The frame sampler runs after animation callbacks.
+      const middle=new Set(frames.filter(f=>f.y>raised+1&&f.y<initial-1).map(f=>Math.round(f.y)))
+      expect(middle.size).toBeGreaterThan(2)
+      expect(frames.every(f=>f.panelTop===null||f.bottom<=f.panelTop+1)).toBe(true)
+      expect(frames.every(f=>Math.abs(f.x+f.width/2-f.viewport/2)<=1)).toBe(true)
+      expect(frames.every((f,i)=>i===0||(frames===entering?f.y<=frames[i-1]!.y+1:f.y>=frames[i-1]!.y-1))).toBe(true)
+    }
+  })
+
   test('notice clears the real player and PDF stack, and hides in fullscreen',async({page})=>{
     await page.emulateMedia({reducedMotion:'reduce'})
     await fixture(page)

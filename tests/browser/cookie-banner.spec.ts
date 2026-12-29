@@ -23,6 +23,9 @@ test('first visit displays accessible cookie notice, linked official text and du
     const b=(await banner.boundingBox())!
     expect(b.x).toBeGreaterThanOrEqual(0)
     expect(b.x+b.width).toBeLessThanOrEqual(width+1)
+    expect(Math.abs(b.x+b.width/2-width/2)).toBeLessThanOrEqual(1)
+    // Compact at every practical viewport, not a full-width mobile strip.
+    expect(b.width).toBeLessThan(width-32)
     if(width<=800) {
       const menu=(await page.getByRole('button',{name:'Открыть меню'}).boundingBox())!
       expect(b.y+b.height).toBeLessThan(menu.y)

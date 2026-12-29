@@ -1,0 +1,85 @@
+import {onScopeDispose, watch, type Ref} from 'vue'
+
+/** Follow the existing painted panel geometry instead of starting a second
+ * independent position tween. This keeps the notice above entering/leaving
+ * players and either stacked card, including an interrupted swap. */
+export function useCookiePanelClearance(
+  banner: Readonly<Ref<HTMLElement | undefined>>,
+  stack: Readonly<Ref<HTMLElement | undefined>>,
+  visible: Readonly<Ref<boolean>>,
+) {
+  let stop: (() => void) | undefined
+  watch([banner, stack, visible], ([notice, host, active]) => {
+    stop?.()
+    stop = undefined
+    if (!notice || !host || !active) return
+    const playerCard = host.querySelector<HTMLElement>('.floating-panel-stack__player')
+    const readerCard = host.querySelector<HTMLElement>('.floating-panel-stack__reader')
+    let frame = 0
+
+    function measure() {
+      const gap = Number.parseFloat(getComputedStyle(notice!).getPropertyValue('--space-2'))
+      const player = playerCard?.querySelector<HTMLElement>('.mini-player')
+      const reader = readerCard?.querySelector<HTMLElement>('.pdf-reader__navigation')
+      let floor = 0
+      let playerProgress = 0
+      let playerTarget = 0
+      // An outgoing element is still painted during its CSS exit. Do not
+      // use store visibility: it changes before the actual panel leaves.
+      for (const [panel, card] of [[player, playerCard], [reader, readerCard]] as const) {
+        if (!panel || !card || getComputedStyle(card).opacity === '0') continue
+        const style = getComputedStyle(panel)
+        if (style.opacity === '0') continue
+        const rect = panel.getBoundingClientRect()
+        if (!rect.height || !rect.width) continue
+        floor = Math.max(floor, window.innerHeight - rect.top + gap)
+        if (panel === player && panel.offsetHeight) {
+          // The player moves a greater distance than the notice. Derive both
+          // from its actual transform, so the notice starts moving at once
+          // (rather than only when the card reaches the notice's baseline).
+          const scale = rect.height / panel.offsetHeight
+          const shift = style.transform === 'none' ? 0 : new DOMMatrixReadOnly(style.transform).m42 * scale
+          const naturalTop = rect.top - shift
+          const travel = Math.max(rect.height, window.innerHeight - naturalTop)
+          playerProgress = 1 - Math.max(0, Math.min(1, shift / travel))
+          playerTarget = window.innerHeight - naturalTop + gap
+        }
+      }
+      notice!.style.setProperty('--cookie-panel-floor', Math.max(0, floor) + 'px')
+      notice!.style.setProperty('--cookie-player-target', Math.max(0, playerTarget) + 'px')
+      notice!.style.setProperty('--cookie-player-progress', String(playerProgress))
+      return [host!, playerCard, readerCard, player, reader].some(element =>
+        element?.getAnimations().some(animation => animation.playState === 'running' &&
+          ['transform', 'translate', 'opacity', 'inset-block-end', 'inset-inline-end', 'bottom', 'right'].includes((animation as CSSTransition).transitionProperty)))
+    }
+    function tick() {
+      frame = 0
+      if (measure()) schedule()
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(tick)
+    }
+    const observer = new ResizeObserver(schedule)
+    for (const element of [host, playerCard, readerCard]) if (element) observer.observe(element)
+    // Mount/removal and role changes may precede the transitionrun event.
+    // Avoid observing inline styles on the continuously updating timeline.
+    const mutation = new MutationObserver(schedule)
+    mutation.observe(host, {attributes:true, attributeFilter:['class', 'data-front'], childList:true, subtree:true})
+    host.addEventListener('transitionrun', schedule)
+    host.addEventListener('transitionend', schedule)
+    host.addEventListener('transitioncancel', schedule)
+    window.addEventListener('resize', schedule, {passive:true})
+    // Flush the initial placement before paint, including after fullscreen.
+    if (measure()) schedule()
+    stop = () => {
+      if (frame) cancelAnimationFrame(frame)
+      observer.disconnect()
+      mutation.disconnect()
+      host.removeEventListener('transitionrun', schedule)
+      host.removeEventListener('transitionend', schedule)
+      host.removeEventListener('transitioncancel', schedule)
+      window.removeEventListener('resize', schedule)
+    }
+  }, {flush:'post', immediate:true})
+  onScopeDispose(() => stop?.())
+}
