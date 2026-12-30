@@ -140,11 +140,11 @@ onScopeDispose(() => playbackTimers.forEach(timer => clearTimeout(timer)))
       </section>
       <section class="motion-lab__example" aria-labelledby="motion-filter-title">
         <h3 id="motion-filter-title">08 · Раскрытие фильтров</h3>
-        <p class="editorial-meta">В <a class="tw:underline" href="#catalog-filters">реальном компоненте фильтров</a> панель движется вниз с лёгким захлёстом и возвратом. Масштаб, высота мобильной раскладки, непрозрачность и закрытие не пружинят.</p>
+        <p class="editorial-meta">В <a class="tw:underline" href="#catalog-filters">реальном компоненте фильтров</a> панель движется вниз с лёгким захлёстом и возвратом. Это эталон общего surface-reveal: 320 мс visualDuration, bounce 0.4. Масштаб, высота мобильной раскладки, непрозрачность и закрытие не пружинят.</p>
       </section>
       <section class="motion-lab__example" aria-labelledby="motion-floating-title">
         <h3 id="motion-floating-title">09 · Захлёст меню и плавающих панелей</h3>
-        <p class="editorial-meta">Проверь открытие <a class="tw:underline" href="#mobile-menu-demo">мобильного меню</a> и <a class="tw:underline" href="#podcast-player-demo">плеера</a> на реальных компонентах. Позиция чуть проходит конечную точку и возвращается, прозрачность меняется без захлёста. В обычном PDF-ридере нижняя панель использует тот же ограниченный профиль; полноэкранный переход остаётся спокойным.</p>
+        <p class="editorial-meta">Сравни <a class="tw:underline" href="#catalog-filters">фильтр</a>, <a class="tw:underline" href="#mobile-menu-demo">мобильное меню</a>, <a class="tw:underline" href="#dialog-sheet-demo">нижнюю панель</a> и <a class="tw:underline" href="#podcast-player-demo">плеер</a>. Один профиль пружины, разные направления и ход; захлёст большой панели ограничен 4 px без обрезания вершины. В обычном PDF-ридере нижняя панель использует тот же профиль; прозрачность, закрытие и полноэкранный переход остаются независимыми.</p>
       </section>
     </div>
   </MotionConfig>

@@ -226,8 +226,8 @@ test('mobile native sheet overshoots above its resting position and anticipates 
     const sheet=document.querySelector<HTMLDialogElement>('dialog[aria-label="Пример панели"]')!
     void getComputedStyle(sheet).transform
     const animations=sheet.getAnimations()
-    const movement=animations.find(a=>(a as CSSTransition).transitionProperty==='transform')!
-    if(!movement)throw new Error('No native sheet entrance transition')
+    const movement=animations.find(a=>a.effect instanceof KeyframeEffect && a.effect.getKeyframes().length>2 && a.effect.getKeyframes().some(k=>k.transform))!
+    if(!movement)throw new Error('No sampled native sheet entrance spring')
     for(const animation of animations)animation.pause()
     await Promise.all(animations.map(a=>a.ready))
     const duration=Number(movement.effect!.getTiming().duration)
@@ -246,11 +246,12 @@ test('mobile native sheet overshoots above its resting position and anticipates 
   expect(entering.samples[0].y).toBeGreaterThan(entering.height*.95)
   const peak=Math.min(...entering.samples.map(sample=>sample.y))
   expect(peak).toBeLessThan(-1)
-  expect(peak).toBeGreaterThan(-entering.height*.05)
+  expect(peak).toBeGreaterThanOrEqual(-4.1)
   expect(Math.abs(entering.samples.at(-1)!.y)).toBeLessThan(.5)
   expect(Math.abs(entering.samples[28]!.y/entering.samples[0]!.y)).toBeLessThan(.0015)
   expect(entering.samples.every(s=>s.x===0&&s.sx===1&&s.sy===1)).toBe(true)
-  expect(entering.duration).toBe(400)
+  expect(entering.duration).toBeGreaterThan(320)
+  expect(entering.duration).toBeLessThan(1000)
 
   const leaving=await dialog.evaluate(async el=>{
     const sheet=el as HTMLDialogElement
@@ -300,6 +301,57 @@ test('mobile native sheet overshoots above its resting position and anticipates 
   await expect(dialog).toHaveCSS('transform','none')
   await page.keyboard.press('Escape')
   await expect(dialog).not.toHaveAttribute('open','')
+  await expect(opener).toBeFocused()
+})
+
+test('native sheet interruption starts exit and reopening at the actual sampled pose', async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/showcase.html')
+  const opener=page.getByRole('button',{name:'Открыть пример диалога'})
+  const dialog=page.locator('dialog[aria-label="Пример панели"]')
+  await opener.scrollIntoViewIfNeeded()
+  const trace=await opener.evaluate(async button=>{
+    const sheet=document.querySelector<HTMLDialogElement>('dialog[aria-label="Пример панели"]')!
+    const enter=()=>sheet.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().length>2&&a.effect.getKeyframes().some(k=>k.transform))!
+    const y=()=>new DOMMatrix(getComputedStyle(sheet).transform).m42
+    ;(button as HTMLButtonElement).click()
+    const first=enter()
+    first.pause()
+    await first.ready
+    first.currentTime=100
+    const before=y()
+    sheet.querySelector<HTMLButtonElement>('button')!.click()
+    void getComputedStyle(sheet).transform
+    const exit=sheet.getAnimations().find(a=>(a as CSSTransition).transitionProperty==='transform')!
+    exit.pause()
+    await exit.ready
+    exit.currentTime=0
+    const exitStart=y()
+    exit.currentTime=200
+    const reverse=y()
+    ;(button as HTMLButtonElement).click()
+    const second=enter()
+    second.pause()
+    await second.ready
+    second.currentTime=0
+    const reopenStart=y()
+    second.finish()
+    return {before,exitStart,reverse,reopenStart}
+  })
+  expect(trace.before).toBeGreaterThan(5)
+  expect(Math.abs(trace.exitStart-trace.before)).toBeLessThan(1)
+  expect(Math.abs(trace.reopenStart-trace.reverse)).toBeLessThan(1)
+  await expect(dialog).toHaveCSS('transform','none')
+  await expect(dialog.getByRole('button',{name:'Закрыть'})).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toHaveAttribute('open','')
+  await expect(opener).toBeFocused()
+  await opener.click()
+  await expect(dialog).toHaveAttribute('data-sheet-entering','')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(dialog).not.toHaveAttribute('data-sheet-entering','')
+  await expect(dialog).toHaveCSS('transform','none')
+  await page.keyboard.press('Escape')
   await expect(opener).toBeFocused()
 })
 
@@ -410,12 +462,12 @@ test('filter entrance overshoots down without scaling, retains monotonic layout 
     const trigger=root.querySelector<HTMLButtonElement>('[data-filter-trigger]')!
     const flow=root.querySelector<HTMLElement>('.filter-panel-flow')!
     const style=getComputedStyle(root)
-    const duration=style.getPropertyValue('--motion-filter-reveal-visual-duration').trim()
-    const bounce=style.getPropertyValue('--motion-filter-reveal-bounce').trim()
-    const offset=style.getPropertyValue('--motion-filter-reveal-offset').trim()
+    const duration=style.getPropertyValue('--motion-surface-reveal-visual-duration').trim()
+    const bounce=style.getPropertyValue('--motion-surface-reveal-bounce').trim()
+    const offset=style.getPropertyValue('--motion-surface-reveal-offset').trim()
     // Verify real defaults, then prolong only the local test scope to reliably
     // capture the positive spring peak on slow software-rendered WebKit.
-    root.style.setProperty('--motion-filter-reveal-visual-duration','650ms')
+    root.style.setProperty('--motion-surface-reveal-visual-duration','650ms')
     root.style.setProperty('--motion-spatial-panel','850ms')
     const samples:{y:number;scaleX:number;scaleY:number;height:number;opacity:number}[]=[]
     trigger.click()
@@ -427,7 +479,7 @@ test('filter entrance overshoots down without scaling, retains monotonic layout 
       const cs=getComputedStyle(p),matrix=new DOMMatrix(cs.transform==='none'?undefined:cs.transform)
       samples.push({y:matrix.m42,scaleX:matrix.a,scaleY:matrix.d,height:flow.getBoundingClientRect().height,opacity:Number(cs.opacity)})
     }
-    root.style.removeProperty('--motion-filter-reveal-visual-duration')
+    root.style.removeProperty('--motion-surface-reveal-visual-duration')
     root.style.removeProperty('--motion-spatial-panel')
     return {duration,bounce,offset,samples}
   })
@@ -766,30 +818,34 @@ test('mobile menu has a bounded local upward overshoot and lets the last link fi
     reveal.pause()
     const raf=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
     const start=performance.now()
-    const seek=()=>nav.getAnimations().filter(a=>['translate','opacity'].includes((a as CSSTransition).transitionProperty))
+    const seek=()=>nav.getAnimations().filter(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform||k.opacity))
     while(seek().length<2 && performance.now()-start<2000) await raf()
     const transitions=seek()
-    const timing=transitions.map(a=>[(a as CSSTransition).transitionProperty,a.effect!.getTiming().duration])
+    const timing=transitions.map(a=>[(a.effect as KeyframeEffect).getKeyframes().some(k=>k.transform)?'transform':'opacity',Number(a.effect!.getTiming().duration)])
+    const movement=transitions.find(a=>(a.effect as KeyframeEffect).getKeyframes().some(k=>k.transform))!
+    const duration=Number(movement.effect!.getTiming().duration)
     const sample=()=>{
       const css=getComputedStyle(nav)
-      return {y:css.translate==='none'?0:Number.parseFloat(css.translate.split(' ')[1]!),opacity:Number(css.opacity)}
+      return {y:new DOMMatrix(css.transform==='none'?undefined:css.transform).m42,opacity:Number(css.opacity)}
     }
     transitions.forEach(a=>a.pause())
     await Promise.all([...transitions,reveal].map(a=>a.ready))
     const frames=[]
-    for (const ms of [0,80,160,200,225,250,300,360,380,400]) {
+    for (const ms of [0,80,160,200,233,250,300,400,500,duration*.9,duration*.95,duration]) {
       transitions.forEach(a=>a.currentTime=ms)
       frames.push(sample())
     }
     reveal.currentTime=400
     transitions.forEach(a=>a.finish())
     const markerStart=performance.now()
-    while(nav.classList.contains('mobile-menu-enter-active')&&performance.now()-markerStart<1000) await raf()
-    const held={parentSettled:!nav.classList.contains('mobile-menu-enter-active'),marker:nav.hasAttribute('data-menu-revealing'),sameAnimation:last.getAnimations().includes(reveal),opacity:Number(getComputedStyle(last).opacity)}
+    while(nav.style.transform&&performance.now()-markerStart<1000) await raf()
+    const held={parentSettled:!nav.style.transform,marker:nav.hasAttribute('data-menu-revealing'),sameAnimation:last.getAnimations().includes(reveal),opacity:Number(getComputedStyle(last).opacity)}
     reveal.finish()
     return {timing,frames,held}
   })
-  expect(trace.timing).toEqual(expect.arrayContaining([['translate',400],['opacity',400]]))
+  expect(trace.timing).toContainEqual(['opacity',400])
+  expect(Number(trace.timing.find(([key])=>key==='transform')?.[1])).toBeGreaterThan(320)
+  expect(Number(trace.timing.find(([key])=>key==='transform')?.[1])).toBeLessThan(1000)
   expect(trace.frames[0]!.y).toBeCloseTo(24,0)
   const peak=Math.min(...trace.frames.map(f=>f.y))
   expect(peak).toBeGreaterThanOrEqual(-4.1)
@@ -801,7 +857,7 @@ test('mobile menu has a bounded local upward overshoot and lets the last link fi
   expect(trace.held.opacity).toBeGreaterThan(0)
   expect(trace.held.opacity).toBeLessThan(1)
   await expect(menu).not.toHaveAttribute('data-menu-revealing','')
-  await expect(menu).toHaveCSS('translate','none')
+  await expect(menu).toHaveCSS('transform','none')
   await expect(menu).toHaveCSS('opacity','1')
   await trigger.click()
   await expect(menu).toHaveCount(0)

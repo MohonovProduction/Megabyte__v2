@@ -52,8 +52,8 @@ export function spatialTransition(tokens: MotionTokens, role: SpatialRole, reduc
 /** Sample the same Motion-v spring for native compositor keyframes. This
  * avoids depending on CSS linear() support, and opacity/layout/closing stay
  * independent monotonic tweens. The native engine interpolates between samples. */
-export function filterRevealFrames(tokens: MotionTokens, reduced = false) {
-  const transition = springTransition(tokens.filterReveal.duration, tokens.filterReveal.bounce, reduced, tokens.landing.scalar)
+export function surfaceRevealFrames(tokens: MotionTokens, travel = tokens.surfaceReveal.offset, reduced = false) {
+  const transition = springTransition(tokens.surfaceReveal.duration, tokens.surfaceReveal.bounce, reduced, tokens.landing.scalar)
   if (transition.type !== 'spring') return {duration:0, progress:[1]}
   const generator = spring({keyframes:[0, 1], visualDuration:transition.visualDuration, bounce:transition.bounce, restDelta:transition.restDelta, restSpeed:transition.restSpeed})
   const step = 1000 / 60
@@ -66,5 +66,28 @@ export function filterRevealFrames(tokens: MotionTokens, reduced = false) {
     if (frame.done) break
   }
   progress[progress.length - 1] = 1
-  return {duration:time, progress}
+  // For short offsets the actual filter trajectory is unchanged. For a tall
+  // sheet or full-height panel smoothly compress only the approach to rest
+  // and the small rebounds: a hard clamp would leave a flat, abrupt crest.
+  const peak=Math.max(...progress)-1
+  const distance=Math.abs(travel)
+  const cap=distance&&peak>0 ? Math.min(1,tokens.surfaceReveal.maxOvershoot/(distance*peak)) : 1
+  if(cap>=1) return {duration:time,progress}
+  const blendWidth=Math.min(1,peak*2)
+  const bounded=progress.map(p=>{
+    const residual=1-p
+    const t=Math.max(0,Math.min(1,residual/blendWidth))
+    const smooth=t*t*(3-2*t)
+    // After crossing the target keep even the tiny subsequent oscillations
+    // proportional to the bounded crest, not to the full hidden travel.
+    return 1-residual*(cap+(1-cap)*smooth)
+  })
+  // Keep the entire tiny settling tail below the initial approach mapping,
+  // including when it crosses back under the target.
+  let crossed=false
+  for(let i=0;i<progress.length;i++){
+    if(progress[i]>=1)crossed=true
+    if(crossed)bounded[i]=1-(1-progress[i])*cap
+  }
+  return {duration:time,progress:bounded}
 }

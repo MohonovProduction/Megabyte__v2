@@ -45,11 +45,11 @@ useCookiePanelClearance(banner, toRef(props, 'stack'), toRef(props, 'visible'))
    translated panel, rather than a potentially stale measured frame. */
 .floating-panel-root[data-player-reveal-motion] .cookie-banner--floating {
   --cookie-player-lift: calc(max(0px, var(--cookie-player-target, 0px) - var(--cookie-base)) * clamp(0, var(--player-reveal-progress), 1));
-  --cookie-reveal-floor: calc(var(--cookie-player-target, 0px) - max(calc(-1 * var(--motion-floating-entry-overshoot) * var(--cookie-player-scale, 1)), calc(var(--cookie-player-travel, 0px) * (1 - var(--player-reveal-progress)))));
+  --cookie-reveal-floor: calc(var(--cookie-player-target, 0px) - max(calc(-1 * var(--motion-surface-reveal-max-overshoot) * var(--cookie-player-scale, 1)), calc(var(--cookie-player-travel, 0px) * (1 - var(--player-reveal-progress)))));
 }
 .floating-panel-root[data-reader-reveal-motion] .cookie-banner--floating {
   --cookie-reader-lift: calc(max(0px, var(--cookie-reader-target, 0px) - var(--cookie-base)) * clamp(0, var(--reader-reveal-progress), 1));
-  --cookie-reader-floor: calc(var(--cookie-reader-target, 0px) - max(calc(-1 * var(--motion-floating-entry-overshoot) * var(--cookie-reader-scale, 1)), calc(var(--cookie-reader-travel, 0px) * (1 - var(--reader-reveal-progress)))));
+  --cookie-reader-floor: calc(var(--cookie-reader-target, 0px) - max(calc(-1 * var(--motion-surface-reveal-max-overshoot) * var(--cookie-reader-scale, 1)), calc(var(--cookie-reader-travel, 0px) * (1 - var(--reader-reveal-progress)))));
 }
 @media (max-width: 800px) {
   .cookie-banner--floating {

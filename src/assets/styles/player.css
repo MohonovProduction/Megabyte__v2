@@ -6,6 +6,12 @@
     initial-value: 1;
 }
 
+@property --player-reveal-opacity {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 1;
+}
+
 @property --reader-reveal-progress {
     syntax: "<number>";
     inherits: true;
@@ -13,8 +19,8 @@
 }
 
 .floating-panel-root[data-player-reveal-motion] .mini-player--managed[data-player-motion] {
-    transform: translateY(max(calc(-1 * var(--motion-floating-entry-overshoot)), calc((100% + var(--player-edge)) * (1 - var(--player-reveal-progress)))));
-    opacity: clamp(0, var(--player-reveal-progress), 1);
+    transform: translateY(max(calc(-1 * var(--motion-surface-reveal-max-overshoot)), calc((100% + var(--player-edge)) * (1 - var(--player-reveal-progress)))));
+    opacity: clamp(0, var(--player-reveal-opacity), 1);
 }
 
 .site-shell:has(.mini-player:not(.mini-player--inline)) {
@@ -229,7 +235,7 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
 }
 
 .floating-panel-root[data-reader-reveal-motion] #pdf-hotbar-host {
-    transform: translateY(max(calc(-1 * var(--motion-floating-entry-overshoot)), calc((100% + var(--player-edge)) * (1 - var(--reader-reveal-progress)))));
+    transform: translateY(max(calc(-1 * var(--motion-surface-reveal-max-overshoot)), calc((100% + var(--player-edge)) * (1 - var(--reader-reveal-progress)))));
 }
 
 .floating-panel-stack--shared[data-front='player'] .floating-panel-stack__player,

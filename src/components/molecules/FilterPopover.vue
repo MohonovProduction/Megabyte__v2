@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {nextTick, onMounted, onUnmounted, ref, useId, watch} from 'vue'
 import {useMeasuredHeight} from '@/motion/measuredHeight'
-import {useFilterReveal} from '@/motion/filterReveal'
+import {useSurfaceReveal} from '@/motion/surfaceReveal'
 import BaseButton from '../atoms/BaseButton.vue'
 import ControlContent from '../atoms/ControlContent.vue'
 import AppIcon from '../atoms/AppIcon.vue'
@@ -10,7 +10,7 @@ const props = defineProps<{ label: string; icon: string; unavailable?: string }>
 const root = ref<HTMLElement>()
 const flow = ref<HTMLElement>()
 const height = useMeasuredHeight(flow, 'panel')
-const reveal = useFilterReveal()
+const reveal = useSurfaceReveal({direction:'down',leaveMarker:'data-filter-leaving'})
 const panelId = useId()
 const reasonId = useId()
 const open = ref(false)

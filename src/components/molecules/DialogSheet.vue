@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref} from 'vue'
 import IconButton from '@/components/atoms/IconButton.vue'
+import {surfaceRevealFrames} from '@/motion/presets'
+import {resolveMotionTokens} from '@/motion/tokens'
+import {subscribeMotionPreferences} from '@/motion/preferences'
 
 const props = withDefaults(defineProps<{
   label: string;
@@ -14,6 +17,48 @@ const panel = ref<HTMLDialogElement>()
 let returnTarget: HTMLElement | undefined
 let restore = true
 let generation = 0
+let entrance: Animation | undefined
+let unsubscribe: (()=>void) | undefined
+
+function finishEntry(dialog: HTMLDialogElement, freeze = false) {
+  if (!entrance) return
+  const transform=freeze?getComputedStyle(dialog).transform:'none'
+  // Match the style before releasing animation fill; native dialog CSS
+  // resumes ownership only when closing or after the exact resting pose.
+  dialog.style.transform=transform
+  const old=entrance
+  entrance=undefined
+  old.cancel()
+  dialog.removeAttribute('data-sheet-entering')
+  if(!freeze)dialog.style.removeProperty('transform')
+}
+
+function beginEntry(dialog: HTMLDialogElement, from?: string) {
+  const tokens=resolveMotionTokens(dialog)
+  const transform=from??getComputedStyle(dialog).transform
+  const y=transform==='none'?0:new DOMMatrixReadOnly(transform).m42
+  const plan=surfaceRevealFrames(tokens,y,matchMedia('(prefers-reduced-motion: reduce)').matches)
+  if(!plan.duration||!y||!dialog.animate) {
+    dialog.removeAttribute('data-sheet-entering')
+    dialog.style.removeProperty('transform')
+    return
+  }
+  dialog.style.transform='none'
+  const animation=dialog.animate(plan.progress.map(p=>({transform:`translateY(${y*(1-p)}px)`})),
+    {duration:plan.duration,easing:'linear',fill:'both'})
+  entrance=animation
+  const time=document.timeline.currentTime
+  if(time!==null)animation.startTime=time
+  const finish=()=>{if(entrance===animation)finishEntry(dialog)}
+  void animation.finished.then(finish,finish)
+}
+
+function prepareEntry(dialog: HTMLDialogElement, from?: string) {
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!dialog.animate)return false
+  dialog.setAttribute('data-sheet-entering','')
+  dialog.style.transform=from??'translateY(var(--sheet-closed-offset))'
+  return true
+}
 
 function open(opener?: HTMLElement) {
   const dialog = panel.value
@@ -22,11 +67,14 @@ function open(opener?: HTMLElement) {
     // A close can be reversed while a fallback engine still owns the modal.
     if (dialog.hasAttribute('data-sheet-closing')) {
       generation++
+      const from=getComputedStyle(dialog).transform
+      const animate=prepareEntry(dialog,from)
       dialog.removeAttribute('data-sheet-closing')
       dialog.inert = false
       dialog.removeAttribute('aria-hidden')
       restore = true
       dialog.querySelector<HTMLElement>('button, [tabindex="0"]')?.focus({preventScroll:true})
+      if(animate)beginEntry(dialog,from)
     }
     return dialog
   }
@@ -35,7 +83,13 @@ function open(opener?: HTMLElement) {
   generation++
   dialog.inert = false
   dialog.removeAttribute('aria-hidden')
+  // A modern engine can still be painting an already closed dialog in its
+  // top layer. Reverse its actual interpolated position, not a fresh 100%.
+  const from=ownTransitions(dialog).some(a=>(a as CSSTransition).transitionProperty==='transform')
+    ?getComputedStyle(dialog).transform:undefined
+  const animate=prepareEntry(dialog,from)
   dialog.showModal()
+  if(animate)beginEntry(dialog,from)
   return dialog
 }
 
@@ -47,6 +101,11 @@ function close(restoreFocus = true) {
   const dialog = panel.value
   if (!dialog?.open) return
   restore = restoreFocus
+  if(dialog.hasAttribute('data-sheet-closing'))return
+  // Release the entrance owner at its current visual pose, not at rest.
+  // Removing the inline transform and applying the closing state in the
+  // same turn lets the native CSS exit interpolate from that frozen pose.
+  finishEntry(dialog,true)
   // Navigation needs the modal released synchronously for heading focus.
   // Normal dismissal in engines without CSS top-layer overlay support (WebKit)
   // plays the visual exit while still modal, then performs native close.
@@ -54,11 +113,12 @@ function close(restoreFocus = true) {
     generation++
     dialog.removeAttribute('data-sheet-closing')
     dialog.close()
+    dialog.style.removeProperty('transform')
     return
   }
-  if (dialog.hasAttribute('data-sheet-closing')) return
   const version = ++generation
   dialog.setAttribute('data-sheet-closing','')
+  dialog.style.removeProperty('transform')
   dialog.inert = true
   dialog.setAttribute('aria-hidden','true')
   const finish = () => {
@@ -109,10 +169,15 @@ function backdrop(event: MouseEvent) {
 }
 
 onMounted(() => {
+  unsubscribe=subscribeMotionPreferences(next=>{
+    if(next.reduced&&panel.value)finishEntry(panel.value)
+  })
   if (props.autoOpen) open()
 })
 onBeforeUnmount(() => {
   generation++
+  unsubscribe?.()
+  if(panel.value)finishEntry(panel.value)
   if (panel.value?.open) {
     panel.value.close()
     if (restore && returnTarget?.isConnected) returnTarget.focus({preventScroll: true})
@@ -229,6 +294,11 @@ defineExpose({open, close})
       transition-behavior: normal, allow-discrete, allow-discrete;
     }
   }
+  /* The sampled spring owns only entrance position; CSS owns opacity,
+     overlay/display and all exits. Keep the top-layer lifecycle native. */
+  .dialog-sheet[data-sheet-entering] {
+    transition-property: opacity;
+  }
   @starting-style {
     .dialog-sheet[open] {
       opacity: 0;
@@ -238,8 +308,8 @@ defineExpose({open, close})
   }
 }
 
-/* The native dialog/display/overlay transitions retain sole ownership of the
-   sheet on both engines. Mobile exit has a dedicated duration and late fade so
+/* Native dialog/display/overlay transitions retain ownership of the sheet
+   exit on both engines. Mobile exit has a dedicated duration and late fade so
    the panel remains visible during the actual slide. Desktop motion and the
    existing native lifecycle stay unchanged. */
 @media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
@@ -255,10 +325,6 @@ defineExpose({open, close})
   .dialog-sheet:not([open])::backdrop, .dialog-sheet[open][data-sheet-closing]::backdrop {
     transition-duration: var(--motion-sheet-exit-duration);
     transition-timing-function: var(--motion-sheet-exit-opacity-easing), var(--motion-easing), var(--motion-easing);
-  }
-  .dialog-sheet[open]:not([data-sheet-closing]) {
-    transition-timing-function: var(--motion-easing), var(--motion-sheet-enter-easing),
-                                var(--motion-easing), var(--motion-easing);
   }
 }
 </style>

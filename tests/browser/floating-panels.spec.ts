@@ -181,12 +181,12 @@ test.describe('unacknowledged cookie notice',()=>{
     // timing (not production) so the same geometry assertions are sampled.
     const timings=await page.locator('.floating-panel-stack').evaluate(el=>{
       const css=getComputedStyle(el)
-      return [css.getPropertyValue('--motion-player-enter').trim(),css.getPropertyValue('--motion-player-leave').trim()]
+      return [css.getPropertyValue('--motion-surface-reveal-visual-duration').trim(),css.getPropertyValue('--motion-player-leave').trim()]
     })
-    expect(timings).toEqual(['400ms','320ms'])
+    expect(timings).toEqual(['320ms','320ms'])
     if(browserName==='webkit') await page.locator('.floating-panel-stack').evaluate(el=>{
       const style=(el as HTMLElement).style
-      style.setProperty('--motion-player-enter','1200ms')
+      style.setProperty('--motion-surface-reveal-visual-duration','650ms')
       style.setProperty('--motion-player-leave','1200ms')
     })
     async function record(action: () => Promise<void>, entering: boolean) {
@@ -261,7 +261,8 @@ test.describe('unacknowledged cookie notice',()=>{
       await a.ready
       const waitFrame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
       const frames=[]
-      const crest=Number(getComputedStyle(element).getPropertyValue('--motion-floating-entry-turn'))
+      const keyframes=(a.effect as KeyframeEffect).getKeyframes()
+      const crest=keyframes.reduce((peak,k)=>Number(k['--player-reveal-progress'])>Number(peak['--player-reveal-progress'])?k:peak).computedOffset
       const fractions=[...new Set([...Array.from({length:21},(_,i)=>i/20),crest])].sort((a,b)=>a-b)
       for(const fraction of fractions) {
         a.currentTime=duration*fraction
@@ -281,7 +282,8 @@ test.describe('unacknowledged cookie notice',()=>{
       }
       return {duration,frames,transform:getComputedStyle(element).transform,opacity:getComputedStyle(element).opacity}
     })
-    expect(entry.duration).toBe(400)
+    expect(entry.duration).toBeGreaterThan(320)
+    expect(entry.duration).toBeLessThan(1000)
     expect(entry.transform).toBe('none')
     expect(entry.opacity).toBe('1')
     expectBoundedEntry(entry.frames.map(f=>f.top),true)
@@ -370,8 +372,8 @@ test.describe('unacknowledged cookie notice',()=>{
     // The separate delayed-event test still exercises stale JS notifications.
     await expect.poll(()=>page.locator('.floating-panel-root').evaluate(el=>({
       reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
-      duration:getComputedStyle(el).getPropertyValue('--motion-player-enter').trim(),
-    }))).toEqual({reduced:false,duration:'400ms'})
+      duration:getComputedStyle(el).getPropertyValue('--motion-surface-reveal-visual-duration').trim(),
+    }))).toEqual({reduced:false,duration:'320ms'})
     const interrupted=await open.evaluate(async button=>{
       const root=document.querySelector<HTMLElement>('.floating-panel-root')!
       // Observe the actual owner before clicking, rather than assuming
@@ -401,7 +403,8 @@ test.describe('unacknowledged cookie notice',()=>{
       const element=root.querySelector<HTMLElement>('.mini-player--managed')!
       return {duration,owner:element.getAttribute('data-player-motion'),transform:getComputedStyle(element).transform}
     })
-    expect(interrupted.duration).toBe(400)
+    expect(interrupted.duration).toBeGreaterThan(320)
+    expect(interrupted.duration).toBeLessThan(1000)
     expect(interrupted.owner).toBe('enter')
     expect(interrupted.transform).not.toBe('none')
     await page.emulateMedia({reducedMotion:'reduce'})
@@ -457,7 +460,9 @@ test.describe('unacknowledged cookie notice',()=>{
       a.currentTime=Number(a.effect!.getTiming().duration)/4
       return {duration:Number(a.effect!.getTiming().duration),owner:el.getAttribute('data-player-motion')}
     })
-    expect(animation).toEqual({duration:400,owner:'enter'})
+    expect(animation?.owner).toBe('enter')
+    expect(animation?.duration).toBeGreaterThan(320)
+    expect(animation?.duration).toBeLessThan(1000)
     await page.evaluate(()=> (window as Window & {releaseMotionChanges?:()=>void}).releaseMotionChanges!())
     await page.emulateMedia({reducedMotion:'reduce'})
     await expect(player).toHaveCSS('transform','none')
@@ -498,7 +503,8 @@ test.describe('unacknowledged cookie notice',()=>{
       })
       await animation.ready
       const duration=Number(animation.effect!.getTiming().duration)
-      const turn=animation.effect instanceof KeyframeEffect?animation.effect.getKeyframes()[1]!.computedOffset:0
+      const keyframes=(animation.effect as KeyframeEffect).getKeyframes()
+      const turn=keyframes.reduce((peak,k)=>Number(k['--reader-reveal-progress'])>Number(peak['--reader-reveal-progress'])?k:peak).computedOffset
       const snapshot=()=>{const rect=notice.getBoundingClientRect();return {top:el.getBoundingClientRect().top,y:rect.y,bottom:rect.bottom,opacity:Number(getComputedStyle(el).opacity)}}
       const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
       const samples=[]
@@ -512,7 +518,8 @@ test.describe('unacknowledged cookie notice',()=>{
       for(let i=0;i<5;i++)await frame()
       return {duration,samples,settled:snapshot(),transform:getComputedStyle(el).transform}
     })
-    expect(entry.duration).toBe(400)
+    expect(entry.duration).toBeGreaterThan(320)
+    expect(entry.duration).toBeLessThan(1000)
     expect(entry.transform).toBe('none')
     const frames=entry.samples.flatMap(f=>[f.direct,f.painted])
     const final=entry.settled.top
@@ -579,7 +586,9 @@ test.describe('unacknowledged cookie notice',()=>{
       }
       const top=()=>el.getBoundingClientRect().top
       const first=await next(enter)
-      first.currentTime=Number(first.effect!.getTiming().duration)*Number(getComputedStyle(el).getPropertyValue('--motion-floating-entry-turn'))
+      const keyframes=(first.effect as KeyframeEffect).getKeyframes()
+      const crestOffset=keyframes.reduce((peak,k)=>Number(k['--reader-reveal-progress'])>Number(peak['--reader-reveal-progress'])?k:peak).computedOffset
+      first.currentTime=Number(first.effect!.getTiming().duration)*crestOffset
       const crest=top()
       const exit=await next(leave,first)
       exit.currentTime=0
@@ -694,7 +703,8 @@ test.describe('unacknowledged cookie notice',()=>{
         return {bottom,player:player.getBoundingClientRect().top,reader:reader.getBoundingClientRect().top}
       }
       const samples=[]
-      const crest=Number(getComputedStyle(player).getPropertyValue('--motion-floating-entry-turn'))
+      const keyframes=(clocks[0]!.effect as KeyframeEffect).getKeyframes()
+      const crest=keyframes.reduce((peak,k)=>Number(k['--player-reveal-progress'])>Number(peak['--player-reveal-progress'])?k:peak).computedOffset
       for(const ratio of [...new Set([0,.15,.3,.5,.7,crest,.9,1])].sort((a,b)=>a-b)) {
         for(const clock of clocks)clock.currentTime=Number(clock.effect!.getTiming().duration)*ratio
         const direct=snapshot()

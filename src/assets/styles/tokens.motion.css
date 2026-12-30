@@ -36,25 +36,20 @@
     --motion-ascii-frame: var(--motion-spatial-list);
     --motion-spatial-exit: var(--motion-feedback);
     --motion-spatial-offset: var(--motion-list-offset);
-    /* Local positional overshoot; independent, delayed text reveal. */
-    --motion-menu-enter-duration: var(--motion-spatial-panel);
-    --motion-menu-enter-offset: var(--space-6);
-    --motion-menu-enter-easing: cubic-bezier(.32, 1.756, .5, 1);
+    /* Independent, delayed text reveal inside the already moving menu. */
     --motion-menu-item-start: 80ms;
     --motion-menu-item-duration: var(--motion-feedback);
     --motion-menu-item-stagger: 45ms;
     --motion-menu-item-offset: var(--space-1);
-    /* Local positional spring only: never drive the surrounding layout with it. */
-    --motion-filter-reveal-visual-duration: var(--motion-list);
-    --motion-filter-reveal-bounce: .4;
-    --motion-filter-reveal-offset: var(--space-6);
-    /* Bounded local crest for floating surfaces. Position alone can overshoot. */
-    --motion-floating-entry-overshoot: var(--space-1);
-    --motion-floating-entry-turn: .62;
+    /* Shared spatial entrance spring, calibrated to the catalog filter. Only
+       local position overshoots; large travel has a restrained crest. */
+    --motion-surface-reveal-visual-duration: var(--motion-list);
+    --motion-surface-reveal-bounce: .4;
+    --motion-surface-reveal-offset: var(--space-6);
+    --motion-surface-reveal-max-overshoot: var(--space-1);
     /* Native mobile sheets: restrained positional overshoot on entry, then
        anticipation and a complete slide on exit. A slower monotonic fade
        keeps the moving sheet visible rather than disappearing in place. */
-    --motion-sheet-enter-easing: cubic-bezier(.23, 1.266, .42, 1);
     --motion-sheet-exit-duration: var(--motion-spatial-panel);
     --motion-sheet-exit-easing: cubic-bezier(.48, -.22, .7, 1);
     --motion-sheet-exit-opacity-easing: cubic-bezier(.68, 0, .8, 1);
@@ -78,9 +73,9 @@
         --motion-resize-anticipation-max: 0px;
         --motion-menu-item-start: 0ms;
         --motion-menu-item-stagger: 0ms;
-        --motion-floating-entry-overshoot: 0px;
+        --motion-surface-reveal-max-overshoot: 0px;
         --motion-ascii-frame: 0ms;
-        --motion-filter-reveal-visual-duration: 0ms;
-        --motion-filter-reveal-bounce: 0;
+        --motion-surface-reveal-visual-duration: 0ms;
+        --motion-surface-reveal-bounce: 0;
     }
 }
