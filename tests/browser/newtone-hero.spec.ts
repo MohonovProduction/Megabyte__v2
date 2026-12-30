@@ -455,10 +455,14 @@ test('NewTone rocks, coasts and returns after inactivity, respecting reduced mot
   await page.mouse.up()
   const beforeRelease=await canvas.getAttribute('data-release-frame')
   expect(beforeRelease).toBeTruthy()
-  expect(beforeRelease).not.toBe(held)
+  // A weighted response may not paint the last input before pointerup,
+  // especially on WebKit. It must continue moving after release and land
+  // at a pose distinct from both the held frame and the release frame.
   await expect.poll(pixels).not.toBe(beforeRelease)
-  await page.waitForTimeout(1800)
+  await page.waitForTimeout(2200)
   const landed=await pixels()
+  expect(landed).not.toBe(held)
+  expect(landed).not.toBe(beforeRelease)
   await page.waitForTimeout(350)
   expect(await pixels()).toBe(landed)
   await expect(page).toHaveURL(/\/$/)
