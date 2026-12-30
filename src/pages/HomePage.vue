@@ -10,6 +10,7 @@ import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import {useHomePapers} from '@/composables/useHomePapers'
 import PodcastRail from '@/components/home/PodcastRail.vue'
 import ArchiveCard from '@/components/molecules/ArchiveCard.vue'
+import NewtoneHero from '@/components/home/NewtoneHero.vue'
 import LatestReleaseHero, {type ReleaseHeroStage} from '@/components/layout/LatestReleaseHero.vue'
 import {paperCatalogPath, paperIssuePath} from '@/utils/paperRoutes'
 
@@ -17,7 +18,6 @@ const route = useRoute()
 const {papers, retryPaper} = useHomePapers()
 const formats = [
   {type: 'newspaper', id: 'newspapers', label: 'Газета «Мегабайт»', catalog: 'К выпускам газеты'},
-  {type: 'newton', id: 'magazine', label: 'Журнал NewTone', catalog: 'К выпускам NewTone'},
 ] as const
 
 function issueRoute(type: 'newspaper' | 'newton', index: number) {
@@ -51,6 +51,7 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
             </template>
           </LatestReleaseHero>
         </div>
+        <NewtoneHero :papers="papers.newton" @retry="retryPaper('newton')"/>
       </div>
     </section>
     <PodcastRail/>

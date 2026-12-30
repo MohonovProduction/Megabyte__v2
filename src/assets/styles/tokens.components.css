@@ -1,5 +1,9 @@
 /* Shared component geometry; local and measured values stay with owners. */
 :root {
+    --newtone-cover-ratio: 215 / 270; /* supplied model dimensions */
+    --newtone-fallback-width: 64%;
+    --newtone-model-width: calc(var(--space-24) * 5);
+    --newtone-archive-columns: 2;
     --about-team-group-gap: calc(var(--space-6) * 3);
     --footer-logo-width: calc(var(--space-24) * 3);
     --footer-brand-region: calc(var(--space-20) * 2);
@@ -27,6 +31,7 @@
 
 @media (min-width: 768px) {
     :root {
+        --newtone-archive-columns: 4;
         --footer-brand-region: var(--space-28);
         --footer-art-height: calc(var(--space-24) * 2);
     }
@@ -75,5 +80,11 @@
     :root {
         --panel-stack-peek: calc(var(--space-6) + var(--space-1));
         --reader-hotbar-viewport-space: calc(var(--player-edge) + var(--mobile-floating-control-size) + var(--space-2));
+    }
+}
+
+@media (min-width: 1200px) {
+    :root {
+        --newtone-archive-columns: 5;
     }
 }
