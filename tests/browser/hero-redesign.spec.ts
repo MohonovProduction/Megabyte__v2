@@ -16,15 +16,17 @@ const audio = () => {
   wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(length,40)
   return wav
 }
-async function fixture(page:Page, mode:'normal'|'empty'|'error'='normal', waitForCatalog?:Promise<void>) {
+async function fixture(page:Page, mode:'normal'|'empty'|'error'|'compact'='normal', waitForCatalog?:Promise<void>) {
   let errors=0
   await page.route('https://mbradio.ru/api/**', async route=>{
     const url=new URL(route.request().url()), path=url.pathname
     if(path==='/api/catalog/' && waitForCatalog) await waitForCatalog
     if(mode==='error' && path==='/api/catalog/' && errors++<2) return route.fulfill({status:503,headers:cors,json:{}})
     const offset=Number(url.searchParams.get('offset') ?? 0), limit=Number(url.searchParams.get('limit') ?? 6)
-    const payload=path==='/api/catalog/' ? {count:mode==='empty'?0:articleItems.length,results:mode==='empty'?[]:articleItems.slice(offset,offset+limit)} :
-      path==='/api/podcasts/' ? list(mode==='empty'?[]:[podcast]) : path==='/api/podcasts/1' ? podcast :
+    const records=mode==='compact'?articleItems.map((item,i)=>({...item,title:'Статья '+(i+1),description:i===0?'Краткое описание.':long})):articleItems
+    const series=mode==='compact'?{...podcast,series:podcast.series.map((item,i)=>({...item,title:'Выпуск '+(i+1)}))}:podcast
+    const payload=path==='/api/catalog/' ? {count:mode==='empty'?0:records.length,results:mode==='empty'?[]:records.slice(offset,offset+limit)} :
+      path==='/api/podcasts/' ? list(mode==='empty'?[]:[series]) : path==='/api/podcasts/1' ? series :
       path==='/api/authors/' ? [] : list([])
     return route.fulfill({json:payload,headers:cors})
   })
@@ -98,6 +100,52 @@ test('hero: all three states have a different featured material, responsive text
     }
     for(const pos of positions.slice(1)) pos.forEach((value,i)=>expect(value).toBeCloseTo(positions[0]![i]!,1))
     for (const height of coverHeights.slice(1)) expect(height).toBeCloseTo(coverHeights[0]!,0)
+  }
+})
+
+test('desktop hero distributes rows to the featured card and adapts description lines',async ({page})=>{
+  await fixture(page,'compact')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:1280,height:720})
+  await page.goto('/')
+  const read=()=>hero(page).evaluate(el=>{
+    const primary=el.querySelector('.hero-primary__panel:not([inert])')!.getBoundingClientRect()
+    const list=el.querySelector<HTMLElement>('.selection:not([inert])')!
+    const rows=Array.from(list.children).map(row=>row.getBoundingClientRect())
+    const gaps=rows.slice(1).map((row,i)=>row.top-rows[i]!.bottom)
+    const descriptions=Array.from(list.querySelectorAll('p')).map(p=>Number(getComputedStyle(p).webkitLineClamp))
+    return {delta:rows.at(-1)!.bottom-primary.bottom, gaps, descriptions,
+      clamp:Number(list.dataset.descriptionLines), bottom:el.getBoundingClientRect().bottom+scrollY}
+  })
+  const observed=new Set<number>()
+  for(const [width,height] of [[1280,720],[1440,900],[1920,1080],[1280,720]]) {
+    await page.setViewportSize({width,height})
+    await page.evaluate(()=>document.fonts.ready)
+    for(const name of ['Статьи','Большие истории','Подкасты']) {
+      await select(page,name)
+      await expect.poll(async()=>Math.abs((await read()).delta)).toBeLessThanOrEqual(2)
+      const g=await read()
+      expect(g.bottom).toBeLessThanOrEqual(height+1)
+      expect(g.clamp).toBeGreaterThanOrEqual(1)
+      expect(g.clamp).toBeLessThanOrEqual(3)
+      expect(g.descriptions.every(n=>n===g.clamp)).toBe(true)
+      expect(Math.min(...g.gaps)).toBeGreaterThanOrEqual(11.9)
+      expect(Math.max(...g.gaps)-Math.min(...g.gaps)).toBeLessThanOrEqual(1)
+      observed.add(g.clamp)
+    }
+  }
+  expect(observed.size).toBeGreaterThan(1)
+  expect([...observed].some(n=>n>=2)).toBe(true)
+  await page.setViewportSize({width:1199,height:900})
+  await expect(side(page)).not.toHaveAttribute('data-description-lines',/./)
+  await expect(side(page).locator('p').first()).toHaveCSS('-webkit-line-clamp','2')
+  await expect(side(page).locator('h2')).toHaveCount(3)
+  await page.setViewportSize({width:1440,height:900})
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  for (const name of ['Статьи','Большие истории','Подкасты']) {
+    await select(page,name)
+    await expect(hero(page).locator('.panel-swap-leave-active,[data-spatial-resizing]')).toHaveCount(0)
+    await expect.poll(async()=>Math.abs((await read()).delta)).toBeLessThanOrEqual(2)
   }
 })
 

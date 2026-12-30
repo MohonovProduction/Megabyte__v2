@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {computed, onMounted, onBeforeUnmount, ref} from 'vue'
-import {useMediaQuery} from '@vueuse/core'
+import {computed, onMounted, onBeforeUnmount, ref, watch} from 'vue'
+import {useEventListener, useMediaQuery, useResizeObserver} from '@vueuse/core'
 import {sectionWideQuery} from '@/utils/breakpoints'
 import {publishedReleases} from '@/utils/latestRelease'
 import {fetchTopicArticles} from '@/api/articles'
@@ -51,19 +51,76 @@ const active = (item: Episode) => player.track?.id === item.id && player.track.s
 const busy = computed(() => selected.value === 'articles' ? loading.value && !lead.value :
   selected.value === 'podcasts' ? chart.loading && !episode.value : false)
 const panelKey = computed(() => `${selected.value}:${busy.value ? 'loading' : 'settled'}`)
-onMounted(() => chart.load())
-onBeforeUnmount(cancel)
+const heroRoot = ref<HTMLElement>()
+const primaryPanel = ref<HTMLElement>()
+const tabsPanel = ref<HTMLElement>()
+const selection = ref<HTMLElement>()
+let fitFrame = 0
+
+// The featured panel has natural geometry, independent of the right list.
+// Measure the actual row minimum at each line limit, then give spare space
+// to the gaps. Never impose a fixed height or hide an entire material.
+function fitDesktopList() {
+  const list = selection.value
+  const root = heroRoot.value
+  const primary = primaryPanel.value
+  const tabs = tabsPanel.value
+  if (!list || !root || !primary || !tabs || list.inert || primary.inert) return
+  if (!wide.value) {
+    list.style.removeProperty('--hero-list-height')
+    list.removeAttribute('data-description-lines')
+    return
+  }
+
+  const gap = Number.parseFloat(getComputedStyle(root).rowGap) || 0
+  const budget = Math.max(0, primary.offsetHeight - tabs.offsetHeight - gap)
+  if (!budget || !list.children.length) {
+    list.style.removeProperty('--hero-list-height')
+    list.removeAttribute('data-description-lines')
+    return
+  }
+  // These synchronous probes are completed before paint. The min-size is
+  // restored only after the winning clamp has been selected.
+  list.style.setProperty('--hero-list-height', '0px')
+  for (const lines of [3, 2, 1]) {
+    list.dataset.descriptionLines = String(lines)
+    if (list.offsetHeight <= budget || lines === 1) break
+  }
+  list.style.setProperty('--hero-list-height', budget + 'px')
+}
+
+function scheduleFit() {
+  if (fitFrame || !heroRoot.value) return
+  fitFrame = requestAnimationFrame(() => {
+    fitFrame = 0
+    fitDesktopList()
+  })
+}
+
+watch([panelKey, wide, articles, storyItems, episodes, () => player.status],
+  fitDesktopList, {flush: 'post'})
+useResizeObserver([primaryPanel, tabsPanel, selection], scheduleFit)
+useEventListener('resize', scheduleFit, {passive: true})
+onMounted(() => {
+  chart.load()
+  fitDesktopList()
+  void document.fonts?.ready.then(scheduleFit)
+})
+onBeforeUnmount(() => {
+  cancel()
+  cancelAnimationFrame(fitFrame)
+})
 void loadMore()
 </script>
 
 <template>
-  <section class="split-hero tw:grid tw:grid-cols-page tw:gap-y-6 tw:gap-x-20 tw:items-start" aria-label="Последние материалы" :aria-busy="busy || undefined">
-    <div class="hero-tabs editorial-filters" role="group" aria-label="Выбор материалов">
+  <section ref="heroRoot" class="split-hero tw:grid tw:grid-cols-page tw:gap-y-6 tw:gap-x-20 tw:items-start" aria-label="Последние материалы" :aria-busy="busy || undefined">
+    <div ref="tabsPanel" class="hero-tabs editorial-filters" role="group" aria-label="Выбор материалов">
       <BaseChip v-for="(label, key) in tabs" :key="key" :label="label"
                 :active="selected === key" @select="selected = key"/>
     </div>
     <MotionSwap class="hero-primary" :state="panelKey" aria-live="polite">
-      <div :key="panelKey" class="hero-primary__panel tw:grid tw:min-w-0" :class="{'hero-primary__panel--podcast': selected === 'podcasts'}">
+      <div :key="panelKey" ref="primaryPanel" class="hero-primary__panel tw:grid tw:min-w-0" :class="{'hero-primary__panel--podcast': selected === 'podcasts'}">
         <template v-if="selected === 'articles'">
           <ArticleCard v-if="lead" :item="lead" variant="featured" heading-level="h1" heading-id="featured-title"
                        :show-topic="false" :show-date="false"/>
@@ -96,7 +153,7 @@ void loadMore()
       </div>
     </MotionSwap>
     <MotionSwap class="hero-side" :state="panelKey">
-      <div :key="panelKey" class="selection tw:grid tw:grid-cols-1 tw:gap-6 tw:wide:gap-3">
+      <div :key="panelKey" ref="selection" class="selection tw:grid tw:grid-cols-1 tw:gap-6 tw:wide:gap-3">
         <template v-if="selected === 'articles'">
           <template v-if="loading && !lead">
             <EditorialSkeleton v-for="index in articleLimit - 1" :key="index" hero="text" hero-date/>
@@ -175,18 +232,31 @@ void loadMore()
   .hero-side :deep(.editorial-card__copy),
   .hero-side :deep(.episode-card--hero .editorial-card),
   .hero-side :deep(.editorial-skeleton__hero-copy) { gap: var(--space-1); }
-  .hero-side :deep(.editorial-card p) { -webkit-line-clamp: 1; }
-  .hero-side :deep(.editorial-skeleton__hero-lead) { min-block-size: 1lh; }
-  .hero-side :deep(.editorial-skeleton__hero-lead > :nth-child(2)) { display: none; }
+  .selection {
+    --hero-list-height: 0px;
+    --hero-description-lines: 1;
+    min-block-size: var(--hero-list-height);
+    grid-auto-rows: max-content;
+    align-content: space-between;
+  }
+  .selection[data-description-lines="2"] { --hero-description-lines: 2; }
+  .selection[data-description-lines="3"] { --hero-description-lines: 3; }
+  .selection[data-description-lines="1"] { --hero-description-lines: 1; }
+  .hero-side :deep(.editorial-card p) { -webkit-line-clamp: var(--hero-description-lines); }
+  .hero-side :deep(.editorial-skeleton__hero-lead) {
+    min-block-size: calc(var(--hero-description-lines) * 1lh);
+  }
+  .selection :deep(.editorial-skeleton__hero-lead > :nth-child(n+2)) { display: none; }
+  .selection[data-description-lines="2"] :deep(.editorial-skeleton__hero-lead > :nth-child(2)),
+  .selection[data-description-lines="3"] :deep(.editorial-skeleton__hero-lead > :nth-child(n+2)) { display: block; }
 }
 
 @media (min-width: 1200px) and (min-height: 900px) {
   .selection { gap: var(--space-4); }
   .hero-side :deep(.editorial-card__title),
   .hero-side :deep(.editorial-skeleton__hero-title) { font: var(--type-card); }
-  .hero-side :deep(.editorial-card p) { -webkit-line-clamp: 2; }
-  .hero-side :deep(.editorial-skeleton__hero-lead) { min-block-size: 2lh; }
-  .hero-side :deep(.editorial-skeleton__hero-lead > :nth-child(2)) { display: block; }
+  .selection:not([data-description-lines]) { --hero-description-lines: 2; }
+  .selection:not([data-description-lines]) :deep(.editorial-skeleton__hero-lead > :nth-child(2)) { display: block; }
 }
 
 /* Use the first-screen budget only for ordinary desktop windows. Low-height
