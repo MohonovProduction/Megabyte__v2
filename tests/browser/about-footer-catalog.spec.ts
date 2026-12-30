@@ -138,7 +138,7 @@ test('stories render all descriptions and match paper archive heading typography
   expect(await heading.evaluate(e=>getComputedStyle(e).font)).toBe(typography)
 })
 
-test('catalog six-column inline filters, right-aligned icon sorting and mobile-only sheets',async({page})=>{
+test('catalog centered six-column inline filters, responsive right-aligned icon sorting and mobile-only sheets',async({page})=>{
   await mockApi(page)
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.setViewportSize({width:1440,height:900})
@@ -152,21 +152,28 @@ test('catalog six-column inline filters, right-aligned icon sorting and mobile-o
       const row=e.querySelector('.selectors')!.getBoundingClientRect(), group=e.querySelector('.order')!, order=group.getBoundingClientRect()
       const buttons=[...group.querySelectorAll('button')].map(button=>button.getBoundingClientRect())
       const search=e.querySelector('.catalog-search')!.getBoundingClientRect()
-      return {tracks,gap,width:row.width,right:row.right,top:row.top,orderLeft:order.left,orderTop:order.top,
-        orderRight:order.right,gridRight:e.getBoundingClientRect().right,searchLeft:search.left,rowLeft:row.left,
+      return {tracks,gap,width:row.width,right:row.right,top:row.top,bottom:row.bottom,orderLeft:order.left,orderTop:order.top,
+        orderRight:order.right,gridLeft:e.getBoundingClientRect().left,gridRight:e.getBoundingClientRect().right,searchLeft:search.left,searchWidth:search.width,rowLeft:row.left,
         buttonRight:Math.max(...buttons.map(b=>b.right)),buttonLeft:Math.min(...buttons.map(b=>b.left)),
         buttonWidths:buttons.map(b=>b.width),innerPad:parseFloat(getComputedStyle(group).paddingRight)}
     })
     expect(geometry.tracks).toHaveLength(width<1200?8:12)
     expect(geometry.width).toBeCloseTo(geometry.tracks.slice(0,6).reduce((a,b)=>a+b,0)+5*geometry.gap,0)
-    expect(geometry.orderLeft).toBeGreaterThanOrEqual(geometry.right+geometry.gap-1)
+    const start=width<1200?1:3
+    expect(geometry.rowLeft).toBeCloseTo(geometry.gridLeft+geometry.tracks.slice(0,start).reduce((a,b)=>a+b,0)+start*geometry.gap,0)
+    expect((geometry.rowLeft+geometry.right)/2).toBeCloseTo((geometry.gridLeft+geometry.gridRight)/2,0)
+    expect(geometry.searchWidth).toBeCloseTo(geometry.width,0)
+    if(width<1200) expect(geometry.orderTop).toBeGreaterThanOrEqual(geometry.bottom+1)
+    else {
+      expect(geometry.orderLeft).toBeGreaterThanOrEqual(geometry.right+geometry.gap-1)
+      expect(geometry.orderTop).toBeCloseTo(geometry.top,0)
+    }
     expect(geometry.orderRight).toBeCloseTo(geometry.gridRight,0)
     expect(geometry.searchLeft).toBeCloseTo(geometry.rowLeft,0)
     expect(geometry.buttonRight+geometry.innerPad).toBeCloseTo(geometry.orderRight,0)
     expect(geometry.buttonLeft-geometry.innerPad).toBeCloseTo(geometry.orderLeft,0)
     expect(geometry.buttonWidths).toEqual([44,44])
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1)
-    expect(geometry.orderTop).toBeCloseTo(geometry.top,0)
   }
   const old=sort.getByRole('button',{name:'Сначала старые'})
   await expect(old.locator('.app-icon')).toHaveText('arrow_upward')
@@ -181,6 +188,14 @@ test('catalog six-column inline filters, right-aligned icon sorting and mobile-o
   await grid.getByRole('button',{name:'Анна Иванова',exact:true}).click()
   await tabletAuthors.press('Escape')
   await expect(grid.locator('.chosen.people button')).toHaveCount(1)
+  for(const width of [768,1440]) {
+    await page.setViewportSize({width,height:900})
+    const chips=await grid.locator('.chosen.people').boundingBox(), row=await grid.locator('.selectors').boundingBox(), order=await sort.boundingBox()
+    expect(chips!.x).toBeCloseTo(row!.x,0)
+    expect(chips!.width).toBeCloseTo(row!.width,0)
+    expect(chips!.y).toBeGreaterThanOrEqual(row!.y+row!.height)
+    if(width<1200) expect(order!.y).toBeGreaterThanOrEqual(chips!.y+chips!.height)
+  }
   await expect(tabletAuthors).toBeFocused()
   for(const width of [767,390,320]){
     await page.setViewportSize({width,height:900})
