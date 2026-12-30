@@ -3,6 +3,9 @@
     --newtone-cover-ratio: 215 / 270; /* supplied model dimensions */
     --newtone-fallback-width: 64%;
     --newtone-model-width: calc(var(--space-24) * 5);
+    --newtone-model-ratio: var(--cover-square);
+    --newtone-model-zoom: 1;
+    --newtone-model-framing-shift: 0;
     --newtone-archive-columns: 2;
     --about-team-group-gap: calc(var(--space-6) * 3);
     --footer-logo-width: calc(var(--space-24) * 3);
@@ -85,6 +88,12 @@
 
 @media (min-width: 1200px) {
     :root {
+        /* Compact portrait stage, enlarged visible book, same stage height. */
+        --newtone-model-width: calc(var(--space-24) * 4);
+        --newtone-model-ratio: var(--paired-cover-frame);
+        --newtone-fallback-width: 82%;
+        --newtone-model-zoom: 1.25;
+        --newtone-model-framing-shift: .06;
         --newtone-archive-columns: 5;
     }
 }

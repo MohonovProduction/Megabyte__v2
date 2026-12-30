@@ -100,6 +100,10 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
   const textures = new Set<Texture>()
   let disposed = false
   let radius = 1
+  let zoom = 1, horizontalShift = 0, preferredDistance = 1
+  let corners: Vector3[] = []
+  const projectedCorner = new Vector3()
+  const verticalTangent = Math.tan(FIELD_OF_VIEW * Math.PI / 360)
   let pitch = INITIAL.x, yaw = INITIAL.y
   let active = false, reduced = false, interacted = false, holding = false
   let idlePeriod = 0, inertiaDecay = 0, returnDelay = 0, returnDuration = 0
@@ -263,9 +267,33 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
     renderer.forceContextLoss()
   }
 
+  function fitPose() {
+    if (zoom <= 1) { camera.position.z = preferredDistance; return }
+    // A tall viewport can fit the front cover much more tightly than a
+    // conservative bounding sphere. Guarantee the projected box corners
+    // remain inside the actual view for every drag/return pose. Most poses
+    // use the preferred fixed distance; only extremes loosen the framing.
+    const sideTangent = verticalTangent * camera.aspect
+    const safe = .94
+    let required = 0
+    for (const corner of corners) {
+      projectedCorner.copy(corner).applyQuaternion(pivot.quaternion)
+      const {x,y,z} = projectedCorner
+      const available = safe + (x >= 0 ? 2 * horizontalShift : -2 * horizontalShift)
+      required = Math.max(required, z + Math.abs(x) / (sideTangent * available),
+        z + Math.abs(y) / (verticalTangent * safe))
+    }
+    // Smooth maximum stays above both bounds and avoids a hard zoom
+    // threshold while rotating, including during the idle/return animation.
+    const blend = radius * .025
+    const overlap = Math.max(0, blend - Math.abs(preferredDistance - required)) / blend
+    camera.position.z = Math.max(preferredDistance, required) + overlap * overlap * blend / 4
+  }
+
   function draw() {
     if (disposed || signal.aborted || !canvas.isConnected || document.hidden) return
     pivot.rotation.set(pitch, yaw, INITIAL.z, 'YXZ')
+    fitPose()
     renderer.render(scene, camera)
   }
   function resize() {
@@ -273,14 +301,18 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
     const width = canvas.clientWidth, height = canvas.clientHeight
     if (!width || !height) return
     const aspect = width / height
+    const style = getComputedStyle(canvas)
+    zoom = Number(style.getPropertyValue('--newtone-model-zoom')) || 1
+    horizontalShift = Number(style.getPropertyValue('--newtone-model-framing-shift')) || 0
     camera.aspect = aspect
-    // Fit the whole bounding sphere in perspective, even at extreme angles.
-    // The tight framing still leaves room for the cover to turn without clipping.
     const vertical = FIELD_OF_VIEW * Math.PI / 360
-    const horizontal = Math.atan(Math.tan(vertical) * aspect)
-    camera.position.set(0, 0, radius * 1.04 / Math.sin(Math.min(vertical, horizontal)))
-    camera.near = Math.max(.001, camera.position.z - radius * 1.2)
-    camera.far = camera.position.z + radius * 2
+    const horizontal = Math.atan(verticalTangent * aspect)
+    const fitAngle = zoom > 1 ? vertical : Math.min(vertical, horizontal)
+    preferredDistance = radius * 1.04 / Math.sin(fitAngle) / zoom
+    camera.near = Math.max(.001, radius * .03)
+    camera.far = radius * 10
+    if (horizontalShift) camera.setViewOffset(width,height,width * horizontalShift,0,width,height)
+    else camera.clearViewOffset()
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(width, height, false)
@@ -318,6 +350,8 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
     if (size.length() === 0) throw new Error('Magazine geometry empty')
     gltf.scene.position.sub(bounds.getCenter(new Vector3()))
     radius = size.length() / 2
+    corners = [-.5,.5].flatMap(x => [-.5,.5].flatMap(y =>
+      [-.5,.5].map(z => new Vector3(size.x*x,size.y*y,size.z*z))))
     if (renderer.getContext().isContextLost()) throw new Error('Magazine WebGL context lost')
     resize()
     unsubscribe = subscribeMotionPreferences(syncMotion)

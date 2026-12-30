@@ -36,7 +36,7 @@ async function fetchArchive(offset: number, limit: number): Promise<ContentPage<
         <p class="tw:type-body">Вас ждут репортажи и интервью на научно-популярные темы, ответы экспертов на вопросы читателей, рассказы об интересных открытиях, эксклюзивные материалы из закрытых мест, рецензии на популярные книги и фильмы и многое другое.</p>
         <p class="tw:type-body">Печатные издания можно найти на стойках в корпусах Университета ИТМО и библиотеках-партнерах.</p>
       </div>
-      <div class="tw:col-span-full tw:content:col-span-4 tw:wide:col-start-7 tw:wide:col-span-5 tw:grid tw:justify-items-center tw:min-w-0">
+      <div class="tw:col-span-full tw:content:col-span-4 tw:wide:col-start-7 tw:wide:col-span-5 tw:order-first tw:content:order-none tw:grid tw:justify-items-center tw:wide:justify-items-start tw:min-w-0">
         <NewtoneModel v-if="latest" :key="latest.id" :release="latest"/>
         <div v-else class="newtone-hero__placeholder tw:grid tw:place-items-center" aria-hidden="true">
           <div class="newtone-hero__placeholder-cover" :class="{ 'editorial-shimmer': papers.loading }"/>
@@ -73,7 +73,7 @@ async function fetchArchive(offset: number, limit: number): Promise<ContentPage<
 }
 .newtone-hero__placeholder {
   width: min(100%, var(--newtone-model-width));
-  aspect-ratio: var(--cover-square);
+  aspect-ratio: var(--newtone-model-ratio);
 }
 .newtone-hero__placeholder-cover {
   width: var(--newtone-fallback-width);

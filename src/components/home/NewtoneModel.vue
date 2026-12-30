@@ -185,9 +185,8 @@ onScopeDispose(() => {
 
 <style scoped>
 .newtone-model {
-  aspect-ratio: var(--cover-square);
+  aspect-ratio: var(--newtone-model-ratio);
   max-width: var(--newtone-model-width);
-  justify-self: center;
 }
 .newtone-model__interaction {
   touch-action: pan-y pinch-zoom;
