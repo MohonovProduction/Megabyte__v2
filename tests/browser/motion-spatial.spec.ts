@@ -953,3 +953,113 @@ test('scrolling brings the header back on a bounded native spring and safely int
   await expect.poll(()=>header.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)).toBe(0)
   expect(await header.evaluate(el=>el.getAnimations().filter(a=>(a as CSSTransition).transitionProperty==='transform').length)).toBe(0)
 })
+
+test('article contents expands with a real bounded spring, lighter inactive bars and mobile breathing room',async({page})=>{
+  const blocks=['Первый раздел','Второй раздел с пояснением','Третий раздел'].flatMap(text=>[
+    {type:'header',data:{text,level:2}},
+    ...Array.from({length:6},()=>({type:'paragraph',data:{text:'Пример редакционного текста. '.repeat(20)}}))
+  ])
+  const article={id:1,title:'Проверка раскрытия TOC',published_date:'2026-12-01',generation:2,authors:[],tag:[],body:{blocks}}
+  await page.route('https://mbradio.ru/api/**',route=>{
+    const path=new URL(route.request().url()).pathname
+    return route.fulfill({json:path==='/api/catalog/articles/1'?article:path.endsWith('/recommended/')?[]:{count:0,results:[],next:null},headers:{'Access-Control-Allow-Origin':'*'}})
+  })
+  await page.goto('/publication/1')
+  await expect(page.getByRole('heading',{name:'Первый раздел'})).toBeVisible()
+  const toc=page.locator('.toc')
+  const desktop=await toc.isVisible()
+  const host=desktop?toc:page.locator('.toc-trigger')
+  await expect(host.locator('i')).toHaveCount(3)
+  const colors=await host.evaluate(el=>{
+    const probe=document.createElement('span')
+    el.append(probe)
+    probe.style.backgroundColor='color-mix(in srgb, var(--color-muted) 50%, var(--color-surface))'
+    const expected=getComputedStyle(probe).backgroundColor
+    const inactive=getComputedStyle(el.querySelectorAll('i')[2]).backgroundColor
+    probe.style.backgroundColor='var(--surface-accent)'
+    const active=getComputedStyle(el.querySelectorAll('i')[0]).backgroundColor
+    const accent=getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return {expected,inactive,active,accent,gap:getComputedStyle(el).rowGap}
+  })
+  expect(colors.inactive).toBe(colors.expected)
+  expect(colors.active).toBe(colors.accent)
+  if(!desktop) {
+    expect(colors.gap).toBe('4px')
+    await host.click()
+    const dialog=page.getByRole('dialog',{name:'Оглавление'})
+    await expect(dialog).toBeVisible()
+    const sample=await dialog.evaluate(async el=>{
+      const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+      const y=()=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m42
+      let animation:Animation|undefined
+      for(let i=0;i<30;i++) {
+        animation=el.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))
+        if(animation)break
+        await frame()
+      }
+      if(!animation)throw new Error('No native TOC sheet spring')
+      animation.pause();await animation.ready
+      const duration=Number(animation.effect!.getTiming().duration),values:number[]=[]
+      for(let i=0;i<=60;i++){animation.currentTime=duration*i/60;values.push(y())}
+      animation.finish();await frame()
+      return values
+    })
+    expect(sample[0]).toBeGreaterThan(0)
+    expect(-Math.min(...sample)).toBeGreaterThan(.1)
+    expect(-Math.min(...sample)).toBeLessThanOrEqual(4.1)
+    expect(sample.at(-1)).toBeCloseTo(0,1)
+    await dialog.getByRole('button',{name:'Закрыть оглавление'}).click()
+    await expect(dialog).not.toBeVisible()
+    await expect(host).toBeFocused()
+    return
+  }
+  const trace=await toc.evaluate(async el=>{
+    const width=()=>el.getBoundingClientRect().width
+    const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    const find=()=>el.getAnimations().find(a=>(a as CSSTransition).transitionProperty==='width')
+    async function start(type:string,previous?:Animation) {
+      const before=width()
+      el.dispatchEvent(new MouseEvent(type))
+      let a:Animation|undefined
+      for(let i=0;i<40;i++) {
+        await Promise.resolve();void getComputedStyle(el).width
+        const candidate=find()
+        if(candidate&&candidate!==previous){a=candidate;break}
+        await frame()
+      }
+      if(!a)throw new Error('No native TOC width transition')
+      a.pause();await a.ready;a.currentTime=0
+      return {a,before,first:width()}
+    }
+    function sample(a:Animation) {
+      const duration=Number(a.effect!.getTiming().duration)
+      const widths:number[]=[],heights:number[]=[]
+      for(let i=0;i<=60;i++) {
+        a.currentTime=duration*i/60
+        widths.push(width());heights.push(el.getBoundingClientRect().height)
+      }
+      return {duration,widths,heights}
+    }
+    const enter=await start('mouseenter')
+    const entry=sample(enter.a)
+    const peak=entry.widths.indexOf(Math.max(...entry.widths))
+    enter.a.currentTime=entry.duration*peak/60
+    const leave=await start('mouseleave',enter.a)
+    const exit=sample(leave.a)
+    leave.a.finish();await frame()
+    return {entry,exit,jump:Math.abs(leave.before-leave.first),settled:width()}
+  })
+  const widthCrest=Math.max(...trace.entry.widths)-trace.entry.widths.at(-1)!
+  const heightCrest=Math.max(...trace.entry.heights)-trace.entry.heights.at(-1)!
+  expect(widthCrest).toBeGreaterThan(.4)
+  expect(Math.max(widthCrest,heightCrest)).toBeLessThanOrEqual(4.1)
+  expect(trace.entry.widths.at(-1)!).toBeGreaterThan(trace.entry.widths[0]+40)
+  expect(trace.exit.widths.every((w,i)=>!i||w<=trace.exit.widths[i-1]+.2)).toBe(true)
+  expect(trace.jump).toBeLessThanOrEqual(1.5)
+  expect(trace.settled).toBeCloseTo(44,0)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await toc.dispatchEvent('mouseenter')
+  await expect(toc).toHaveClass(/expanded/)
+  await expect(toc).toHaveCSS('transition-duration','0s')
+})

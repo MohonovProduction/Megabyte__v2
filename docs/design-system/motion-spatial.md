@@ -152,3 +152,10 @@ monotonic and opacity/background retain their existing roles. The crest is
 limited to the shared surface maximum (4 px) and reduced motion snaps. The
 PDF reader's navigation and fullscreen guards continue to suppress unintended
 header state changes during programmatic reading scroll.
+
+The desktop article TOC measures its real natural expanded width and height in
+an inert, invisible measuring rail; its native width/row-height transitions
+use the same bounded surface spring on expansion, but a monotonic collapse.
+The shared cap applies to the whole rail, not separately to every row. The
+mobile TOC retains the native DialogSheet spring and has a 4px line gap;
+inactive indicator fill mixes the previous muted color halfway toward paper.

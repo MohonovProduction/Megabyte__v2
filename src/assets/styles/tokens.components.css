@@ -14,9 +14,11 @@
     --project-media-size: var(--author-avatar-size);
     --sheet-height: 80svh;
     --toc-line-height: var(--space-1);
-    --toc-line-gap: calc(var(--space-1) / 2);
+    --toc-line-gap: var(--space-1);
+    --toc-line-idle: color-mix(in srgb, var(--color-muted) 50%, var(--color-surface));
     --toc-collapsed-item: var(--space-4);
     --toc-width: 20rem;
+    --toc-expanded-max-width: min(calc(var(--toc-width) + var(--space-12)), 36vw);
     --paper-ratio: 1 / 1.414;
     --toc-panel-max-width: 46rem;
     --player-width: 50rem;

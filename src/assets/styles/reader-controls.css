@@ -81,22 +81,26 @@
 
 .toc {
     --toc-motion: var(--motion-spatial-list) var(--motion-easing);
+    --toc-expand-duration: var(--motion-spatial-list);
+    --toc-expand-easing: var(--motion-easing);
+    --toc-size-motion: var(--toc-motion);
+    --toc-expanded-width: var(--toc-expanded-max-width);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    width: max-content;
+    width: var(--size-tap);
     max-height: 60svh;
-    max-width: var(--size-tap);
     min-width: var(--size-tap);
     overflow: hidden auto;
     scrollbar-width: none;
     padding: var(--space-2);
     border-radius: var(--radius-small);
-    transition: max-width var(--toc-motion), padding-inline-start var(--toc-motion),
+    transition: width var(--toc-size-motion), padding-inline-start var(--toc-size-motion),
     background-color var(--toc-motion), box-shadow var(--toc-motion);
 }
 
 .toc.expanded {
-    max-width: min(calc(var(--toc-width) + var(--space-12)), 36vw);
+    --toc-size-motion: var(--toc-expand-duration) var(--toc-expand-easing);
+    width: var(--toc-expanded-width);
     padding-inline-start: var(--space-5);
     background: var(--color-surface);
     box-shadow: var(--shadow-paper);
@@ -111,7 +115,7 @@
     min-width: 0;
     color: var(--text-muted);
     font: var(--type-meta);
-    transition: height var(--toc-motion), color var(--motion-feedback) var(--motion-easing);
+    transition: height var(--toc-size-motion), color var(--motion-feedback) var(--motion-easing);
 }
 
 .toc.expanded a {
@@ -156,7 +160,7 @@
     width: var(--space-3);
     height: var(--toc-line-height);
     border-radius: var(--radius-pill);
-    background: var(--color-muted);
+    background: var(--toc-line-idle);
     justify-self: end;
     transition: width var(--motion-progress) var(--motion-easing),
     background-color var(--motion-ink) var(--motion-easing);
