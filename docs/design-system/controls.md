@@ -19,3 +19,12 @@
 - The release stack's perspective, angle, movement and scale are intentionally component-local tokens. Motion obeys OS reduced-motion and hover/fine-pointer capabilities; touch users get the same navigation without tilt.
 
 - EditorialCover owns the frame aspect: landscape by default and square for PodcastCover. Do not attach two competing aspect-ratio utilities to a cover.
+
+## ContentPagination: first-page navigation
+
+At the existing content breakpoint (768 px and above), the first page shows
+`1 2 3 … N` when more than five pages exist; for at most five pages, display
+every page rather than an ellipsis for one missing page. The shared component
+owns this logic, so numbered feeds and archives stay consistent. The phone
+layout keeps only the current page and previous/next controls via the existing
+responsive CSS. Infinite feeds and PDF reader navigation are unaffected.
