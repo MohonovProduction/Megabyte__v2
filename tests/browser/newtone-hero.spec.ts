@@ -330,10 +330,17 @@ test('NewTone gently rocks only in view and coasts after a released drag, respec
   await page.mouse.down()
   await page.mouse.move(box.x+box.width*.45,box.y+box.height*.5,{steps:4})
   const held=await pixels()
+  // Sample the frame at the actual release event. Exporting a full WebGL
+  // framebuffer between mousemove and mouseup can itself exceed the
+  // stationary-release threshold in software rendering.
+  await canvas.evaluate(el => document.addEventListener('pointerup', () => {
+    (el as HTMLCanvasElement).dataset.releaseFrame = (el as HTMLCanvasElement).toDataURL()
+  }, {capture:true,once:true}))
   await page.mouse.move(box.x+box.width*.6,box.y+box.height*.5,{steps:2})
-  expect(await pixels()).not.toBe(held)
-  const beforeRelease=await pixels()
   await page.mouse.up()
+  const beforeRelease=await canvas.getAttribute('data-release-frame')
+  expect(beforeRelease).toBeTruthy()
+  expect(beforeRelease).not.toBe(held)
   await expect.poll(pixels).not.toBe(beforeRelease)
   await page.waitForTimeout(1800)
   const landed=await pixels()
