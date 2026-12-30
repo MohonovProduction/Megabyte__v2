@@ -52,8 +52,8 @@ test('paper archives and home cover stacks load responsive optimizer candidates'
     await expect(cover).toHaveAttribute('loading', 'lazy')
   }
   await page.goto('/')
-  const covers = page.locator('.release-hero--newspaper img, .release-hero--newton img')
-  await expect(covers).toHaveCount(2)
+  const covers = page.locator('.release-hero--newspaper img')
+  await expect(covers).toHaveCount(1)
   for (const cover of await covers.all()) {
     await cover.scrollIntoViewIfNeeded()
     await expect(cover).toHaveAttribute('sizes', /352px/)

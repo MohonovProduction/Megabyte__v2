@@ -1,0 +1,239 @@
+import {expect, test, type Page} from '@playwright/test'
+import {readFileSync} from 'node:fs'
+
+const image = readFileSync(new URL('../../public/favicon-96x96.png', import.meta.url))
+const cors = {'Access-Control-Allow-Origin': '*'}
+const modelRequests = (requests: string[]) => requests.filter(value => {
+  const url = new URL(value)
+  return url.pathname.endsWith('.glb') && !url.searchParams.has('import')
+})
+const cover = (id: number) => `https://storage.yandexcloud.net/megabyte-media/pdf_covers/test-newtone-${id}.png`
+const issues = Array.from({length: 36}, (_, i) => ({
+  id: 100 - i, title: `NewTone ${100 - i}`, date:'2025-01-01', cover: cover(100 - i), type:'newton',
+}))
+const future = {...issues[0], id: 101, title: 'Future issue', date:'2099-01-01', cover:cover(101)}
+
+async function fixture(page: Page, options: {failOriginal?: boolean; delay?: number} = {}) {
+  const requests: string[] = []
+  page.on('request', request => requests.push(request.url()))
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url())
+    if (url.hostname === '127.0.0.1') return route.continue()
+    if (url.pathname === '/_next/image') return route.fulfill({body:image,contentType:'image/png'})
+    if (url.hostname === 'storage.yandexcloud.net') {
+      if (options.failOriginal) return route.fulfill({status:403})
+      return route.fulfill({body:image,contentType:'image/png',headers:cors})
+    }
+    let json: unknown = {count:0,results:[],next:null}
+    if (url.pathname === '/api/papers/newton/') {
+      if (options.delay) await new Promise(resolve => setTimeout(resolve, options.delay))
+      const results = [future,...issues]
+      const offset=Number(url.searchParams.get('offset')) || 0
+      // Server page limit may be less than the requested 100.
+      const limit=Math.min(13, Number(url.searchParams.get('limit')) || 13)
+      json={count:results.length,results:results.slice(offset,offset+limit),
+        next:offset+limit<results.length ? `http://mbradio.ru/api/papers/newton/?offset=${offset+limit}`:null}
+    } else if (url.pathname.startsWith('/api/papers/')) {
+      const match = issues.find(issue => url.pathname === '/api/papers/' + issue.id)
+      if (match) json = match
+    }
+    if (url.pathname.startsWith('/api/')) return route.fulfill({json,headers:cors})
+    return route.abort()
+  })
+  return requests
+}
+
+async function disableWebGL(page: Page) {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    // @ts-expect-error Forward the other overloaded signatures unchanged.
+    HTMLCanvasElement.prototype.getContext = function(type: string, ...args: unknown[]) {
+      if (type === 'webgl2' || type === 'webgl' || type === 'experimental-webgl') return null
+      return Reflect.apply(original, this, [type,...args])
+    }
+  })
+}
+
+test('NewTone latest issue remains independent of the exact 5/4/2 archive grid', async ({page}) => {
+  await disableWebGL(page)
+  const requests = await fixture(page)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:1440,height:900})
+  await page.goto('/')
+  const section=page.locator('#magazine')
+  const model=section.locator('.newtone-model')
+  const link=model.getByRole('link',{name:'Читать выпуск — NewTone 100'})
+  await expect(link).toHaveAttribute('href','/paper-materials/newtone/100')
+  await expect(section.getByRole('link',{name:'Все выпуски'})).toHaveAttribute('href','/paper-materials/newtone')
+  await expect(section.getByRole('heading',{name:'NEWTONE',exact:true})).toHaveCSS('font-size','64px')
+  expect(modelRequests(requests)).toEqual([])
+  expect(requests).not.toContain(cover(100))
+  const grid=section.locator('#newtone-home-archive-list')
+  const cards=grid.locator('.editorial-card')
+  const pager=section.getByRole('navigation',{name:'Пагинация — Другие выпуски NewTone'})
+  for (const [width, count] of [[1440,5],[1200,5],[1199,4],[768,4],[767,2],[390,2],[320,2]] as const) {
+    await page.setViewportSize({width,height:900})
+    await expect(cards).toHaveCount(count)
+    await expect.poll(() => grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(count)
+    await expect(cards.first()).toHaveAttribute('href','/paper-materials/newtone/99')
+    await expect(cards.last()).toHaveAttribute('href','/paper-materials/newtone/'+(100-count))
+    await expect(cards.first().locator('.editorial-meta')).toContainText('2025')
+    await expect(link).toBeAttached()
+    const rows = await cards.evaluateAll(elements => elements.map(el => el.getBoundingClientRect().top))
+    expect(new Set(rows.map(Math.round)).size).toBe(1)
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+  await page.setViewportSize({width:1440,height:900})
+  await expect(cards).toHaveCount(5)
+  await expect(pager.getByRole('button',{name:'Страница 3'})).toBeVisible()
+  await expect(pager.getByRole('button',{name:'Страница 7'})).toBeVisible()
+  const original=await model.elementHandle()
+  await pager.getByRole('button',{name:'Страница 2'}).click()
+  await expect(cards.first()).toHaveAttribute('href','/paper-materials/newtone/94')
+  await expect(cards.last()).toHaveAttribute('href','/paper-materials/newtone/90')
+  expect(await original!.evaluate(el => el===document.querySelector('.newtone-model'))).toBe(true)
+  await expect(link).toHaveAttribute('href','/paper-materials/newtone/100')
+  expect(requests.filter(url=>url.includes('/api/papers/newton/')).length).toBe(3)
+  expect(requests.filter(url=>url.includes('.pdf'))).toEqual([])
+  await pager.getByRole('button',{name:'Страница 7'}).click()
+  await expect(cards).toHaveCount(5)
+  await expect(cards.last()).toHaveAttribute('href','/paper-materials/newtone/65')
+  await cards.last().click()
+  await expect(page).toHaveURL(/\/paper-materials\/newtone\/65$/)
+})
+
+test('unsupported WebGL keeps an optimized, clickable cover and never downloads the original model texture', async ({page}) => {
+  await disableWebGL(page)
+  const requests=await fixture(page)
+  await page.goto('/')
+  const model=page.locator('.newtone-model')
+  await model.scrollIntoViewIfNeeded()
+  await expect(model).toHaveAttribute('data-model-state','fallback')
+  const fallback=model.locator('img')
+  await expect(fallback).toHaveAttribute('srcset',/256w.*828w/)
+  await expect.poll(()=>fallback.evaluate((el:HTMLImageElement)=>el.naturalWidth)).toBeGreaterThan(0)
+  expect(requests).not.toContain(cover(100))
+  expect(modelRequests(requests)).toEqual([])
+  await model.getByRole('link').click()
+  await expect(page).toHaveURL(/\/paper-materials\/newtone\/100$/)
+})
+
+test('actual GLB draws, rotates without navigation, restores angle, and survives pagination', async ({page,browserName}, info) => {
+  test.setTimeout(60_000)
+  // Read only the actual rendered framebuffer, excluding shell/header and
+  // fractional page-scroll screenshot differences. This test-only context
+  // option does not change model geometry, materials or pointer handling.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    // @ts-expect-error Forward the other overloaded signatures unchanged.
+    HTMLCanvasElement.prototype.getContext = function(type: string, attrs?: Record<string, unknown>) {
+      return Reflect.apply(original, this, [type, type === 'webgl2' ? {...attrs, preserveDrawingBuffer:true} : attrs])
+    }
+  })
+  const requests=await fixture(page)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/')
+  const model=page.locator('.newtone-model')
+  await expect(model).toHaveAttribute('data-model-state','waiting')
+  await model.scrollIntoViewIfNeeded()
+  const supported = await page.evaluate(() => {
+    const gl=document.createElement('canvas').getContext('webgl2')
+    const result=!!gl
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    return result
+  })
+  if (!supported && browserName==='webkit') {
+    // Linux WebKit may lack an accelerated WebGL2 context; the real fallback
+    // remains functional in that engine. Chromium must exercise the mesh.
+    await expect(model).toHaveAttribute('data-model-state','fallback')
+    await expect(model.locator('img')).toBeVisible()
+    return
+  }
+  await expect(model).toHaveAttribute('data-model-state','ready',{timeout:30_000})
+  const canvas=model.locator('canvas')
+  const link=model.getByRole('link')
+  await expect(link).toHaveCSS('touch-action','pan-y pinch-zoom')
+  const pixels=()=>canvas.evaluate((el:HTMLCanvasElement)=>el.toDataURL())
+  const initial=await pixels()
+  await link.focus()
+  await page.keyboard.press('ArrowRight')
+  const rotated=await pixels()
+  expect(rotated).not.toBe(initial)
+  await page.keyboard.press('Home')
+  expect(await pixels()).toBe(initial)
+  // Actual drag must rotate the one model, not switch releases or follow a link.
+  const box=(await canvas.boundingBox())!
+  await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5)
+  await page.mouse.down()
+  await page.mouse.move(box.x+box.width*.75,box.y+box.height*.5,{steps:5})
+  await page.mouse.up()
+  expect(await pixels()).not.toBe(initial)
+  await expect(page).toHaveURL(/\/$/)
+  const afterDrag=await pixels()
+  const pager=page.getByRole('navigation',{name:'Пагинация — Другие выпуски NewTone'})
+  await pager.getByRole('button',{name:'Следующая страница'}).click()
+  await expect(pager.locator('[aria-current=page]')).toHaveText('2')
+  await canvas.scrollIntoViewIfNeeded()
+  expect(await pixels()).toBe(afterDrag)
+  expect(modelRequests(requests).length).toBe(1)
+  expect(requests.filter(url=>url===cover(100)).length).toBe(1)
+  expect(requests.filter(url=>url.includes('.pdf'))).toEqual([])
+  if (browserName === 'chromium' && info.project.name === 'mobile') {
+    // Native mobile horizontal drag rotates; vertical drag must scroll the
+    // document, and the next genuine tap opens exactly the featured issue.
+    await canvas.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+    const session=await page.context().newCDPSession(page)
+    async function gesture(dx: number, dy: number) {
+      const area=(await canvas.boundingBox())!
+      const start={x:area.x+area.width/2,y:area.y+area.height/2}
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...start,id:1}]})
+      for(let i=1;i<=5;i++) await session.send('Input.dispatchTouchEvent',{type:'touchMove',
+        touchPoints:[{x:start.x+dx*i/5,y:start.y+dy*i/5,id:1}]})
+      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+    }
+    try {
+      const before=await pixels()
+      await gesture(90,0)
+      expect(await pixels()).not.toBe(before)
+      await expect(page).toHaveURL(/\/$/)
+      const y=await page.evaluate(()=>scrollY)
+      await gesture(0,-110)
+      await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(y+12)
+    } finally {await session.detach()}
+    await canvas.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+    await page.waitForTimeout(600)
+    await link.tap()
+  } else {
+    await link.click()
+  }
+  await expect(page).toHaveURL(/\/paper-materials\/newtone\/100$/)
+})
+
+test('original texture failure falls back to the optimizer without losing the latest issue', async ({page}) => {
+  await fixture(page,{failOriginal:true})
+  await page.goto('/')
+  const model=page.locator('.newtone-model')
+  await model.scrollIntoViewIfNeeded()
+  await expect(model).toHaveAttribute('data-model-state','fallback',{timeout:25_000})
+  await expect(model.getByRole('link')).toHaveAttribute('href','/paper-materials/newtone/100')
+  await expect.poll(()=>model.locator('img').evaluate((el:HTMLImageElement)=>el.naturalWidth)).toBeGreaterThan(0)
+})
+
+test('NewTone reserves the archive row and right model slot during metadata loading', async ({page}) => {
+  await disableWebGL(page)
+  await fixture(page,{delay:500})
+  await page.goto('/')
+  const root=page.locator('#magazine')
+  const grid=root.locator('#newtone-home-archive-list')
+  const skeleton=grid.locator('.editorial-skeleton')
+  const width=page.viewportSize()!.width
+  const count=width>=1200?5:width>=768?4:2
+  await expect(skeleton).toHaveCount(count)
+  const placeholder=root.locator('.newtone-hero__placeholder')
+  const before=await placeholder.boundingBox()
+  await expect(root.locator('.newtone-model')).toBeAttached()
+  const after=await root.locator('.newtone-model').boundingBox()
+  expect(after!.width).toBeCloseTo(before!.width,0)
+  expect(after!.height).toBeCloseTo(before!.height,0)
+  await expect(grid.locator('.editorial-card')).toHaveCount(count)
+})
