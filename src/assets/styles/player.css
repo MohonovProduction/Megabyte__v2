@@ -183,6 +183,10 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     --stack-layer-rear: 1;
     --stack-layer-front: 2;
     --stack-layer-switch: 3;
+    --panel-player-motion-duration: var(--motion-panel);
+    --panel-player-motion-easing: var(--motion-symmetric);
+    --panel-reader-motion-duration: var(--motion-panel);
+    --panel-reader-motion-easing: var(--motion-symmetric);
     inset: auto max(var(--space-4), env(safe-area-inset-right)) var(--player-edge) max(var(--space-4), env(safe-area-inset-left));
     max-inline-size: var(--player-width);
     margin-inline: auto;
@@ -204,17 +208,21 @@ html:has(.site-shell .mini-player:not(.mini-player--inline)) {
     inset-block-end: 0;
     transform-origin: center bottom;
     pointer-events: none;
-    transition: transform var(--motion-panel) var(--motion-symmetric),
+    transition: transform var(--card-motion-duration, var(--motion-panel)) var(--card-motion-easing, var(--motion-symmetric)),
         opacity var(--motion-list) var(--motion-easing),
         z-index var(--motion-panel) var(--motion-symmetric);
 }
 
 .floating-panel-stack__player {
+    --card-motion-duration: var(--panel-player-motion-duration, var(--motion-panel));
+    --card-motion-easing: var(--panel-player-motion-easing, var(--motion-symmetric));
     inset-inline: 0;
     transform: translateY(var(--panel-shift)) scale(var(--panel-scale));
 }
 
 .floating-panel-stack__reader {
+    --card-motion-duration: var(--panel-reader-motion-duration, var(--motion-panel));
+    --card-motion-easing: var(--panel-reader-motion-easing, var(--motion-symmetric));
     inset-inline-start: 50%;
     inline-size: max-content;
     max-inline-size: 100%;
@@ -327,32 +335,22 @@ html:has(.site-shell--paper .mini-player:not(.mini-player--inline)) {
         inset-inline-end: max(var(--player-menu-clearance), env(safe-area-inset-right));
     }
 
-    .floating-panel-stack--reader-raised {
-        inset-block-end: calc(var(--player-edge) + var(--size-tap) + var(--space-6));
-    }
-
-    .site-shell--paper:has(.floating-panel-stack--reader-raised) {
-        padding-bottom: calc(var(--reader-hotbar-viewport-space) + var(--size-tap) + var(--space-6));
-    }
-
-    html:has(.site-shell--paper .floating-panel-stack--reader-raised) {
-        scroll-padding-block-end: calc(var(--reader-hotbar-viewport-space) + var(--size-tap) + var(--space-6));
+    /* Preserve true viewport centering wherever it fits. Clamp against
+       the same viewport lane both before and during the host's horizontal
+       transition; removing a class must not jump the bar across the menu. */
+    .floating-panel-stack__reader {
+        inset-inline-start: min(50%, calc(100vw - var(--player-menu-clearance) - max(var(--space-4), env(safe-area-inset-left)) - var(--panel-reader-width, 0px) / 2));
     }
 
     .site-shell--paper:has(.floating-panel-stack--reader-visible) .mobile-menu {
         --stack-menu-viewport: calc(100dvh - env(safe-area-inset-top) - var(--space-4));
-        inset-block-end: max(var(--reader-hotbar-viewport-space), calc(var(--player-edge) + var(--size-tap) + var(--space-6)));
-        max-block-size: calc(var(--stack-menu-viewport) - var(--reader-hotbar-viewport-space));
+        --stack-menu-clearance: max(var(--reader-hotbar-viewport-space), calc(var(--player-edge) + var(--mobile-floating-control-size) + var(--space-3)));
+        inset-block-end: var(--stack-menu-clearance);
+        max-block-size: calc(var(--stack-menu-viewport) - var(--stack-menu-clearance));
     }
 
     .site-shell--paper:has(.floating-panel-stack--shared) .mobile-menu {
-        inset-block-end: var(--panel-stack-viewport-space);
-        max-block-size: calc(var(--stack-menu-viewport) - var(--panel-stack-viewport-space));
-    }
-
-    .site-shell--paper:has(.floating-panel-stack--reader-visible.floating-panel-stack--reader-raised) .mobile-menu {
-        inset-block-end: calc(var(--reader-hotbar-viewport-space) + var(--size-tap) + var(--space-6));
-        max-block-size: calc(var(--stack-menu-viewport) - var(--reader-hotbar-viewport-space) - var(--size-tap) - var(--space-6));
+        --stack-menu-clearance: var(--panel-stack-viewport-space);
     }
 }
 

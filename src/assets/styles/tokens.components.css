@@ -29,7 +29,7 @@
     /* One control/timeline row on desktop; copy uses its natural two lines. */
     --player-viewport-space: calc(var(--player-edge) + var(--player-control-size) + 2 * var(--player-padding) + var(--space-2));
     /* Room alongside the fixed mobile-menu toggle, including its tap target and gutter. */
-    --player-menu-clearance: calc(var(--space-16) + var(--space-6));
+    --player-menu-clearance: calc(max(var(--space-4), env(safe-area-inset-right)) + var(--mobile-floating-control-size) + var(--space-4));
 }
 
 @media (min-width: 768px) {

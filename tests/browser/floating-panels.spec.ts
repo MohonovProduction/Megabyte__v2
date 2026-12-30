@@ -130,7 +130,7 @@ test('PDF hot bar stacks behind a playing podcast, previews with hover and swaps
     await expect(host).toBeAttached()
 })
 
-test('solo hot bar stays centered on narrow and wide screens without crossing the mobile menu', async ({page}) => {
+test('solo hot bar shares the mobile menu baseline, stays centered whenever it fits and never crosses the toggle', async ({page}) => {
     await fixture(page)
     await page.goto('/paper-materials/newspaper/1')
     const stack = page.locator('.floating-panel-stack')
@@ -148,8 +148,10 @@ test('solo hot bar stays centered on narrow and wide screens without crossing th
             const box = menu?.getBoundingClientRect()
             const overlap = Boolean(menu?.offsetWidth && box && bar.right > box.left && bar.left < box.right &&
                 bar.bottom > box.top && bar.top < box.bottom)
-            return Math.abs((bar.left + bar.right) / 2 - window.innerWidth / 2) <= 2 &&
-                !overlap && (!menu?.offsetWidth || !box || Math.abs(bar.height-box.height)<=.5) &&
+            const gap=Number.parseFloat(getComputedStyle(node).getPropertyValue('--space-4'))
+            const target=menu?.offsetWidth&&box?Math.min(window.innerWidth/2,box.left-gap-bar.width/2):window.innerWidth/2
+            return Math.abs((bar.left + bar.right) / 2 - target) <= 2 &&
+                !overlap && (!menu?.offsetWidth || !box || Math.abs(bar.height-box.height)<=.5 && Math.abs(bar.bottom-box.bottom)<=.5) &&
                 document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
         })).toBe(true)
     }
@@ -175,7 +177,8 @@ test.describe('unacknowledged cookie notice',()=>{
     await page.goto('/podcasts/1')
     const banner=page.locator('.cookie-banner')
     await expect(banner).toHaveCSS('opacity','1')
-    const initial=(await banner.boundingBox())!.y
+    const baseline=(await banner.boundingBox())!
+    const initial=baseline.y
     // Confirm the real token contract. Software-rendered Linux WebKit can
     // emit only a handful of frames in 320ms; stretch the test's local
     // timing (not production) so the same geometry assertions are sampled.
@@ -226,7 +229,7 @@ test.describe('unacknowledged cookie notice',()=>{
       // on the actual native clock. Keep all order/alignment/no-overlap
       // assertions on these real-time frames, including the final handoff.
       expect(frames.every(f=>f.panelTop===null||f.bottom<=f.panelTop+1)).toBe(true)
-      expect(frames.every(f=>Math.abs(f.x+f.width/2-f.viewport/2)<=1)).toBe(true)
+      expect(frames.every(f=>Math.abs(f.x-baseline.x)<=1&&Math.abs(f.width-baseline.width)<=1)).toBe(true)
       const positions=frames.flatMap(f=>f.panelTop===null?[]:[f.panelTop])
       const noticePositions=frames.map(f=>f.y)
       if(frames===entering) {
@@ -754,4 +757,108 @@ test.describe('unacknowledged cookie notice',()=>{
     await expect(banner).toBeVisible()
     await expect.poll(clears).toBe(true)
   })
+})
+
+test('stack hover, hover reversal and exchange have restrained real spring crests',async({page},testInfo)=>{
+    test.skip(testInfo.project.name!=='desktop','Touch exchange is exercised by the native tap test.')
+    await page.addInitScript(()=>localStorage.removeItem('megabyte-cookie-notice-v1'))
+    await fixture(page)
+    await page.goto('/podcasts/1')
+    await page.getByRole('button',{name:'Слушать последний выпуск: Проверочный подкаст'}).click()
+    await navigate(page,'На бумаге')
+    await page.getByRole('link',{name:/Проверочный выпуск/}).click()
+    await expect(page.getByRole('group',{name:'Режим просмотра'})).toBeVisible()
+    await page.locator('.pdf-reader__toolbar').scrollIntoViewIfNeeded()
+    const shell=page.locator('.floating-panel-stack')
+    await expect(shell).toHaveClass(/floating-panel-stack--shared/)
+    await expect.poll(()=>shell.evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.playState==='running').length)).toBe(0)
+    await expect(page.locator('.cookie-banner')).toHaveCSS('opacity','1')
+    const painted=await shell.evaluate(async host=>{
+      const button=host.querySelector<HTMLButtonElement>('.floating-panel-stack__switch')!
+      const player=host.querySelector<HTMLElement>('.mini-player--managed')!
+      const reader=host.querySelector<HTMLElement>('#pdf-hotbar-host')!
+      const notice=document.querySelector<HTMLElement>('.cookie-banner')!
+      const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+      const violations:number[]=[]
+      async function record(action:()=>void) {
+        action()
+        const start=performance.now()
+        let stable=0
+        while(performance.now()-start<3000){
+          await frame()
+          const bottom=notice.getBoundingClientRect().bottom
+          const top=Math.min(player.getBoundingClientRect().top,reader.getBoundingClientRect().top)
+          if(bottom>top+1)violations.push(bottom-top)
+          const moving=host.getAnimations({subtree:true}).some(a=>a.playState==='running')
+          stable=moving?0:stable+1
+          if(stable>=3)break
+        }
+      }
+      await record(()=>button.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'mouse'})))
+      await record(()=>button.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'})))
+      await record(()=>button.click())
+      await record(()=>button.click())
+      return violations
+    })
+    expect(painted).toEqual([])
+    const trace=await shell.evaluate(async host=>{
+      const card=host.querySelector<HTMLElement>('.floating-panel-stack__player')!
+      const button=host.querySelector<HTMLButtonElement>('.floating-panel-stack__switch')!
+      const shift=()=>new DOMMatrixReadOnly(getComputedStyle(card).transform).m42
+      const scale=()=>new DOMMatrixReadOnly(getComputedStyle(card).transform).m11
+      const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+      const find=()=>card.getAnimations().find(a=>(a as CSSTransition).transitionProperty==='transform')
+      async function start(action:()=>void,previous?:Animation){
+        const before=shift()
+        action()
+        let next:Animation|undefined
+        for(let i=0;i<25;i++){
+          await Promise.resolve()
+          void getComputedStyle(card).transform
+          const a=find()
+          if(a&&a!==previous){next=a;break}
+          await frame()
+        }
+        if(!next)throw new Error('No native stack transform transition')
+        next.pause();await next.ready
+        next.currentTime=0
+        return {before,animation:next,first:shift()}
+      }
+      function sample(a:Animation) {
+        const duration=Number(a.effect!.getTiming().duration)
+        const ys:number[]=[],scales:number[]=[]
+        for(let i=0;i<=40;i++) {
+          a.currentTime=duration*i/40
+          ys.push(shift());scales.push(scale())
+        }
+        return {duration,ys,scales,width:card.offsetWidth,height:card.offsetHeight}
+      }
+      const hover=await start(()=>button.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'mouse'})))
+      const entry=sample(hover.animation)
+      // Reverse from the moving crest, not a fully landed card. A native
+      // transition's first frame must equal the interrupted painted matrix.
+      const crest=entry.ys.indexOf(Math.min(...entry.ys))
+      hover.animation.currentTime=entry.duration*crest/40
+      const exit=await start(()=>button.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'})),hover.animation)
+      const leave=sample(exit.animation)
+      exit.animation.finish();await frame()
+      const swap=await start(()=>button.click(),exit.animation)
+      const exchange=sample(swap.animation)
+      swap.animation.finish();await frame()
+      return {entry,leave,exchange,interruption:{before:exit.before,first:exit.first},settled:shift(),front:host.getAttribute('data-front')}
+    })
+    for(const [name,value,direction] of [['hover',trace.entry,-1],['leave',trace.leave,1],['exchange',trace.exchange,1]] as const) {
+      const settled=value.ys.at(-1)!
+      const shiftCrest=direction===-1?settled-Math.min(...value.ys):Math.max(...value.ys)-settled
+      // Exchange changes scale much more than translation; measure the
+      // actual far edge's excursion, not only the matrix's y component.
+      const scaleCrest=name==='exchange'?(value.scales.at(-1)!-Math.min(...value.scales))*value.width/2:0
+      const crest=Math.max(shiftCrest,scaleCrest)
+      expect(crest,name).toBeGreaterThan(.35)
+      expect(crest,name).toBeLessThanOrEqual(4.1)
+      expect(Math.abs(value.ys.at(-4)!-settled),name).toBeLessThan(.5)
+    }
+    expect(Math.abs(trace.interruption.before-trace.interruption.first)).toBeLessThanOrEqual(1)
+    expect(trace.front).toBe('reader')
+    expect(trace.settled).toBeCloseTo(0,1)
 })

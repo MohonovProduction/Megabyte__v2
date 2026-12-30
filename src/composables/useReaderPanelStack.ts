@@ -3,6 +3,9 @@ import {usePlayerStore} from '@/stores/player'
 import {useReaderPanelsStore} from '@/stores/readerPanels'
 import {useReaderHotbarReveal} from '@/motion/readerReveal'
 import {previewFrontScale, rearPanelScale, type PanelSize} from '@/utils/floatingPanels'
+import {resolveMotionTokens} from '@/motion/tokens'
+import {surfaceRevealFrames} from '@/motion/presets'
+import {subscribeMotionPreferences} from '@/motion/preferences'
 
 type Panel = 'player' | 'reader'
 
@@ -17,7 +20,7 @@ export function useReaderPanelStack(paperIssue: Readonly<Ref<boolean>>) {
     const readerSize = ref<PanelSize>({width: 0, height: 0})
     const inset = ref(0)
     const previewInset = ref(0)
-    const readerNeedsLift = ref(false)
+    const stackMotion = ref<Record<string,string>>({})
     const front = ref<Panel>('player')
     const preview = ref(false)
     const hasPlayer = computed(() => Boolean(player.track))
@@ -29,7 +32,6 @@ export function useReaderPanelStack(paperIssue: Readonly<Ref<boolean>>) {
     const playerInteractive = computed(() => hasPlayer.value && !fullscreen.value && (!shared.value || front.value === 'player'))
     const readerInteractive = computed(() => readerVisible.value && (!shared.value || front.value === 'reader'))
     const switchLabel = computed(() => front.value === 'player' ? 'Показать навигацию по PDF' : 'Показать плеер')
-    const raisedReader = computed(() => !hasPlayer.value && readerNeedsLift.value)
     useReaderHotbarReveal(readerCard,readerVisible,fullscreen,paperIssue)
 
     function measure() {
@@ -43,19 +45,60 @@ export function useReaderPanelStack(paperIssue: Readonly<Ref<boolean>>) {
         }
         playerSize.value = size(podcastCard.value)
         readerSize.value = size(readerCard.value)
-
-        // Normally the solo PDF bar is exactly centered. On narrow phones only,
-        // raise it if its measured width would actually intersect the menu button.
-        const menu = host.closest('.site-shell')?.querySelector<HTMLElement>('.mobile-menu-button')
-        const hostBox = host.getBoundingClientRect()
-        readerNeedsLift.value = Boolean(menu?.offsetWidth && readerSize.value.width &&
-            hostBox.left + hostBox.width / 2 + readerSize.value.width / 2 + inset.value > menu.getBoundingClientRect().left)
     }
 
     const playerRear = computed(() => rearPanelScale(playerSize.value, readerSize.value, inset.value))
     const readerRear = computed(() => rearPanelScale(readerSize.value, playerSize.value, inset.value))
     const playerPreview = computed(() => rearPanelScale(playerSize.value, readerSize.value, previewInset.value))
     const readerPreview = computed(() => rearPanelScale(readerSize.value, playerSize.value, previewInset.value))
+
+    function configureMotion() {
+        const host = shell.value
+        if (!host) return
+        const tokens = resolveMotionTokens(host)
+        const style = getComputedStyle(host)
+        // The target shift is a resolved length even when the token is a calc.
+        // Measure with a CSS length rather than parsing the text of the token.
+        function length(name:string) {
+            const probe=document.createElement('span')
+            probe.style.cssText=`position:absolute;visibility:hidden;block-size:var(${name});inline-size:0`
+            host!.append(probe)
+            const value=probe.getBoundingClientRect().height
+            probe.remove()
+            return value
+        }
+        const peek=length('--panel-stack-peek')
+        const lift=length('--panel-stack-preview-lift')
+        const values:Record<string,string>={}
+        // This watch runs before Vue patches the new role. Retarget from
+        // the currently painted matrix, including interrupted native transitions.
+        for (const id of ['player','reader'] as const) {
+            const card=id==='player'?podcastCard.value:readerCard.value
+            const size=id==='player'?playerSize.value:readerSize.value
+            if (!card) continue
+            const current=getComputedStyle(card).transform
+            const matrix=current==='none'?new DOMMatrixReadOnly():new DOMMatrixReadOnly(current)
+            const frontCard=front.value===id
+            const scale=!shared.value?1:frontCard
+                ?preview.value?previewFrontScale(size,previewInset.value):1
+                :id==='player'?(preview.value?playerPreview.value:playerRear.value)
+                    :(preview.value?readerPreview.value:readerRear.value)
+            const shift=shared.value&&frontCard?-(peek+(preview.value?lift:0)):0
+            // Bound the crest against real displacement of the top and side
+            // edges, not just translate, since rear cards shrink appreciably.
+            const scaleDelta=Math.abs(scale-matrix.m11)
+            const travel=Math.max(Math.abs(shift-matrix.m42)+scaleDelta*size.height,
+                scaleDelta*size.width/2)
+            const plan=surfaceRevealFrames(tokens,travel)
+            const linear=`linear(${plan.progress.map(p=>Number(p.toFixed(5))).join(', ')})`
+            const supportsSpring=CSS.supports('transition-timing-function',linear)
+            values[`--panel-${id}-motion-duration`]=(supportsSpring?plan.duration:tokens.spatialPanel*1000)+'ms'
+            values[`--panel-${id}-motion-easing`]=supportsSpring?linear:style.getPropertyValue('--motion-symmetric').trim()
+        }
+        stackMotion.value=values
+    }
+
+    watch([shared,front,preview,playerSize,readerSize],configureMotion,{flush:'pre'})
 
     const geometry = computed(() => {
         const targetIsReader = front.value === 'player'
@@ -71,6 +114,8 @@ export function useReaderPanelStack(paperIssue: Readonly<Ref<boolean>>) {
             '--panel-player-front-preview-scale': previewFrontScale(playerSize.value, previewInset.value),
             '--panel-reader-front-preview-scale': previewFrontScale(readerSize.value, previewInset.value),
             '--panel-switch-width': targetSize.width * targetScale + 'px',
+            '--panel-reader-width': readerSize.value.width + 'px',
+            ...stackMotion.value,
         }
     })
 
@@ -99,19 +144,22 @@ export function useReaderPanelStack(paperIssue: Readonly<Ref<boolean>>) {
     }
 
     let observer: ResizeObserver | undefined
+    let unsubscribe: (()=>void) | undefined
     onMounted(() => {
         observer = new ResizeObserver(measure)
         for (const element of [shell.value, podcastCard.value, readerCard.value]) {
             if (element) observer.observe(element)
         }
         window.addEventListener('resize', measure, {passive: true})
+        unsubscribe=subscribeMotionPreferences(configureMotion)
         measure()
     })
     onScopeDispose(() => {
+        unsubscribe?.()
         observer?.disconnect()
         window.removeEventListener('resize', measure)
     })
 
     return {shell, podcastCard, readerCard, hasPlayer, fullscreen, readerVisible, shared, front, preview,
-        playerInteractive, readerInteractive, switchLabel, raisedReader, geometry, reveal, hidePreview, swap}
+        playerInteractive, readerInteractive, switchLabel, geometry, reveal, hidePreview, swap}
 }

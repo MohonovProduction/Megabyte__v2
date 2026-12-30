@@ -1,14 +1,15 @@
 import {onMounted, onScopeDispose} from 'vue'
 import {surfaceRevealFrames} from './presets'
-import {resolveMotionTokens} from './tokens'
+import {resolveMotionTokens,seconds} from './tokens'
 import {currentMotionPreferences, subscribeMotionPreferences} from './preferences'
 import {useLeavingPresence} from './presence'
 
 /** A local transform/opacity owner. Native WAAPI retains the final frame until
  * native Vue removal; freeing a CSS transition class at the end could flash in
  * WebKit. It never writes layout height, horizontal centering or scale. */
-export function useSurfaceReveal(options: { direction: 'down' | 'up'; leaveMarker?: string; menu?: boolean }) {
-  const sign=options.direction==='down'?-1:1
+export function useSurfaceReveal(options: { direction: 'down' | 'up' | (()=>'down'|'up'); leaveMarker?: string; menu?: boolean; anticipatedExit?: boolean }) {
+  const direction=()=>typeof options.direction==='function'?options.direction():options.direction
+  const sign=()=>direction()==='down'?-1:1
   const presence = useLeavingPresence()
   const jobs = new Map<HTMLElement, {animations:Animation[]; finish:()=>void}>()
   let unsubscribe: (()=>void) | undefined
@@ -33,7 +34,7 @@ export function useSurfaceReveal(options: { direction: 'down' | 'up'; leaveMarke
     // The element may not be inserted yet; CSS resolves this central token when
     // it joins the tree. Enter overwrites it before the first painted frame.
     if (!element.style.transform&&!currentMotionPreferences().reduced) {
-      element.style.transform=`translateY(calc(${sign} * var(--motion-surface-reveal-offset)))`
+      element.style.transform=`translateY(calc(${sign()} * var(--motion-surface-reveal-offset)))`
       element.style.opacity='0'
     }
   }
@@ -51,15 +52,16 @@ export function useSurfaceReveal(options: { direction: 'down' | 'up'; leaveMarke
     const style=getComputedStyle(el)
     const fromTransform=style.transform
     const fromOpacity=style.opacity
-    const exitOffset = Number.parseFloat(style.getPropertyValue('--space-2'))
-    const toTransform=entering?'none':`translateY(${sign*exitOffset}px)`
+    const exitOffset = options.anticipatedExit?tokens.surfaceReveal.offset:Number.parseFloat(style.getPropertyValue('--space-2'))
+    const toTransform=entering?'none':`translateY(${sign()*exitOffset}px)`
     const toOpacity=entering?'1':'0'
     const reduced=currentMotionPreferences().reduced
-    const easing=options.menu&&!entering?style.getPropertyValue('--motion-symmetric').trim():`cubic-bezier(${tokens.spatialEasing.join(',')})`
-    const fromY=fromTransform==='none'?0:new DOMMatrixReadOnly(fromTransform).m42
+    const easing=options.anticipatedExit&&!entering?style.getPropertyValue('--motion-sheet-exit-easing').trim():options.menu&&!entering?style.getPropertyValue('--motion-symmetric').trim():`cubic-bezier(${tokens.spatialEasing.join(',')})`
+    const fromY=options.anticipatedExit&&entering&&Number(fromOpacity)===0?sign()*tokens.surfaceReveal.offset:fromTransform==='none'?0:new DOMMatrixReadOnly(fromTransform).m42
     const entrance=surfaceRevealFrames(tokens,fromY,reduced || !entering)
-    const exitDuration=(options.menu?tokens.spatialExit:tokens.spatialList)*1000
-    const alphaDuration=(options.menu&&entering?tokens.spatialPanel:tokens.spatialExit)*1000
+    const exitDuration=options.anticipatedExit?seconds(name=>style.getPropertyValue(name),'--motion-sheet-exit-duration')*1000:(options.menu?tokens.spatialExit:tokens.spatialList)*1000
+    const alphaDuration=options.anticipatedExit?(entering?entrance.duration:exitDuration):(options.menu&&entering?tokens.spatialPanel:tokens.spatialExit)*1000
+    const alphaEasing=options.anticipatedExit&&!entering?style.getPropertyValue('--motion-sheet-exit-opacity-easing').trim():easing
     const animations:Animation[]=[]
     const finish=()=>{
       if (jobs.get(el)?.finish!==finish) return
@@ -78,7 +80,7 @@ export function useSurfaceReveal(options: { direction: 'down' | 'up'; leaveMarke
     const transformFrames=entering ? entrance.progress.map(p=>({transform:`translateY(${fromY*(1-p)}px)`}))
       : [{transform:fromTransform},{transform:toTransform}]
     animations.push(el.animate(transformFrames,{duration:entering?entrance.duration:exitDuration,easing:entering?'linear':easing,fill:'both'}))
-    animations.push(el.animate([{opacity:fromOpacity},{opacity:toOpacity}],{duration:alphaDuration,easing,fill:'both'}))
+    animations.push(el.animate([{opacity:fromOpacity},{opacity:toOpacity}],{duration:alphaDuration,easing:alphaEasing,fill:'both'}))
     const time=document.timeline.currentTime
     if (time!=null) for (const animation of animations) animation.startTime=time
     void Promise.allSettled(animations.map(animation=>animation.finished)).then(finish)
