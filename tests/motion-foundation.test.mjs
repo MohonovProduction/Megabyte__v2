@@ -29,6 +29,7 @@ test('motion runtime consumes central token values and converts CSS time units',
   assert.equal(tokens.control.releaseDuration, 0.24)
   assert.equal(tokens.control.releaseBounce, 0.15)
   assert.equal(tokens.contentSwap, .18)
+  assert.deepEqual(tokens.model, {idlePeriod:4.8, inertiaDecay:.18})
   assert.equal(tokens.spatialPanel, .4)
   assert.equal(tokens.spatialList, .32)
   assert.equal(tokens.spatialExit, .18)
@@ -57,6 +58,7 @@ test('role-specific springs, feedback and shrink preparation are independent', (
 
 test('reduced motion is instant even when a candidate scope overrides CSS values', () => {
   const tokens = readMotionTokens(reader(true))
+  assert.deepEqual(tokens.model, {idlePeriod:0, inertiaDecay:0})
   assert.equal(tokens.control.hoverScale, 1)
   assert.equal(tokens.control.pressScale, 1)
   assert.equal(tokens.contentSwap, 0)

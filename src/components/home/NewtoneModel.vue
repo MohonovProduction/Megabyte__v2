@@ -17,12 +17,14 @@ const cover = computed(() => webUrl(props.release.cover))
 const preview = computed(() => cover.value ? paperCover(cover.value, 'hero') : undefined)
 const coverFailed = ref(false)
 let visible = false
+let inViewport = false
+let animationObserver: IntersectionObserver | undefined
 let observer: IntersectionObserver | undefined
 let resizeObserver: ResizeObserver | undefined
 let controller: AbortController | undefined
 let scene: NewtoneScene | undefined
 let disposed = false
-let pointer: {id: number; x: number; y: number; startX: number; startY: number; touch: boolean; dragging: boolean} | undefined
+let pointer: {id: number; x: number; y: number; startX: number; startY: number; touch: boolean; dragging: boolean; time: number; vx: number; vy: number} | undefined
 let suppressClick = false
 
 function cleanScene() {
@@ -47,6 +49,7 @@ async function load() {
     const next = await createNewtoneScene(target, url, request.signal)
     if (request.signal.aborted || disposed) { next.dispose(); return }
     scene = next
+    syncActive()
     state.value = 'ready'
   } catch {
     if (!request.signal.aborted) state.value = 'fallback'
@@ -61,12 +64,20 @@ function lostContext(event: Event) {
   }
 }
 function resize() { if (visible && !document.hidden) scene?.resize() }
+function syncActive() {
+  scene?.setActive(inViewport && !document.hidden)
+  resize()
+}
+function focusModel(event: FocusEvent) {
+  if ((event.currentTarget as HTMLElement).matches(':focus-visible')) scene?.beginInteraction()
+}
 function pointerDown(event: PointerEvent) {
-  if (!event.isPrimary) { pointer = undefined; suppressClick = true; return }
+  if (!event.isPrimary) { pointer = undefined; scene?.beginInteraction(); suppressClick = true; return }
   suppressClick = false
   if (!scene || event.button !== 0) return
+  scene.beginInteraction()
   pointer = {id:event.pointerId, x:event.clientX, y:event.clientY, startX:event.clientX,
-    startY:event.clientY, touch:event.pointerType === 'touch', dragging:false}
+    startY:event.clientY, touch:event.pointerType === 'touch', dragging:false, time:event.timeStamp, vx:0, vy:0}
 }
 function pointerMove(event: PointerEvent) {
   const p = pointer
@@ -81,12 +92,22 @@ function pointerMove(event: PointerEvent) {
     if (target.hasPointerCapture?.(event.pointerId) === false && event.isTrusted) target.setPointerCapture(event.pointerId)
   }
   const width = Math.max(1, host.value?.clientWidth ?? 1)
-  scene.rotate((event.clientX - p.x) / width * Math.PI * 2, p.touch ? 0 : (event.clientY - p.y) / width * Math.PI)
-  p.x = event.clientX; p.y = event.clientY
+  const turnX = (event.clientX - p.x) / width * Math.PI * 2
+  const turnY = p.touch ? 0 : (event.clientY - p.y) / width * Math.PI
+  const elapsed = Math.max(8, event.timeStamp - p.time) / 1000
+  p.vx = p.vx * .35 + turnX / elapsed * .65
+  p.vy = p.vy * .35 + turnY / elapsed * .65
+  scene.rotate(turnX, turnY)
+  p.x = event.clientX; p.y = event.clientY; p.time = event.timeStamp
 }
 function pointerEnd(event: PointerEvent) {
+  // Native touch initially captures on the canvas. Moving capture to the
+  // link bubbles a lostpointercapture from that child, not from our owner.
+  if (event.type === 'lostpointercapture' && event.target !== event.currentTarget) return
   if (pointer?.id !== event.pointerId) return
+  const p = pointer
   if (event.type === 'pointercancel') suppressClick = true
+  if (event.type === 'pointerup' && p.dragging && event.timeStamp - p.time < 100) scene?.release(p.vx, p.vy)
   pointer = undefined
 }
 function click(event: MouseEvent) {
@@ -117,16 +138,23 @@ onMounted(() => {
       if (visible) { void load(); resize() }
     }, {rootMargin:'160px'})
     observer.observe(host.value)
+    // Preload at 160px, but never run the idle/inertia frame loop offscreen.
+    animationObserver = new IntersectionObserver(([entry]) => {
+      inViewport = entry.isIntersecting && entry.intersectionRatio > 0
+      syncActive()
+    })
+    animationObserver.observe(host.value)
   }
   resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(host.value)
-  document.addEventListener('visibilitychange', resize)
+  document.addEventListener('visibilitychange', syncActive)
 })
 onScopeDispose(() => {
   disposed = true
   observer?.disconnect()
+  animationObserver?.disconnect()
   resizeObserver?.disconnect()
-  document.removeEventListener('visibilitychange', resize)
+  document.removeEventListener('visibilitychange', syncActive)
   cleanScene()
 })
 </script>
@@ -137,7 +165,7 @@ onScopeDispose(() => {
                 :to="paperIssuePath('newton', release.id)" :aria-label="`Читать выпуск — ${release.title}`"
                 :aria-description="state === 'ready' ? 'Перетаскивайте для вращения или используйте стрелки; Home возвращает исходный ракурс.' : undefined"
                 draggable="false" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerEnd"
-                @pointercancel="pointerEnd" @lostpointercapture="pointerEnd" @click.capture="click" @keydown="key" @dragstart.prevent>
+                @pointercancel="pointerEnd" @lostpointercapture="pointerEnd" @click.capture="click" @focus="focusModel" @keydown="key" @dragstart.prevent>
       <div v-if="state !== 'ready'" class="newtone-model__fallback tw:grid tw:place-items-center">
         <DecodedImage v-if="cover && !coverFailed" :src="preview?.src ?? cover" :srcset="preview?.srcset"
                       :sizes="preview?.sizes" :fallback-src="preview ? cover : undefined"

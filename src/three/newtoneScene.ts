@@ -1,19 +1,32 @@
 import {
   AmbientLight, Box3, CanvasTexture, Color, DirectionalLight, Group, Mesh,
-  MeshStandardMaterial, OrthographicCamera, Scene, SRGBColorSpace, Texture,
+  MeshStandardMaterial, PerspectiveCamera, RectAreaLight, Euler, Quaternion, Scene, SRGBColorSpace, Texture,
   Vector3, WebGLRenderer,
 } from 'three'
+import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js'
+import {subscribeMotionPreferences} from '@/motion/preferences'
+import {resolveMotionTokens} from '@/motion/tokens'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import modelUrl from '@/assets/models/newtone.glb?url'
 
 // Physical model constants, not interface motion/spacing tokens.
 const COVER_TEXTURE_LIMIT = 1536
-const INITIAL = {x: 0.08, y: -0.32, z: -0.18}
+// Match the supplied 70° perspective reference: top recedes, right edge
+// approaches the viewer, with a slight counterclockwise roll.
+const INITIAL = {x: -.18, y: -.29, z: .08}
+const FIELD_OF_VIEW = 70
+const IDLE_AMPLITUDE = .105 // radians, about six degrees either way
+const MAX_INERTIA_SPEED = 4 // radians per second
+const STOP_SPEED = .015
 const MAX_PITCH = Math.PI * 0.42
+let areaLightReady = false
 
 export interface NewtoneScene {
   resize: () => void
+  setActive: (active: boolean) => void
+  beginInteraction: () => void
   rotate: (dx: number, dy: number) => void
+  release: (vx: number, vy: number) => void
   reset: () => void
   dispose: () => void
 }
@@ -54,26 +67,119 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
   renderer.setClearColor(0, 0)
   renderer.outputColorSpace = SRGBColorSpace
   const scene = new Scene()
-  const camera = new OrthographicCamera(-1, 1, 1, -1, .01, 10)
-  camera.position.set(0, 0, 3)
+  const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, .01, 10)
   const pivot = new Group()
   scene.add(pivot)
-  scene.add(new AmbientLight(0xffffff, 1.15))
-  const key = new DirectionalLight(0xffffff, 1.35)
-  key.position.set(-3, 4, 3)
-  scene.add(key)
-  const fill = new DirectionalLight(0xffffff, .95)
-  fill.position.set(2, 1, -4)
-  scene.add(fill)
+  // The actual Blender scene contains Softbox, Strip and Rim rectangular
+  // emitters. Convert the source positions (Z-up -> Y-up), orientation and
+  // dimensions; keep lights stationary while the user rotates the magazine.
+  // Three's light units differ from Blender's: calibrate their radiance
+  // together against the reference instead of copying watts as intensity.
+  if (!areaLightReady) {
+    RectAreaLightUniformsLib.init()
+    areaLightReady = true
+  }
+  scene.add(new AmbientLight(0xffffff, .55))
+  const diffuse = new DirectionalLight(0xffffff, 2.0)
+  diffuse.position.set(2, 1, 3)
+  scene.add(diffuse)
+  const frameRotation = new Quaternion().setFromEuler(new Euler(INITIAL.x, INITIAL.y, INITIAL.z, 'YXZ'))
+  const blenderToThree = new Quaternion().setFromAxisAngle(new Vector3(1,0,0), -Math.PI / 2)
+  function studioLight(position: [number,number,number], angles: [number,number,number],
+                       width: number, height: number, watts: number) {
+    const light = new RectAreaLight(0xffffff, watts * .17 / (Math.PI * width * height), width, height)
+    light.position.set(...position).applyQuaternion(blenderToThree).applyQuaternion(frameRotation)
+    light.quaternion.setFromEuler(new Euler(...angles, 'ZYX')).premultiply(blenderToThree).premultiply(frameRotation)
+    scene.add(light)
+  }
+  studioLight([-.21,-.37,.13], [1.239034,.457406,-.667210], .082,.42,4.19677)
+  studioLight([.20,-.35,-.08], [1.779750,-.352809,.446007], .035,.36,1.01408)
+  studioLight([.19,.29,.17], [1.081594,.357194,2.377557], .095,.40,3.63887)
   const materials = new Set<MeshStandardMaterial>()
   const textures = new Set<Texture>()
   let disposed = false
   let radius = 1
   let pitch = INITIAL.x, yaw = INITIAL.y
+  let active = false, reduced = false, interacted = false
+  let idlePeriod = 0, inertiaDecay = 0
+  let idleElapsed = 0, lastFrame = 0, frame = 0
+  let vx = 0, vy = 0
+  let unsubscribe: (() => void) | undefined
+
+  function stopFrame() {
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+    lastFrame = 0
+  }
+
+  function applyRotation(dx: number, dy: number) {
+    yaw = (yaw + dx) % (2 * Math.PI)
+    const next = pitch + dy
+    pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, next))
+    if (pitch !== next) vy = 0
+  }
+
+  function shouldAnimate() {
+    return active && !reduced && !disposed && !signal.aborted &&
+      ((!interacted && idlePeriod > 0) || Math.hypot(vx, vy) > STOP_SPEED)
+  }
+
+  function schedule() {
+    if (!frame && shouldAnimate()) frame = requestAnimationFrame(tick)
+  }
+
+  function tick(now: number) {
+    frame = 0
+    if (!shouldAnimate()) { lastFrame = 0; return }
+    // No jump after the tab/observer was suspended or the GPU was busy.
+    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .05) : 0
+    lastFrame = now
+    if (!interacted) {
+      idleElapsed = (idleElapsed + dt) % idlePeriod
+      yaw = INITIAL.y + IDLE_AMPLITUDE * Math.sin(idleElapsed / idlePeriod * Math.PI * 2)
+    } else if (inertiaDecay > 0) {
+      const decay = Math.exp(-dt / inertiaDecay)
+      const travel = inertiaDecay * (1 - decay)
+      applyRotation(vx * travel, vy * travel)
+      vx *= decay; vy *= decay
+      if (Math.hypot(vx, vy) <= STOP_SPEED) vx = vy = 0
+    }
+    draw()
+    if (shouldAnimate()) schedule()
+    else lastFrame = 0
+  }
+
+  function beginInteraction() {
+    interacted = true
+    vx = vy = 0
+    stopFrame()
+  }
+
+  function setActive(next: boolean) {
+    active = next
+    if (!active) {
+      vx = vy = 0
+      stopFrame()
+    } else schedule()
+  }
+
+  function syncMotion(next: {reduced: boolean}) {
+    reduced = next.reduced
+    const tokens = resolveMotionTokens(canvas).model
+    idlePeriod = tokens.idlePeriod
+    inertiaDecay = tokens.inertiaDecay
+    if (reduced) {
+      vx = vy = 0
+      stopFrame()
+      if (!interacted) { idleElapsed = 0; yaw = INITIAL.y; draw() }
+    } else schedule()
+  }
 
   function dispose() {
     if (disposed) return
     disposed = true
+    stopFrame()
+    unsubscribe?.()
     pivot.traverse(object => {
       if (object instanceof Mesh) object.geometry.dispose()
     })
@@ -97,11 +203,14 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
     const width = canvas.clientWidth, height = canvas.clientHeight
     if (!width || !height) return
     const aspect = width / height
-    const half = radius * 1.14 / Math.min(1, aspect)
-    camera.left = -half * aspect
-    camera.right = half * aspect
-    camera.top = half
-    camera.bottom = -half
+    camera.aspect = aspect
+    // Fit the whole bounding sphere in perspective, even at extreme angles.
+    // The tight framing still leaves room for the cover to turn without clipping.
+    const vertical = FIELD_OF_VIEW * Math.PI / 360
+    const horizontal = Math.atan(Math.tan(vertical) * aspect)
+    camera.position.set(0, 0, radius * 1.04 / Math.sin(Math.min(vertical, horizontal)))
+    camera.near = Math.max(.001, camera.position.z - radius * 1.2)
+    camera.far = camera.position.z + radius * 2
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(width, height, false)
@@ -141,14 +250,25 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
     radius = size.length() / 2
     if (renderer.getContext().isContextLost()) throw new Error('Magazine WebGL context lost')
     resize()
+    unsubscribe = subscribeMotionPreferences(syncMotion)
     return {
       resize,
+      setActive,
+      beginInteraction,
       rotate(dx, dy) {
-        yaw = (yaw + dx) % (2 * Math.PI)
-        pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch + dy))
+        beginInteraction()
+        applyRotation(dx, dy)
         draw()
       },
-      reset() { pitch = INITIAL.x; yaw = INITIAL.y; draw() },
+      release(dx, dy) {
+        if (reduced || !active || inertiaDecay <= 0) return
+        const speed = Math.hypot(dx, dy)
+        if (!Number.isFinite(speed) || speed <= STOP_SPEED) return
+        const factor = Math.min(1, MAX_INERTIA_SPEED / speed)
+        vx = dx * factor; vy = dy * factor
+        schedule()
+      },
+      reset() { beginInteraction(); pitch = INITIAL.x; yaw = INITIAL.y; draw() },
       dispose,
     }
   } catch (error) {

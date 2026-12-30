@@ -63,6 +63,10 @@ export function readMotionTokens(read: TokenReader) {
       anticipationRatio: bounded(read, '--motion-resize-anticipation-ratio', 0, .2),
       anticipationMax: parseToken(read, '--motion-resize-anticipation-max', pxPattern),
     },
+    model: {
+      idlePeriod: seconds(read, '--motion-model-idle-period'),
+      inertiaDecay: seconds(read, '--motion-model-inertia-decay'),
+    },
     contentSwap: seconds(read, '--motion-content-swap'),
     spatialPanel: seconds(read, '--motion-spatial-panel'),
     spatialList: seconds(read, '--motion-spatial-list'),
