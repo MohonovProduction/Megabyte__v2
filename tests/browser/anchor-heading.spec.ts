@@ -67,7 +67,8 @@ async function checkHeadings(page: Page, hidden: boolean) {
 test('link icon has no mobile layout, accessibility or tab stop at the content breakpoint', async ({page}) => {
   await installFixture(page)
   await page.goto('/about')
-  await expect(page.locator('.anchor-heading')).toHaveCount(5)
+  await expect(page.locator('.anchor-heading')).toHaveCount(4)
+  await expect(page.locator('#official')).toHaveCount(0)
   const heading = page.locator('#formats')
   const button = heading.locator('.anchor-heading__button')
   for (const width of [320, 390, 767, 768, 1440]) {
@@ -122,13 +123,17 @@ test('shared headings keep the same responsive behavior on all production entry 
   test.setTimeout(60_000)
   await installFixture(page)
   for (const [path, id] of [
-    ['/', 'feed-title'], ['/about', 'official'], ['/authors/1', 'author-publications-title'],
+    ['/', 'feed-title'], ['/about', 'formats'], ['/legal', 'official'], ['/authors/1', 'author-publications-title'],
     ['/podcasts', 'podcast-series-heading'], ['/podcasts/1', 'episodes'], ['/publication/1', 'related-title'],
     ['/showcase.html', 'anchor-heading-demo'],
   ]) {
     await page.setViewportSize({width: 390, height: 844})
     await page.goto(path)
     await expect(page.locator(`#${id}`)).toBeVisible()
+    if (path === '/legal') {
+      await expect(page.locator('#cookie-policy-title')).toBeVisible()
+      await expect(page.locator('.anchor-heading')).toHaveCount(2)
+    }
     await checkHeadings(page, true)
     await page.setViewportSize({width: 1440, height: 900})
     await checkHeadings(page, false)
