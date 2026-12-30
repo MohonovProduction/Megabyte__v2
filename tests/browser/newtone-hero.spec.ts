@@ -19,7 +19,8 @@ async function fixture(page: Page, options: {failOriginal?: boolean; delay?: num
   await page.route('**/*', async route => {
     const url = new URL(route.request().url())
     if (url.hostname === '127.0.0.1') return route.continue()
-    if (url.pathname === '/_next/image') return route.fulfill({body:image,contentType:'image/png'})
+    if (url.pathname === '/_next/image') return route.fulfill({contentType:'image/svg+xml',
+      body:'<svg xmlns="http://www.w3.org/2000/svg" width="430" height="540" viewBox="0 0 430 540"><rect width="430" height="540" fill="#ddd"/></svg>'})
     if (url.hostname === 'storage.yandexcloud.net') {
       if (options.failOriginal) return route.fulfill({status:403})
       return route.fulfill({body:image,contentType:'image/png',headers:cors})
@@ -78,6 +79,16 @@ test('NewTone latest issue remains independent of the exact 5/4/2 archive grid',
     await expect(cards.first()).toHaveAttribute('href','/paper-materials/newtone/99')
     await expect(cards.last()).toHaveAttribute('href','/paper-materials/newtone/'+(100-count))
     await expect(cards.first().locator('.editorial-meta')).toContainText('2025')
+    await grid.scrollIntoViewIfNeeded()
+    await expect(cards.first().locator('img')).toHaveClass(/decoded-image--ready/)
+    // A previous desktop caption measurement must not set an implicit min
+    // track and make a portrait cover overflow after resizing down to phone.
+    await expect.poll(() => cards.evaluateAll(elements => Math.max(...elements.map(el => {
+      const card=el.getBoundingClientRect()
+      const img=el.querySelector('img')!.getBoundingClientRect()
+      const copy=el.querySelector('.editorial-card__copy')!.getBoundingClientRect()
+      return Math.max(img.right-card.right, card.left-img.left, Math.abs(copy.left-img.left),Math.abs(copy.width-img.width))
+    })))).toBeLessThan(1.1)
     await expect(link).toBeAttached()
     const rows = await cards.evaluateAll(elements => elements.map(el => el.getBoundingClientRect().top))
     expect(new Set(rows.map(Math.round)).size).toBe(1)
