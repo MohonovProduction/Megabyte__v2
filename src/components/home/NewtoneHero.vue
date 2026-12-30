@@ -31,12 +31,12 @@ async function fetchArchive(offset: number, limit: number): Promise<ContentPage<
 <template>
   <section id="magazine" class="newtone-hero tw:grid tw:gap-heading tw:min-w-0" aria-labelledby="magazine-heading">
     <div class="tw:grid tw:grid-cols-page tw:gap-x-column tw:gap-y-content tw:items-center">
-      <div class="tw:col-span-full tw:content:col-span-4 tw:wide:col-span-6 tw:grid tw:gap-content tw:min-w-0">
+      <div class="tw:col-span-full tw:content:col-span-4 tw:wide:col-start-2 tw:wide:col-span-5 tw:grid tw:gap-content tw:min-w-0">
         <h2 id="magazine-heading" class="newtone-hero__title tw:text-left">NEWTONE</h2>
         <p class="tw:type-body">Вас ждут репортажи и интервью на научно-популярные темы, ответы экспертов на вопросы читателей, рассказы об интересных открытиях, эксклюзивные материалы из закрытых мест, рецензии на популярные книги и фильмы и многое другое.</p>
         <p class="tw:type-body">Печатные издания можно найти на стойках в корпусах Университета ИТМО и библиотеках-партнерах.</p>
       </div>
-      <div class="tw:col-span-full tw:content:col-span-4 tw:wide:col-span-6 tw:grid tw:justify-items-center tw:min-w-0">
+      <div class="tw:col-span-full tw:content:col-span-4 tw:wide:col-start-7 tw:wide:col-span-5 tw:grid tw:justify-items-center tw:min-w-0">
         <NewtoneModel v-if="latest" :key="latest.id" :release="latest"/>
         <div v-else class="newtone-hero__placeholder tw:grid tw:place-items-center" aria-hidden="true">
           <div class="newtone-hero__placeholder-cover" :class="{ 'editorial-shimmer': papers.loading }"/>

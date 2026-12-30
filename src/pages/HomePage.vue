@@ -37,7 +37,7 @@ function paperStatus(type: 'newspaper' | 'newton'): ReleaseHeroStage {
     <FeedSection/>
     <section class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="print-title">
       <AnchorHeading id="print-title" class="editorial-section__heading">На бумаге</AnchorHeading>
-      <div class="print-grid tw:grid tw:grid-cols-1 tw:gap-y-heading tw:gap-x-column">
+      <div class="print-grid tw:grid tw:grid-cols-1 tw:gap-y-section tw:gap-x-column">
         <div v-for="format in formats" :id="format.id" :key="format.type">
           <LatestReleaseHero :id="format.id" :format="format.type" :label="format.label"
                              :cover-to="index => issueRoute(format.type, index)"
