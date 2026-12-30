@@ -69,10 +69,10 @@ function syncActive() {
   resize()
 }
 function focusModel(event: FocusEvent) {
-  if ((event.currentTarget as HTMLElement).matches(':focus-visible')) scene?.beginInteraction()
+  if ((event.currentTarget as HTMLElement).matches(':focus-visible')) scene?.pauseHint()
 }
 function pointerDown(event: PointerEvent) {
-  if (!event.isPrimary) { pointer = undefined; scene?.beginInteraction(); suppressClick = true; return }
+  if (!event.isPrimary) { pointer = undefined; scene?.release(0, 0); suppressClick = true; return }
   suppressClick = false
   if (!scene || event.button !== 0) return
   scene.beginInteraction()
@@ -85,7 +85,7 @@ function pointerMove(event: PointerEvent) {
   const dx = event.clientX - p.startX, dy = event.clientY - p.startY
   if (!p.dragging) {
     if (Math.hypot(dx, dy) < 6) return
-    if (p.touch && Math.abs(dy) > Math.abs(dx)) { pointer = undefined; suppressClick = true; return }
+    if (p.touch && Math.abs(dy) > Math.abs(dx)) { pointer = undefined; scene.release(0, 0); suppressClick = true; return }
     p.dragging = true
     suppressClick = true
     const target = event.currentTarget as HTMLElement
@@ -108,7 +108,12 @@ function pointerEnd(event: PointerEvent) {
   const p = pointer
   if (event.type === 'pointercancel') suppressClick = true
   if (event.type === 'pointerup' && p.dragging && event.timeStamp - p.time < 100) scene?.release(p.vx, p.vy)
+  else scene?.release(0, 0)
   pointer = undefined
+}
+function pointerLeave(event: PointerEvent) {
+  // Before drag capture, a mouse can leave the link without pointerup here.
+  if (pointer?.id === event.pointerId && !pointer.dragging) pointerEnd(event)
 }
 function click(event: MouseEvent) {
   if (suppressClick && event.detail !== 0) { event.preventDefault(); event.stopPropagation() }
@@ -165,7 +170,7 @@ onScopeDispose(() => {
                 :to="paperIssuePath('newton', release.id)" :aria-label="`Читать выпуск — ${release.title}`"
                 :aria-description="state === 'ready' ? 'Перетаскивайте для вращения или используйте стрелки; Home возвращает исходный ракурс.' : undefined"
                 draggable="false" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerEnd"
-                @pointercancel="pointerEnd" @lostpointercapture="pointerEnd" @click.capture="click" @focus="focusModel" @keydown="key" @dragstart.prevent>
+                @pointercancel="pointerEnd" @pointerleave="pointerLeave" @lostpointercapture="pointerEnd" @click.capture="click" @focus="focusModel" @keydown="key" @dragstart.prevent>
       <div v-if="state !== 'ready'" class="newtone-model__fallback tw:grid tw:place-items-center">
         <DecodedImage v-if="cover && !coverFailed" :src="preview?.src ?? cover" :srcset="preview?.srcset"
                       :sizes="preview?.sizes" :fallback-src="preview ? cover : undefined"

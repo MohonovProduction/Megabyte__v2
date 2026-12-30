@@ -25,6 +25,7 @@ export interface NewtoneScene {
   resize: () => void
   setActive: (active: boolean) => void
   beginInteraction: () => void
+  pauseHint: () => void
   rotate: (dx: number, dy: number) => void
   release: (vx: number, vy: number) => void
   reset: () => void
@@ -100,9 +101,11 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
   let disposed = false
   let radius = 1
   let pitch = INITIAL.x, yaw = INITIAL.y
-  let active = false, reduced = false, interacted = false
-  let idlePeriod = 0, inertiaDecay = 0
-  let idleElapsed = 0, lastFrame = 0, frame = 0
+  let active = false, reduced = false, interacted = false, holding = false
+  let idlePeriod = 0, inertiaDecay = 0, returnDelay = 0, returnDuration = 0
+  let idleElapsed = 0, idleAge = 0, lastFrame = 0, frame = 0
+  let returnTimer: number | undefined
+  let returning: {pitch: number; yaw: number; yawDelta: number; elapsed: number} | undefined
   let vx = 0, vy = 0
   let unsubscribe: (() => void) | undefined
 
@@ -119,9 +122,39 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
     if (pitch !== next) vy = 0
   }
 
+  function clearReturnTimer() {
+    if (returnTimer !== undefined) window.clearTimeout(returnTimer)
+    returnTimer = undefined
+  }
+
+  function resumeHint() {
+    returning = undefined
+    pitch = INITIAL.x; yaw = INITIAL.y
+    interacted = false
+    idleAge = idleElapsed = 0
+    draw()
+    schedule()
+  }
+
+  function queueReturn() {
+    clearReturnTimer()
+    if (!active || reduced || disposed || signal.aborted || holding || !interacted ||
+        returning || Math.hypot(vx, vy) > STOP_SPEED || returnDuration <= 0) return
+    returnTimer = window.setTimeout(() => {
+      returnTimer = undefined
+      if (!active || reduced || disposed || signal.aborted || holding) return
+      const angle = INITIAL.y - yaw
+      // Return via the shorter arc even after several full revolutions.
+      const yawDelta = Math.atan2(Math.sin(angle), Math.cos(angle))
+      if (Math.hypot(INITIAL.x - pitch, yawDelta) < .001) { resumeHint(); return }
+      returning = {pitch, yaw, yawDelta, elapsed:0}
+      schedule()
+    }, returnDelay * 1000)
+  }
+
   function shouldAnimate() {
     return active && !reduced && !disposed && !signal.aborted &&
-      ((!interacted && idlePeriod > 0) || Math.hypot(vx, vy) > STOP_SPEED)
+      (!holding && ((!interacted && idlePeriod > 0) || !!returning || Math.hypot(vx, vy) > STOP_SPEED))
   }
 
   function schedule() {
@@ -136,31 +169,60 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
     lastFrame = now
     if (!interacted) {
       idleElapsed = (idleElapsed + dt) % idlePeriod
-      yaw = INITIAL.y + IDLE_AMPLITUDE * Math.sin(idleElapsed / idlePeriod * Math.PI * 2)
+      idleAge = Math.min(idlePeriod / 8, idleAge + dt)
+      const ramp = Math.min(1, idleAge / (idlePeriod / 8))
+      yaw = INITIAL.y + IDLE_AMPLITUDE * Math.sin(idleElapsed / idlePeriod * Math.PI * 2) * ramp * ramp * (3 - 2 * ramp)
+    } else if (returning) {
+      returning.elapsed += dt
+      const t = Math.min(1, returning.elapsed / returnDuration)
+      // C1-continuous, monotonic easing: the object settles into its original
+      // pose rather than overshooting or snapping back.
+      const eased = .5 - .5 * Math.cos(Math.PI * t)
+      yaw = returning.yaw + returning.yawDelta * eased
+      pitch = returning.pitch + (INITIAL.x - returning.pitch) * eased
+      if (t >= 1) { resumeHint(); return }
     } else if (inertiaDecay > 0) {
       const decay = Math.exp(-dt / inertiaDecay)
       const travel = inertiaDecay * (1 - decay)
       applyRotation(vx * travel, vy * travel)
       vx *= decay; vy *= decay
-      if (Math.hypot(vx, vy) <= STOP_SPEED) vx = vy = 0
+      if (Math.hypot(vx, vy) <= STOP_SPEED) { vx = vy = 0; queueReturn() }
     }
     draw()
     if (shouldAnimate()) schedule()
     else lastFrame = 0
   }
 
-  function beginInteraction() {
+  function cancelAutomaticMotion() {
     interacted = true
     vx = vy = 0
+    clearReturnTimer()
+    returning = undefined
     stopFrame()
   }
 
+  function beginInteraction() {
+    holding = true
+    cancelAutomaticMotion()
+  }
+
+  function pauseHint() {
+    if (holding) return
+    cancelAutomaticMotion()
+    queueReturn()
+  }
+
   function setActive(next: boolean) {
+    if (active === next) return
     active = next
     if (!active) {
       vx = vy = 0
+      clearReturnTimer()
       stopFrame()
-    } else schedule()
+    } else {
+      schedule()
+      queueReturn()
+    }
   }
 
   function syncMotion(next: {reduced: boolean}) {
@@ -168,16 +230,24 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
     const tokens = resolveMotionTokens(canvas).model
     idlePeriod = tokens.idlePeriod
     inertiaDecay = tokens.inertiaDecay
+    returnDelay = tokens.returnDelay
+    returnDuration = tokens.returnDuration
     if (reduced) {
       vx = vy = 0
+      clearReturnTimer()
+      returning = undefined
       stopFrame()
-      if (!interacted) { idleElapsed = 0; yaw = INITIAL.y; draw() }
-    } else schedule()
+      if (!interacted) { idleAge = idleElapsed = 0; yaw = INITIAL.y; draw() }
+    } else {
+      schedule()
+      queueReturn()
+    }
   }
 
   function dispose() {
     if (disposed) return
     disposed = true
+    clearReturnTimer()
     stopFrame()
     unsubscribe?.()
     pivot.traverse(object => {
@@ -255,20 +325,25 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
       resize,
       setActive,
       beginInteraction,
+      pauseHint,
       rotate(dx, dy) {
-        beginInteraction()
+        cancelAutomaticMotion()
         applyRotation(dx, dy)
         draw()
+        if (!holding) queueReturn()
       },
       release(dx, dy) {
-        if (reduced || !active || inertiaDecay <= 0) return
+        holding = false
         const speed = Math.hypot(dx, dy)
-        if (!Number.isFinite(speed) || speed <= STOP_SPEED) return
+        if (reduced || !active || inertiaDecay <= 0 || !Number.isFinite(speed) || speed <= STOP_SPEED) {
+          queueReturn()
+          return
+        }
         const factor = Math.min(1, MAX_INERTIA_SPEED / speed)
         vx = dx * factor; vy = dy * factor
         schedule()
       },
-      reset() { beginInteraction(); pitch = INITIAL.x; yaw = INITIAL.y; draw() },
+      reset() { cancelAutomaticMotion(); pitch = INITIAL.x; yaw = INITIAL.y; draw(); queueReturn() },
       dispose,
     }
   } catch (error) {
