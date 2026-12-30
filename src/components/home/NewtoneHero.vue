@@ -45,7 +45,7 @@ async function fetchArchive(offset: number, limit: number): Promise<ContentPage<
                        align="center" @load="emit('retry')"/>
       </div>
     </div>
-    <BaseButton class="tw:justify-self-start" :to="paperCatalogPath('newton')">Все выпуски</BaseButton>
+    <BaseButton class="tw:justify-self-center" :to="paperCatalogPath('newton')">Все выпуски</BaseButton>
     <div ref="archiveHost" class="newtone-hero__archive tw:min-w-0">
       <div v-if="papers.loading && !archive.length" class="tw:grid tw:gap-content tw:min-w-0">
         <EditorialList id="newtone-home-archive-list" grid-class="editorial-grid--paper"
