@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import {computed, onMounted, ref} from 'vue'
+import {computed, onMounted, onBeforeUnmount, ref} from 'vue'
+import {useMediaQuery} from '@vueuse/core'
+import {sectionWideQuery} from '@/utils/breakpoints'
+import {publishedReleases} from '@/utils/latestRelease'
 import {fetchTopicArticles} from '@/api/articles'
 import {stories} from '@/api/mocks/home'
 import type {Episode, Story} from '@/types/content'
@@ -17,25 +20,30 @@ import EpisodeCard from '@/components/molecules/EpisodeCard.vue'
 import ContentStatus from '@/components/molecules/ContentStatus.vue'
 
 const props = defineProps<{ storyItems?: readonly Story[] }>()
+const wide = useMediaQuery(sectionWideQuery)
+const articleLimit = computed(() => wide.value ? 6 : 4)
+const storyEpisodeLimit = computed(() => wide.value ? 7 : 4)
 const storyItems = computed(() => {
   const seen = new Set<string>()
   return (props.storyItems ?? stories).filter(story => {
     if (!story.title.trim() || !story.href || seen.has(story.href)) return false
     seen.add(story.href)
     return true
-  }).slice(0, 4)
+  }).slice(0, storyEpisodeLimit.value)
 })
 const tabs = {articles: 'Статьи', stories: 'Большие истории', podcasts: 'Подкасты'}
 const selected = ref<keyof typeof tabs>('articles')
-const {items, loading, error, loadMore} = usePagedContent(
-    offset => fetchTopicArticles('all', offset, 4), article => article.id,
+const {items, loading, error, loadMore, cancel} = usePagedContent(
+    (offset, signal) => fetchTopicArticles('all', offset, 6, signal), article => article.id,
 )
 // The catalog returns its latest page; preserve its editorial ordering for ties.
 const articles = computed(() => items.value.filter(item => item.title && Number.isSafeInteger(item.id) && item.id > 0)
-  .slice().sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0)).slice(0, 4))
+  .slice().sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0)).slice(0, articleLimit.value))
 const chart = usePodcastChartStore()
 const player = usePlayerStore()
-const episodes = computed(() => chart.chart?.releases.slice(0, 4) ?? [])
+// The carousel still owns its five releases. The hero uses the already
+// fetched published episodes, including the three additional desktop entries.
+const episodes = computed(() => publishedReleases(chart.chart?.items ?? []).slice(0, storyEpisodeLimit.value))
 const episode = computed(() => episodes.value[0])
 const story = computed(() => storyItems.value[0])
 const lead = computed(() => articles.value[0])
@@ -44,6 +52,7 @@ const busy = computed(() => selected.value === 'articles' ? loading.value && !le
   selected.value === 'podcasts' ? chart.loading && !episode.value : false)
 const panelKey = computed(() => `${selected.value}:${busy.value ? 'loading' : 'settled'}`)
 onMounted(() => chart.load())
+onBeforeUnmount(cancel)
 void loadMore()
 </script>
 
@@ -87,23 +96,23 @@ void loadMore()
       </div>
     </MotionSwap>
     <MotionSwap class="hero-side" :state="panelKey">
-      <div :key="panelKey" class="selection tw:grid tw:grid-cols-1 tw:gap-6">
+      <div :key="panelKey" class="selection tw:grid tw:grid-cols-1 tw:gap-6 tw:wide:gap-3">
         <template v-if="selected === 'articles'">
           <template v-if="loading && !lead">
-            <EditorialSkeleton v-for="index in 3" :key="index" hero="text" hero-date/>
+            <EditorialSkeleton v-for="index in articleLimit - 1" :key="index" hero="text" hero-date/>
           </template>
-          <ArticleCard v-for="article in articles.slice(1, 4)" :key="article.id" :item="article"
+          <ArticleCard v-for="article in articles.slice(1)" :key="article.id" :item="article"
                        variant="text" heading-level="h2" :show-topic="false"/>
         </template>
         <template v-else-if="selected === 'stories'">
-          <ArchiveCard v-for="item in storyItems.slice(1, 4)" :key="item.href" class="story" variant="text"
+          <ArchiveCard v-for="item in storyItems.slice(1)" :key="item.href" class="story" variant="text"
                        heading-level="h2" :title="item.title" :description="item.description" :href="item.href"/>
         </template>
         <template v-else>
           <template v-if="chart.loading && !episode">
-            <EditorialSkeleton v-for="index in 3" :key="index" hero="episode"/>
+            <EditorialSkeleton v-for="index in storyEpisodeLimit - 1" :key="index" hero="episode"/>
           </template>
-          <EpisodeCard v-for="item in episodes.slice(1, 4)" :key="item.id" hero :episode="item"
+          <EpisodeCard v-for="item in episodes.slice(1)" :key="item.id" hero :episode="item"
                        :status="active(item) ? player.status : 'idle'" :current="active(item)"
                        @toggle="player.toggle(item)"/>
         </template>
@@ -159,6 +168,25 @@ void loadMore()
   .hero-primary { grid-column: 1 / span 7; }
   .hero-tabs, .hero-side { grid-column: 8 / -1; }
   .hero-primary__panel--podcast > * { inline-size: calc(100% / (var(--cover-landscape))); }
+  /* More rows without reducing the cover or shrinking the tap targets.
+     Compact text and tighter spacing use shared design-system roles. */
+  .hero-side :deep(.editorial-card__title),
+  .hero-side :deep(.editorial-skeleton__hero-title) { font: var(--type-compact); }
+  .hero-side :deep(.editorial-card__copy),
+  .hero-side :deep(.episode-card--hero .editorial-card),
+  .hero-side :deep(.editorial-skeleton__hero-copy) { gap: var(--space-1); }
+  .hero-side :deep(.editorial-card p) { -webkit-line-clamp: 1; }
+  .hero-side :deep(.editorial-skeleton__hero-lead) { min-block-size: 1lh; }
+  .hero-side :deep(.editorial-skeleton__hero-lead > :nth-child(2)) { display: none; }
+}
+
+@media (min-width: 1200px) and (min-height: 900px) {
+  .selection { gap: var(--space-4); }
+  .hero-side :deep(.editorial-card__title),
+  .hero-side :deep(.editorial-skeleton__hero-title) { font: var(--type-card); }
+  .hero-side :deep(.editorial-card p) { -webkit-line-clamp: 2; }
+  .hero-side :deep(.editorial-skeleton__hero-lead) { min-block-size: 2lh; }
+  .hero-side :deep(.editorial-skeleton__hero-lead > :nth-child(2)) { display: block; }
 }
 
 /* Use the first-screen budget only for ordinary desktop windows. Low-height
