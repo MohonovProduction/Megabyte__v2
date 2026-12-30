@@ -3,8 +3,11 @@
 ## Contract and ownership
 
 The home print section uses the existing 4/8/12-column page grid, with 4+4
-tablet / 6+6 desktop tracks and stacked phone layout, section typography and
-spacing roles. The supplied wireframe is implemented as an editorial
+tablet / 5+5 centered desktop tracks (outer tracks left empty) and stacked phone
+layout, section typography and spacing roles. Only the title/3D row is inset;
+the archive button and 5/4/2 issue grid retain the full page width. On the
+homepage, the existing section gap role is 96/112/144 px on phone/tablet/desktop,
+including the newspaper-to-NewTone gap; heading/content spacing is unchanged. The supplied wireframe is implemented as an editorial
 description, one featured issue, the existing BaseButton archive link and a
 single paginated row of older issues. A component token
 `--newtone-archive-columns` sets both the visual column count and logical page
@@ -38,11 +41,27 @@ URL is available (API #47); **the homepage never downloads a PDF**. The DOM fall
 and archive cards use the existing responsive optimizer. No new backend
 or image proxy is introduced.
 
-The Three.js scene is the sole rotation owner. No autoplay, inertial spin,
-requestAnimationFrame loop, or Motion-v transform on the scene. Respond
-to direct drag, keyboard arrows and Home (initial angle), resize and
-viewport re-entry; touch keeps native vertical page scrolling and pinch
-zoom, horizontal drag rotates. Tap/Enter opens the currently featured issue;
+The Three.js scene is the sole rotation owner. Match the supplied perspective
+reference with a 70° camera, the top receding and right edge closer, slight
+counterclockwise roll; fit the bounding sphere at any rotation. The original Blender Softbox/Strip/Rim rectangular
+emitters are recreated from their actual positions, rotations and dimensions,
+converting Z-up to Y-up and calibrating radiance for Three.js rather than treating
+Blender watts as Three intensity. Diffuse fill preserves the bright lettering
+and the existing .3 roughness/normal map gives natural specular highlights.
+No new geometry or baked highlights.
+
+Before interaction, a gentle ±6° yaw rocks with a 4.8 s period, only in the actual
+viewport. Once the reader touches, drags or focuses by keyboard, the hint stops
+at its current pose; it never interrupts manual control. Drag responds directly
+to the pointer and on release uses measured angular velocity, an exponential
+decay with a 180 ms time constant, speed cap, and imperceptible stop threshold.
+A new gesture stops inertia immediately. Both duration roles are exposed via
+the central motion-token bridge; prefers-reduced-motion disables the automatic
+hint and coasting but retains direct rotation. The custom RAF loop exists only
+while visible and moving, pauses when the page is hidden/offscreen, and is
+cancelled on disposal. There is no competing Motion-v transform. Respond to
+keyboard arrows and Home (initial angle), resize and viewport re-entry; touch
+keeps native vertical page scrolling and pinch zoom, horizontal drag rotates. Tap/Enter opens the currently featured issue;
 a drag must not navigate. Reduced motion does not disable direct control.
 The canvas remains decorative to assistive technology; the link has an
 accessible issue name. Renderer, geometry, textures, image bitmaps and
@@ -56,7 +75,8 @@ and context loss fall back to a normal optimized cover with the same link.
 - Latest published issue only in 3D; other editions do not include it,
   next/last pages have correct IDs, pagination leaves the model angle intact.
 - Rotate with mouse and mobile touch; vertical scrolling and subsequent taps
-  work; Arrow keys and Home work. No automatic motion or PDF fetch.
+  work; Arrow keys and Home work. Idle hint pauses out of view, coast settles
+  without navigation, and reduced motion disables both. No PDF fetch.
 - Check normal and reduced motion and blocked WebGL/original texture.
 - Inspect actual device Safari/iOS, in addition to automated Chromium
   and Linux WebKit. Confirm the lighting and initial view visually.

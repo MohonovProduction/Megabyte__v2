@@ -90,6 +90,29 @@ test('NewTone latest issue remains independent of the exact 5/4/2 archive grid',
       return Math.max(img.right-card.right, card.left-img.left, Math.abs(copy.left-img.left),Math.abs(copy.width-img.width))
     })))).toBeLessThan(1.1)
     await expect(link).toBeAttached()
+    const layout = await section.evaluate(el => {
+      const row = el.firstElementChild!
+      const copy = row.firstElementChild!.getBoundingClientRect()
+      const art = row.lastElementChild!.getBoundingClientRect()
+      const bounds = row.getBoundingClientRect()
+      const gap = parseFloat(getComputedStyle(row).columnGap)
+      const home = el.closest('.editorial-home--front')!
+      const print = el.closest('.print-grid')!
+      return {copyLeft: copy.left - bounds.left, artRight: bounds.right - art.right,
+        trackPlusGap: (bounds.width + gap) / 12,
+        sectionGap: parseFloat(getComputedStyle(home).rowGap),
+        headingGap: parseFloat(getComputedStyle(home).getPropertyValue('--heading-gap')),
+        printGap: parseFloat(getComputedStyle(print).rowGap)}
+    })
+    if (width >= 1200) {
+      expect(layout.copyLeft).toBeCloseTo(layout.trackPlusGap, 0)
+      expect(layout.artRight).toBeCloseTo(layout.trackPlusGap, 0)
+    } else {
+      expect(layout.copyLeft).toBeCloseTo(0, 0)
+      expect(layout.artRight).toBeCloseTo(0, 0)
+    }
+    expect(layout.sectionGap).toBeGreaterThan(layout.headingGap * 2)
+    expect(layout.printGap).toBe(layout.sectionGap)
     const rows = await cards.evaluateAll(elements => elements.map(el => el.getBoundingClientRect().top))
     expect(new Set(rows.map(Math.round)).size).toBe(1)
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
@@ -207,6 +230,11 @@ test('actual GLB draws, rotates without navigation, restores angle, and survives
       await gesture(90,0)
       expect(await pixels()).not.toBe(before)
       await expect(page).toHaveURL(/\/$/)
+      await page.emulateMedia({reducedMotion:'no-preference'})
+      await gesture(-90,0)
+      const releaseFrame=await pixels()
+      await expect.poll(pixels).not.toBe(releaseFrame)
+      await page.emulateMedia({reducedMotion:'reduce'})
       const y=await page.evaluate(()=>scrollY)
       await gesture(0,-110)
       await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(y+12)
@@ -247,4 +275,79 @@ test('NewTone reserves the archive row and right model slot during metadata load
   expect(after!.width).toBeCloseTo(before!.width,0)
   expect(after!.height).toBeCloseTo(before!.height,0)
   await expect(grid.locator('.editorial-card')).toHaveCount(count)
+})
+
+test('NewTone gently rocks only in view and coasts after a released drag, respecting reduced motion', async ({page,browserName}, info) => {
+  test.setTimeout(60_000)
+  test.skip(info.project.name !== 'desktop', 'The native mobile coast is tested in the gesture regression.')
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    // @ts-expect-error Forward the other overloaded signatures unchanged.
+    HTMLCanvasElement.prototype.getContext = function(type: string, attrs?: Record<string, unknown>) {
+      return Reflect.apply(original, this, [type, type === 'webgl2' ? {...attrs, preserveDrawingBuffer:true} : attrs])
+    }
+  })
+  await fixture(page)
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/')
+  const model=page.locator('.newtone-model')
+  await model.scrollIntoViewIfNeeded()
+  const supported = await page.evaluate(() => {
+    const gl=document.createElement('canvas').getContext('webgl2')
+    const result=!!gl
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    return result
+  })
+  if (!supported && browserName==='webkit') {
+    await expect(model).toHaveAttribute('data-model-state','fallback')
+    return
+  }
+  await expect(model).toHaveAttribute('data-model-state','ready',{timeout:30_000})
+  const canvas=model.locator('canvas')
+  const pixels=()=>canvas.evaluate((el:HTMLCanvasElement)=>el.toDataURL())
+  const first=await pixels()
+  await expect.poll(pixels).not.toBe(first)
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}))
+  await expect.poll(()=>model.evaluate(el=>el.getBoundingClientRect().top)).toBeGreaterThan(page.viewportSize()!.height)
+  await page.waitForTimeout(300)
+  const hidden=await pixels()
+  await page.waitForTimeout(350)
+  expect(await pixels()).toBe(hidden)
+  await model.scrollIntoViewIfNeeded()
+  await expect.poll(pixels).not.toBe(hidden)
+
+  // A preference change while rocking halts the motion without disabling interaction.
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.waitForTimeout(250)
+  const reduced=await pixels()
+  await page.waitForTimeout(300)
+  expect(await pixels()).toBe(reduced)
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await expect.poll(pixels).not.toBe(reduced)
+
+  const box=(await canvas.boundingBox())!
+  await page.mouse.move(box.x+box.width*.3,box.y+box.height*.5)
+  await page.mouse.down()
+  await page.mouse.move(box.x+box.width*.45,box.y+box.height*.5,{steps:4})
+  const held=await pixels()
+  await page.mouse.move(box.x+box.width*.6,box.y+box.height*.5,{steps:2})
+  expect(await pixels()).not.toBe(held)
+  const beforeRelease=await pixels()
+  await page.mouse.up()
+  await expect.poll(pixels).not.toBe(beforeRelease)
+  await page.waitForTimeout(1800)
+  const landed=await pixels()
+  await page.waitForTimeout(350)
+  expect(await pixels()).toBe(landed)
+  await expect(page).toHaveURL(/\/$/)
+
+  // Direct gesture/keyboard still work in reduced motion, but no coasting.
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.mouse.move(box.x+box.width*.3,box.y+box.height*.5)
+  await page.mouse.down()
+  await page.mouse.move(box.x+box.width*.65,box.y+box.height*.5,{steps:3})
+  const direct=await pixels()
+  await page.mouse.up()
+  await page.waitForTimeout(350)
+  expect(await pixels()).toBe(direct)
 })
