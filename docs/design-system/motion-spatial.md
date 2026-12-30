@@ -144,3 +144,11 @@ layout/opacity, cleanup and interruption checks remain.
 The solo PDF navigation and cookie notice share the burger's safe-area-aware bottom floor and 56px outer control height (44px tap targets). Keep each horizontally centered if it fits; when its edge would meet the burger, clamp only its horizontal position into the available lane. The playing podcast/reader stack reserves that lane, retaining its deliberate front-card lift and rear-card peek. Fullscreen keeps its independent PDF navigation.
 
 Hover entry, hover exit, and panel exchange retarget the outer cards' native transform transitions from the actual current matrices. The same sampled catalog surface spring supplies the easing; the travel budget includes vertical displacement and scaled edges, limiting overshoot to the existing 4px crest and retaining the soft landing. The separate switch hit target/z-order and the inner native player/PDF reveal clocks remain independent. The unacknowledged cookie follows their painted geometry; its own local appearance uses the shared reveal spring and disappearance uses the existing anticipated sheet exit. If a reader/player is already visible the notice approaches/leaves from the free side, preserving clearance. Reduced motion removes local transitions without disabling navigation or dismissal.
+
+The sticky site header uses the same bounded surface-reveal spring when
+returning after user scroll, a route change, or keyboard focus. Its native CSS
+transform transition retargets from the current painted matrix; hiding remains
+monotonic and opacity/background retain their existing roles. The crest is
+limited to the shared surface maximum (4 px) and reduced motion snaps. The
+PDF reader's navigation and fullscreen guards continue to suppress unintended
+header state changes during programmatic reading scroll.

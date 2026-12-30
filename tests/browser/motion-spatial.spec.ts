@@ -879,3 +879,77 @@ test('mobile menu has a bounded local upward overshoot and lets the last link fi
   await trigger.click()
   await expect(menu).toHaveCount(0)
 })
+
+test('scrolling brings the header back on a bounded native spring and safely interrupts it', async ({page}) => {
+  const articles=Array.from({length:80},(_,i)=>({id:i+1,title:`Статья ${i+1}`,published_date:'2026-12-01',topic:'science'}))
+  await page.route('https://mbradio.ru/api/**', route=>{
+    const url=new URL(route.request().url()),offset=Number(url.searchParams.get('offset')??0),limit=Number(url.searchParams.get('limit')??10)
+    const result=url.pathname==='/api/catalog/'?{count:articles.length,results:articles.slice(offset,offset+limit)}:{count:0,results:[],next:null}
+    return route.fulfill({json:result,headers:{'Access-Control-Allow-Origin':'*'}})
+  })
+  await page.goto('/topics/science')
+  await expect(page.locator('#topic-list .editorial-card')).not.toHaveCount(0)
+  const header=page.locator('.header')
+  const scroll=(delta:number)=>page.evaluate(delta=>window.scrollBy({top:delta,behavior:'instant'}),delta)
+  await scroll(450)
+  await expect(header).toHaveClass(/header--scroll-hidden/)
+  await expect.poll(()=>header.evaluate(el=>el.getAnimations().filter(a=>a.playState==='running').length)).toBe(0)
+  const trace=await header.evaluate(async el=>{
+    const matrix=()=>new DOMMatrixReadOnly(getComputedStyle(el).transform)
+    const y=()=>matrix().m42
+    const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    const find=()=>el.getAnimations().find(a=>(a as CSSTransition).transitionProperty==='transform')
+    async function start(delta:number,previous?:Animation) {
+      const before=y()
+      window.scrollBy({top:delta,behavior:'instant'})
+      let next:Animation|undefined
+      for(let i=0;i<60;i++) {
+        await frame()
+        void getComputedStyle(el).transform
+        const candidate=find()
+        if(candidate && candidate!==previous) {next=candidate;break}
+      }
+      if(!next)throw new Error('Header transform transition did not start')
+      next.pause();await next.ready
+      next.currentTime=0
+      return {before,first:y(),animation:next}
+    }
+    function sample(a:Animation) {
+      const duration=Number(a.effect!.getTiming().duration)
+      const values:number[]=[]
+      for(let i=0;i<=60;i++) {a.currentTime=duration*i/60;values.push(y())}
+      return {duration,values}
+    }
+    const reveal=await start(-100)
+    const entry=sample(reveal.animation)
+    const crest=entry.values.indexOf(Math.max(...entry.values))
+    reveal.animation.currentTime=entry.duration*crest/60
+    const hide=await start(100,reveal.animation)
+    const leaving=sample(hide.animation)
+    hide.animation.currentTime=leaving.duration*.45
+    const showAgain=await start(-100,hide.animation)
+    const repeated=sample(showAgain.animation)
+    showAgain.animation.finish();await frame()
+    return {entry,leaving,repeated,hideJump:Math.abs(hide.before-hide.first),
+      showJump:Math.abs(showAgain.before-showAgain.first),settled:y()}
+  })
+  for(const entry of [trace.entry,trace.repeated]) {
+    expect(entry.values[0]).toBeLessThan(-5)
+    expect(Math.max(...entry.values)).toBeGreaterThan(.6)
+    expect(Math.max(...entry.values)).toBeLessThanOrEqual(4.1)
+    expect(entry.values.at(-1)).toBeCloseTo(0,1)
+    expect(Math.abs(entry.values.at(-4)!)).toBeLessThan(.5)
+  }
+  expect(trace.leaving.values.every((value,i)=>!i||value<=trace.leaving.values[i-1]+.2)).toBe(true)
+  expect(trace.hideJump).toBeLessThanOrEqual(2)
+  expect(trace.showJump).toBeLessThanOrEqual(2)
+  expect(trace.settled).toBeCloseTo(0,1)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await scroll(100)
+  await expect(header).toHaveClass(/header--scroll-hidden/)
+  await expect.poll(()=>header.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)).toBeLessThan(-50)
+  await scroll(-100)
+  await expect(header).not.toHaveClass(/header--scroll-hidden/)
+  await expect.poll(()=>header.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)).toBe(0)
+  expect(await header.evaluate(el=>el.getAnimations().filter(a=>(a as CSSTransition).transitionProperty==='transform').length)).toBe(0)
+})

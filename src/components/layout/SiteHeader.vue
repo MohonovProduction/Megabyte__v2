@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import {useLeavingPresence} from '@/motion/presence'
 import BrandLogo from '@/components/atoms/BrandLogo.vue'
-import {onMounted, onUnmounted, ref, watch} from 'vue'
+import {computed, onMounted, onUnmounted, ref, watch} from 'vue'
+import {resolveMotionTokens} from '@/motion/tokens'
+import {surfaceRevealFrames} from '@/motion/presets'
+import {currentMotionPreferences, subscribeMotionPreferences} from '@/motion/preferences'
 import {useRoute, useRouter} from 'vue-router'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
@@ -18,6 +21,7 @@ const header = ref<HTMLElement | null>(null)
 const hiddenOnScroll = ref(false)
 const searchOpen = ref(false)
 const menuOpen = ref(false)
+const scrollHidden = computed(() => hiddenOnScroll.value && !searchOpen.value && !menuOpen.value)
 const query = ref('')
 const searchInput = ref<InstanceType<typeof SearchInput> | null>(null)
 let restoreSearchFocus = false
@@ -31,6 +35,31 @@ function afterSwap() {
 
 const scrollThreshold = 12
 let scrollAnchor = 0
+let unsubscribeMotion: (()=>void) | undefined
+
+function configureHeaderReveal(fromPaintedPose = false) {
+  const element = header.value
+  if (!element) return
+  const style = getComputedStyle(element)
+  const matrix = style.transform === 'none' ? new DOMMatrixReadOnly() : new DOMMatrixReadOnly(style.transform)
+  const travel = fromPaintedPose ? Math.abs(matrix.m42) :
+    element.offsetHeight + Number.parseFloat(style.getPropertyValue('--space-6'))
+  // Same bounded spring as the catalog/popover and floating cards. Keep
+  // one native CSS transform transition; retarget from its painted matrix
+  // when a scroll direction reversal interrupts hiding.
+  const plan = surfaceRevealFrames(resolveMotionTokens(element),travel,currentMotionPreferences().reduced)
+  const easing = 'linear(' + plan.progress.map(value => Number(value.toFixed(5))).join(', ') + ')'
+  const supported = CSS.supports('transition-timing-function',easing)
+  element.style.setProperty('--header-reveal-duration',supported ? plan.duration+'ms' : style.getPropertyValue('--motion-spatial-list'))
+  element.style.setProperty('--header-reveal-easing',supported ? easing : style.getPropertyValue('--motion-easing'))
+}
+
+function refreshHeaderReveal() { configureHeaderReveal() }
+
+// CSS focus-visible can reveal a hidden header independently of scroll:
+// prepare a full-travel plan while hiding, then use measured travel on
+// ordinary reveal. This keeps keyboard navigation and fast reversals safe.
+watch(scrollHidden, hidden => configureHeaderReveal(!hidden), {flush:'pre'})
 
 function updateHeaderVisibility() {
   const maxScroll = document.documentElement.scrollHeight - window.innerHeight
@@ -60,8 +89,14 @@ function updateHeaderVisibility() {
 onMounted(() => {
   scrollAnchor = window.scrollY
   window.addEventListener('scroll', updateHeaderVisibility, {passive: true})
+  window.addEventListener('resize', refreshHeaderReveal, {passive: true})
+  unsubscribeMotion = subscribeMotionPreferences(refreshHeaderReveal)
 })
-onUnmounted(() => window.removeEventListener('scroll', updateHeaderVisibility))
+onUnmounted(() => {
+  unsubscribeMotion?.()
+  window.removeEventListener('scroll', updateHeaderVisibility)
+  window.removeEventListener('resize', refreshHeaderReveal)
+})
 watch(() => readerPanels.navigationActive || readerPanels.fullscreen, () => {
   scrollAnchor = window.scrollY
 }, {flush:'sync'})
@@ -100,7 +135,7 @@ function submitSearch() {
 
 <template>
   <header ref="header" class="header tw:sticky tw:block tw:page-container tw:mx-auto tw:px-3 tw:py-2 tw:overflow-hidden tw:layer-header tw:no-border tw:rounded-pill tw:bg-page tw:shadow-header"
-          :class="{ 'header--search': searchOpen, 'header--scroll-hidden': hiddenOnScroll && !searchOpen && !menuOpen }">
+          :class="{ 'header--search': searchOpen, 'header--scroll-hidden': scrollHidden }">
     <Transition name="header-swap" mode="out-in" @after-enter="afterSwap" @before-leave="presence.leave" @before-enter="presence.enter" @after-leave="presence.done" @leave-cancelled="presence.enter">
       <form v-if="searchOpen" key="search" class="header-search tw:w-full tw:h-full tw:grid tw:items-center tw:gap-2" role="search" @submit.prevent="submitSearch">
         <SearchInput ref="searchInput" v-model="query" variant="header" label="Поиск по статьям" @keydown.esc="closeSearch()"/>
