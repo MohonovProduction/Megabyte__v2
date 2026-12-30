@@ -29,6 +29,10 @@ function finishEntry(dialog: HTMLDialogElement, freeze = false) {
   const old=entrance
   entrance=undefined
   old.cancel()
+  // WebKit can use the underlying resting style as the start of the exit
+  // if the frozen inline pose and owner switch are coalesced. Commit this
+  // exact pose while transform transitions are still disabled.
+  if(freeze)void getComputedStyle(dialog).transform
   dialog.removeAttribute('data-sheet-entering')
   if(!freeze)dialog.style.removeProperty('transform')
 }

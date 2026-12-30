@@ -127,3 +127,14 @@ geometry and the shared native progress samples. Button/resize/segment
 springs, page flip, fullscreen, Lenis and skeletons remain independent.
 The inline managed player showcase uses the same production reveal hook;
 see Motion Lab sections 08/09 and the linked component demonstrations.
+
+Native-sheet interruption regression: WebKit initially coalesced the
+WAAPI cancellation and native CSS owner change, starting the exit from the
+underlying resting style rather than the visible entrance pose. Commit
+the frozen computed transform before re-enabling native transform
+transitions. The seek-based regression checks both enter→exit and
+exit→enter continuity within 1 px, then focus and a live reduced-motion
+switch. The filter regression seeks its actual WAAPI crest before
+resuming the live entrance: sparse software WebKit RAF delivery can skip
+the first positive lobe entirely, but the original position, monotonic
+layout/opacity, cleanup and interruption checks remain.

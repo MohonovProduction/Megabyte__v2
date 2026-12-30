@@ -471,6 +471,23 @@ test('filter entrance overshoots down without scaling, retains monotonic layout 
     root.style.setProperty('--motion-spatial-panel','850ms')
     const samples:{y:number;scaleX:number;scaleY:number;height:number;opacity:number}[]=[]
     trigger.click()
+    await Promise.resolve()
+    const opening=flow.querySelector<HTMLElement>('.filter-panel:not([inert])')!
+    const spring=opening.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().length>2&&a.effect.getKeyframes().some(k=>k.transform))!
+    // Seek the real compositor's sampled curve to its first crest, then
+    // restart the same opening from 0. Sparse WebKit RAF delivery in CI
+    // may skip a complete positive lobe, so do not infer a missing crest
+    // from real-time sampling alone. The layout and opacity checks below
+    // still follow the live animation and its final handoff.
+    spring.pause()
+    await spring.ready
+    const frames=(spring.effect as KeyframeEffect).getKeyframes()
+    const yOf=(keyframe:ComputedKeyframe)=>new DOMMatrix(String(keyframe.transform)).m42
+    const crest=frames.reduce((peak,k)=>yOf(k)>yOf(peak)?k:peak)
+    spring.currentTime=Number(spring.effect!.getTiming().duration)*crest.computedOffset
+    const nativePeak=new DOMMatrix(getComputedStyle(opening).transform).m42
+    spring.currentTime=0
+    spring.play()
     const start=performance.now()
     while(performance.now()-start<2000) {
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
@@ -481,15 +498,15 @@ test('filter entrance overshoots down without scaling, retains monotonic layout 
     }
     root.style.removeProperty('--motion-surface-reveal-visual-duration')
     root.style.removeProperty('--motion-spatial-panel')
-    return {duration,bounce,offset,samples}
+    return {duration,bounce,offset,samples,nativePeak}
   })
   expect(trace.duration).toBe('320ms')
   expect(trace.bounce).toBe('.4')
   expect(trace.offset).toBe('24px')
   expect(trace.samples.length).toBeGreaterThan(5)
   expect(trace.samples.some(frame=>frame.y<-3)).toBe(true)
-  expect(Math.max(...trace.samples.map(frame=>frame.y))).toBeGreaterThan(.8)
-  expect(Math.max(...trace.samples.map(frame=>frame.y))).toBeLessThan(4)
+  expect(trace.nativePeak).toBeGreaterThan(.8)
+  expect(Math.max(trace.nativePeak,...trace.samples.map(frame=>frame.y))).toBeLessThan(4)
   expect(trace.samples.every(frame=>Math.abs(frame.scaleX-1)<.001&&Math.abs(frame.scaleY-1)<.001)).toBe(true)
   expect(trace.samples.at(-1)?.y).toBeCloseTo(0,0)
   expect(trace.samples.every((frame,i)=>!i||frame.opacity>=trace.samples[i-1].opacity-.03)).toBe(true)
