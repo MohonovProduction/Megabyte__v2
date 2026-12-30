@@ -66,6 +66,8 @@ export function readMotionTokens(read: TokenReader) {
     model: {
       idlePeriod: seconds(read, '--motion-model-idle-period'),
       inertiaDecay: seconds(read, '--motion-model-inertia-decay'),
+      dragResponse: seconds(read, '--motion-model-drag-response'),
+      dragGain: bounded(read, '--motion-model-drag-gain', .1, 1),
       returnDelay: seconds(read, '--motion-model-return-delay'),
       returnDuration: seconds(read, '--motion-model-return-duration'),
     },

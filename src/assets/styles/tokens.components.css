@@ -88,12 +88,12 @@
 
 @media (min-width: 1200px) {
     :root {
-        /* Compact portrait stage, enlarged visible book, same stage height. */
-        --newtone-model-width: calc(var(--space-24) * 4);
-        --newtone-model-ratio: var(--paired-cover-frame);
-        --newtone-fallback-width: 82%;
+        /* A fixed lens needs a larger rotation envelope, not pose-dependent zoom. */
+        --newtone-model-width: calc(var(--space-24) * 5 + var(--space-8));
+        --newtone-model-ratio: 8 / 9;
+        --newtone-fallback-width: 64%;
         --newtone-model-zoom: 1.25;
-        --newtone-model-framing-shift: .06;
+        --newtone-model-framing-shift: .12;
         --newtone-archive-columns: 5;
     }
 }

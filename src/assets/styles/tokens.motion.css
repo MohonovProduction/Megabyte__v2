@@ -36,7 +36,9 @@
     --motion-ascii-frame: var(--motion-spatial-list);
     /* 3D object hint and velocity decay, independent from panel springs. */
     --motion-model-idle-period: 4800ms;
-    --motion-model-inertia-decay: 180ms;
+    --motion-model-inertia-decay: 230ms;
+    --motion-model-drag-response: 65ms;
+    --motion-model-drag-gain: .78;
     --motion-model-return-delay: 3000ms;
     --motion-model-return-duration: 800ms;
     --motion-spatial-exit: var(--motion-feedback);
@@ -82,6 +84,7 @@
         --motion-ascii-frame: 0ms;
         --motion-model-idle-period: 0ms;
         --motion-model-inertia-decay: 0ms;
+        --motion-model-drag-response: 0ms;
         --motion-model-return-delay: 0ms;
         --motion-model-return-duration: 0ms;
         --motion-surface-reveal-visual-duration: 0ms;

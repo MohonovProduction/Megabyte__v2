@@ -16,8 +16,9 @@ const COVER_TEXTURE_LIMIT = 1536
 const INITIAL = {x: -.18, y: -.29, z: .08}
 const FIELD_OF_VIEW = 70
 const IDLE_AMPLITUDE = .105 // radians, about six degrees either way
-const MAX_INERTIA_SPEED = 4 // radians per second
+const MAX_INERTIA_SPEED = 3.2 // radians per second
 const STOP_SPEED = .015
+const FOLLOW_EPSILON = .0008
 const MAX_PITCH = Math.PI * 0.42
 let areaLightReady = false
 
@@ -100,13 +101,25 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
   const textures = new Set<Texture>()
   let disposed = false
   let radius = 1
-  let zoom = 1, horizontalShift = 0, preferredDistance = 1
+  let zoom = 1, horizontalShift = 0
+  let frameWidth = 0, frameHeight = 0, focal = 1
+  let cameraOffsetX = 0, cameraOffsetY = 0
+  let envelope: {width: number; height: number; neutralHeight: number} | undefined
   let corners: Vector3[] = []
   const projectedCorner = new Vector3()
+  const screenAxes = new Euler(0,0,0,'XYZ')
+  const pose = new Quaternion()
+  // Keep the approved neutral quaternion; apply vertical movement about
+  // the viewer's X axis, not the book's already-yawed local X axis.
+  function orientation(x: number, y: number) {
+    return pose.setFromEuler(screenAxes.set(x - INITIAL.x,y - INITIAL.y,0,'XYZ')).multiply(frameRotation)
+  }
   const verticalTangent = Math.tan(FIELD_OF_VIEW * Math.PI / 360)
   let pitch = INITIAL.x, yaw = INITIAL.y
+  let targetPitch = pitch, targetYaw = yaw
   let active = false, reduced = false, interacted = false, holding = false
   let idlePeriod = 0, inertiaDecay = 0, returnDelay = 0, returnDuration = 0
+  let dragResponse = 0, dragGain = 1
   let idleElapsed = 0, idleAge = 0, lastFrame = 0, frame = 0
   let returnTimer: number | undefined
   let returning: {pitch: number; yaw: number; yawDelta: number; elapsed: number} | undefined
@@ -119,11 +132,31 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
     lastFrame = 0
   }
 
-  function applyRotation(dx: number, dy: number) {
-    yaw = (yaw + dx) % (2 * Math.PI)
-    const next = pitch + dy
-    pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, next))
-    if (pitch !== next) vy = 0
+  function syncTarget() {
+    targetPitch = pitch
+    targetYaw = yaw
+  }
+
+  function addTarget(dx: number, dy: number) {
+    targetYaw += dx
+    const next = targetPitch + dy
+    targetPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, next))
+    if (targetPitch !== next) vy = 0
+  }
+
+  function following() {
+    return Math.hypot(targetYaw - yaw, targetPitch - pitch) > FOLLOW_EPSILON
+  }
+
+  function followTarget(dt: number) {
+    const blend = dragResponse > 0 ? 1 - Math.exp(-dt / dragResponse) : 1
+    yaw += (targetYaw - yaw) * blend
+    pitch += (targetPitch - pitch) * blend
+    if (!following()) {
+      yaw = targetYaw % (2 * Math.PI)
+      pitch = targetPitch
+      syncTarget()
+    }
   }
 
   function clearReturnTimer() {
@@ -134,6 +167,7 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
   function resumeHint() {
     returning = undefined
     pitch = INITIAL.x; yaw = INITIAL.y
+    syncTarget()
     interacted = false
     idleAge = idleElapsed = 0
     draw()
@@ -143,7 +177,7 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
   function queueReturn() {
     clearReturnTimer()
     if (!active || reduced || disposed || signal.aborted || holding || !interacted ||
-        returning || Math.hypot(vx, vy) > STOP_SPEED || returnDuration <= 0) return
+        returning || following() || Math.hypot(vx, vy) > STOP_SPEED || returnDuration <= 0) return
     returnTimer = window.setTimeout(() => {
       returnTimer = undefined
       if (!active || reduced || disposed || signal.aborted || holding) return
@@ -158,7 +192,7 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
 
   function shouldAnimate() {
     return active && !reduced && !disposed && !signal.aborted &&
-      (!holding && ((!interacted && idlePeriod > 0) || !!returning || Math.hypot(vx, vy) > STOP_SPEED))
+      (following() || (!holding && ((!interacted && idlePeriod > 0) || !!returning || Math.hypot(vx, vy) > STOP_SPEED)))
   }
 
   function schedule() {
@@ -176,6 +210,7 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
       idleAge = Math.min(idlePeriod / 8, idleAge + dt)
       const ramp = Math.min(1, idleAge / (idlePeriod / 8))
       yaw = INITIAL.y + IDLE_AMPLITUDE * Math.sin(idleElapsed / idlePeriod * Math.PI * 2) * ramp * ramp * (3 - 2 * ramp)
+      syncTarget()
     } else if (returning) {
       returning.elapsed += dt
       const t = Math.min(1, returning.elapsed / returnDuration)
@@ -184,13 +219,18 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
       const eased = .5 - .5 * Math.cos(Math.PI * t)
       yaw = returning.yaw + returning.yawDelta * eased
       pitch = returning.pitch + (INITIAL.x - returning.pitch) * eased
+      syncTarget()
       if (t >= 1) { resumeHint(); return }
-    } else if (inertiaDecay > 0) {
-      const decay = Math.exp(-dt / inertiaDecay)
-      const travel = inertiaDecay * (1 - decay)
-      applyRotation(vx * travel, vy * travel)
-      vx *= decay; vy *= decay
-      if (Math.hypot(vx, vy) <= STOP_SPEED) { vx = vy = 0; queueReturn() }
+    } else {
+      if (!holding && inertiaDecay > 0 && Math.hypot(vx, vy) > STOP_SPEED) {
+        const decay = Math.exp(-dt / inertiaDecay)
+        const travel = inertiaDecay * (1 - decay)
+        addTarget(vx * travel, vy * travel)
+        vx *= decay; vy *= decay
+        if (Math.hypot(vx, vy) <= STOP_SPEED) vx = vy = 0
+      }
+      followTarget(dt)
+      if (!holding && !following() && Math.hypot(vx, vy) <= STOP_SPEED) queueReturn()
     }
     draw()
     if (shouldAnimate()) schedule()
@@ -200,6 +240,7 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
   function cancelAutomaticMotion() {
     interacted = true
     vx = vy = 0
+    syncTarget()
     clearReturnTimer()
     returning = undefined
     stopFrame()
@@ -221,6 +262,7 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
     active = next
     if (!active) {
       vx = vy = 0
+      syncTarget()
       clearReturnTimer()
       stopFrame()
     } else {
@@ -234,14 +276,17 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
     const tokens = resolveMotionTokens(canvas).model
     idlePeriod = tokens.idlePeriod
     inertiaDecay = tokens.inertiaDecay
+    dragResponse = tokens.dragResponse
+    dragGain = tokens.dragGain
     returnDelay = tokens.returnDelay
     returnDuration = tokens.returnDuration
     if (reduced) {
       vx = vy = 0
+      syncTarget()
       clearReturnTimer()
       returning = undefined
       stopFrame()
-      if (!interacted) { idleAge = idleElapsed = 0; yaw = INITIAL.y; draw() }
+      if (!interacted) { idleAge = idleElapsed = 0; yaw = INITIAL.y; syncTarget(); draw() }
     } else {
       schedule()
       queueReturn()
@@ -267,52 +312,91 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
     renderer.forceContextLoss()
   }
 
-  function fitPose() {
-    if (zoom <= 1) { camera.position.z = preferredDistance; return }
-    // A tall viewport can fit the front cover much more tightly than a
-    // conservative bounding sphere. Guarantee the projected box corners
-    // remain inside the actual view for every drag/return pose. Most poses
-    // use the preferred fixed distance; only extremes loosen the framing.
-    const sideTangent = verticalTangent * camera.aspect
-    const safe = .94
-    let required = 0
+  function projectedBounds(rotation: Quaternion, distance: number) {
+    let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity
     for (const corner of corners) {
-      projectedCorner.copy(corner).applyQuaternion(pivot.quaternion)
+      projectedCorner.copy(corner).applyQuaternion(rotation)
       const {x,y,z} = projectedCorner
-      const available = safe + (x >= 0 ? 2 * horizontalShift : -2 * horizontalShift)
-      required = Math.max(required, z + Math.abs(x) / (sideTangent * available),
-        z + Math.abs(y) / (verticalTangent * safe))
+      const factor = 1 / (distance - z)
+      left = Math.min(left,x * factor)
+      right = Math.max(right,x * factor)
+      bottom = Math.min(bottom,y * factor)
+      top = Math.max(top,y * factor)
     }
-    // Smooth maximum stays above both bounds and avoids a hard zoom
-    // threshold while rotating, including during the idle/return animation.
-    const blend = radius * .025
-    const overlap = Math.max(0, blend - Math.abs(preferredDistance - required)) / blend
-    camera.position.z = Math.max(preferredDistance, required) + overlap * overlap * blend / 4
+    return {left,right,bottom,top}
+  }
+
+  function rotationEnvelope(distance: number) {
+    // Measured once for this mesh, independent of the current pointer pose.
+    // The margin includes the interval between samples. No lens or distance
+    // change during drag, coast, idle or automatic return.
+    let width = 0, height = 0
+    for (let i=0;i<=24;i++) {
+      const x = -MAX_PITCH + i * 2 * MAX_PITCH / 24
+      for (let j=0;j<72;j++) {
+        const b = projectedBounds(orientation(x,-Math.PI + j * 2 * Math.PI / 72),distance)
+        width = Math.max(width,b.right-b.left)
+        height = Math.max(height,b.top-b.bottom)
+      }
+    }
+    const neutral = projectedBounds(frameRotation,distance)
+    return {width,height,neutralHeight:neutral.top-neutral.bottom}
+  }
+
+  function framePose() {
+    if (zoom <= 1) return
+    const b = projectedBounds(pivot.quaternion,camera.position.z)
+    const inset = Math.min(frameWidth,frameHeight) * .025
+    const desiredX = frameWidth * (.5 - horizontalShift)
+    const desiredY = frameHeight * .5
+    // A small screen-space pan only if a projected corner approaches the
+    // safe edge. The camera's distance, focal length and object scale remain
+    // absolutely constant; the book cannot zoom on vertical rotations.
+    const cx = Math.max(inset - b.left*focal,Math.min(frameWidth-inset-b.right*focal,desiredX))
+    const cy = Math.max(inset + b.top*focal,Math.min(frameHeight-inset+b.bottom*focal,desiredY))
+    const nextX = frameWidth/2-cx, nextY = frameHeight/2-cy
+    if (Math.abs(nextX-cameraOffsetX)>.01 || Math.abs(nextY-cameraOffsetY)>.01) {
+      cameraOffsetX = nextX; cameraOffsetY = nextY
+      camera.setViewOffset(frameWidth,frameHeight,nextX,nextY,frameWidth,frameHeight)
+    }
   }
 
   function draw() {
     if (disposed || signal.aborted || !canvas.isConnected || document.hidden) return
-    pivot.rotation.set(pitch, yaw, INITIAL.z, 'YXZ')
-    fitPose()
+    pivot.quaternion.copy(orientation(pitch,yaw))
+    framePose()
     renderer.render(scene, camera)
   }
   function resize() {
     if (disposed || signal.aborted) return
     const width = canvas.clientWidth, height = canvas.clientHeight
     if (!width || !height) return
+    frameWidth = width; frameHeight = height
     const aspect = width / height
     const style = getComputedStyle(canvas)
     zoom = Number(style.getPropertyValue('--newtone-model-zoom')) || 1
     horizontalShift = Number(style.getPropertyValue('--newtone-model-framing-shift')) || 0
     camera.aspect = aspect
-    const vertical = FIELD_OF_VIEW * Math.PI / 360
-    const horizontal = Math.atan(verticalTangent * aspect)
-    const fitAngle = zoom > 1 ? vertical : Math.min(vertical, horizontal)
-    preferredDistance = radius * 1.04 / Math.sin(fitAngle) / zoom
     camera.near = Math.max(.001, radius * .03)
     camera.far = radius * 10
-    if (horizontalShift) camera.setViewOffset(width,height,width * horizontalShift,0,width,height)
-    else camera.clearViewOffset()
+    camera.clearViewOffset()
+    cameraOffsetX = cameraOffsetY = 0
+    if (zoom > 1) {
+      // A farther physical camera with a fixed crop reduces natural
+      // perspective magnification at steep angles. The larger render
+      // envelope preserves the enlarged neutral silhouette.
+      const distance = radius * 2.35
+      camera.position.z = distance
+      envelope ??= rotationEnvelope(distance)
+      const desiredHeight = height * .58 * zoom
+      focal = Math.min(desiredHeight/envelope.neutralHeight,width*.92/envelope.width,height*.92/envelope.height)
+      camera.zoom = focal * 2 * verticalTangent / height
+    } else {
+      const vertical = FIELD_OF_VIEW * Math.PI / 360
+      const horizontal = Math.atan(verticalTangent * aspect)
+      camera.position.z = radius * 1.04 / Math.sin(Math.min(vertical,horizontal))
+      camera.zoom = 1
+    }
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(width, height, false)
@@ -361,23 +445,34 @@ export async function createNewtoneScene(canvas: HTMLCanvasElement, cover: strin
       beginInteraction,
       pauseHint,
       rotate(dx, dy) {
+        if (holding && active && !reduced && dragResponse > 0) {
+          addTarget(dx * dragGain,dy * dragGain)
+          schedule()
+          return
+        }
+        // Direct keyboard and reduced-motion input must remain responsive.
         cancelAutomaticMotion()
-        applyRotation(dx, dy)
+        const gain = holding ? dragGain : 1
+        addTarget(dx * gain,dy * gain)
+        yaw = targetYaw % (2 * Math.PI); pitch = targetPitch
+        syncTarget()
         draw()
         if (!holding) queueReturn()
       },
       release(dx, dy) {
         holding = false
+        dx *= dragGain; dy *= dragGain
         const speed = Math.hypot(dx, dy)
         if (reduced || !active || inertiaDecay <= 0 || !Number.isFinite(speed) || speed <= STOP_SPEED) {
-          queueReturn()
+          if (following()) schedule()
+          else queueReturn()
           return
         }
         const factor = Math.min(1, MAX_INERTIA_SPEED / speed)
         vx = dx * factor; vy = dy * factor
         schedule()
       },
-      reset() { cancelAutomaticMotion(); pitch = INITIAL.x; yaw = INITIAL.y; draw(); queueReturn() },
+      reset() { cancelAutomaticMotion(); pitch = INITIAL.x; yaw = INITIAL.y; syncTarget(); draw(); queueReturn() },
       dispose,
     }
   } catch (error) {
