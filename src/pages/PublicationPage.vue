@@ -3,6 +3,7 @@ import {updateMetadata} from '@/utils/pageMetadata'
 import {computed, ref, toRef, watch} from 'vue'
 import {topicLabels} from '@/stores/publications'
 import {coverTokens} from '@/utils/articleAccent'
+import {articleReaderCover, deferReaderCoverOptimization, shouldTryReaderCoverOptimization} from '@/utils/responsiveImage'
 import {useRoute} from 'vue-router'
 import {fetchArticle, recordArticleView} from '@/api/articles'
 import AppIcon from '@/components/atoms/AppIcon.vue'
@@ -31,17 +32,26 @@ const badges = computed(() => article.value?.tags.map(label => {
   return {label, topic}
 }))
 const coverFailed = ref(false)
-const retryCover = ref(false)
+const coverAttempt = ref<'preferred' | 'original-cors' | 'original'>('preferred')
+const coverPreview = computed(() => article.value?.cover && coverAttempt.value === 'preferred' && shouldTryReaderCoverOptimization()
+  ? articleReaderCover(article.value.cover, editorialLayout.value ? 'editorial' : 'default') : undefined)
 const accent = ref<ReturnType<typeof coverTokens>>()
 
 function onCoverLoad(event: Event) {
   const image = event.target as HTMLImageElement
-  if (!retryCover.value && image.isConnected) accent.value = coverTokens(image)
+  if (coverAttempt.value !== 'original' && image.isConnected) accent.value = coverTokens(image)
 }
 
 function onCoverError() {
-  // Retry without CORS so a restrictive image host never hides the cover.
-  if (!retryCover.value) retryCover.value = true
+  // Canvas access is necessary for the article's existing color accent.
+  // TODO(API #46): permit canvas access to optimized covers across origins.
+  // If the optimizer denies CORS, the original public cover can still provide
+  // that accent. Retry without CORS only if both canvas-readable sources fail.
+  if (coverPreview.value) {
+    if (new URL(coverPreview.value.src).origin !== window.location.origin) deferReaderCoverOptimization()
+    coverAttempt.value = 'original-cors'
+  }
+  else if (coverAttempt.value !== 'original') coverAttempt.value = 'original'
   else coverFailed.value = true
 }
 
@@ -55,7 +65,7 @@ watch(() => props.id, () => {
 }, {flush: 'sync'})
 watch(article, () => {
   accent.value = undefined
-  retryCover.value = false
+  coverAttempt.value = 'preferred'
   coverFailed.value = false
 })
 watch(article, (value) => {
@@ -80,15 +90,15 @@ watch(article, (value) => {
           </header>
           <figure v-if="article.cover && !coverFailed" class="reader-editorial-cover">
             <div class="reader-editorial-cover__surface">
-              <DecodedImage :key="String(retryCover)" :crossorigin="retryCover ? undefined : 'anonymous'"
-                            :src="article.cover" alt="" fetchpriority="high" @load="onCoverLoad" @error="onCoverError"/>
+              <DecodedImage :key="coverAttempt" :crossorigin="coverAttempt === 'original' ? undefined : 'anonymous'"
+                            :src="coverPreview?.src ?? article.cover" :srcset="coverPreview?.srcset" :sizes="coverPreview?.sizes" alt="" fetchpriority="high" @load="onCoverLoad" @error="onCoverError"/>
             </div>
           </figure>
         </template>
         <header v-else class="reader-hero" :class="{ 'reader-hero--covered': article.cover && !coverFailed }">
           <div v-if="article.cover && !coverFailed" class="reader-hero__surface">
-            <DecodedImage class="reader-cover" :key="String(retryCover)" :crossorigin="retryCover ? undefined : 'anonymous'"
-                          :src="article.cover" alt="" fetchpriority="high" @load="onCoverLoad" @error="onCoverError"/>
+            <DecodedImage class="reader-cover" :key="coverAttempt" :crossorigin="coverAttempt === 'original' ? undefined : 'anonymous'"
+                          :src="coverPreview?.src ?? article.cover" :srcset="coverPreview?.srcset" :sizes="coverPreview?.sizes" alt="" fetchpriority="high" @load="onCoverLoad" @error="onCoverError"/>
           </div>
           <div class="reader-heading">
             <h1>{{ article.title }}</h1>

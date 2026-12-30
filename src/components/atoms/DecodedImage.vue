@@ -1,7 +1,18 @@
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, ref, watch, type ImgHTMLAttributes} from 'vue'
 
-const props = defineProps<{ src: string; sizes?: string; srcset?: string; fallbackSrc?: string }>()
+const props = defineProps<{
+  src: string
+  sizes?: string
+  srcset?: string
+  fallbackSrc?: string
+  crossorigin?: 'anonymous' | 'use-credentials'
+  referrerpolicy?: ImgHTMLAttributes['referrerpolicy']
+  loading?: 'eager' | 'lazy'
+  fetchpriority?: 'high' | 'low' | 'auto'
+  width?: number | string
+  height?: number | string
+}>()
 const emit = defineEmits<{ error: []; fallback: [] }>()
 const element = ref<HTMLImageElement>()
 const retry = ref(false)
@@ -42,6 +53,11 @@ async function show(event: Event) {
 </script>
 
 <template>
-  <img :key="resolvedSrc" ref="element" :sizes="retry ? undefined : sizes" :srcset="retry ? undefined : srcset" :src="resolvedSrc" decoding="async"
+  <!-- Request-affecting attributes must precede src/srcset. WebKit starts a
+       fetch immediately; assigning inherited crossorigin/loading/referrerpolicy
+       after the source can fetch and then restart the same image. -->
+  <img :key="resolvedSrc" ref="element" :crossorigin="crossorigin" :referrerpolicy="referrerpolicy"
+       :loading="loading" :fetchpriority="fetchpriority" :width="width" :height="height" decoding="async"
+       :sizes="retry ? undefined : sizes" :srcset="retry ? undefined : srcset" :src="resolvedSrc"
        :class="{ 'decoded-image--loading': state === 'loading', 'decoded-image--ready': state === 'ready' }" @load="show" @error="onError"/>
 </template>
