@@ -114,6 +114,12 @@ test('NewTone latest issue remains independent of the exact 5/4/2 archive grid',
     }
     if (width < 768) expect(layout.artBottom).toBeLessThan(layout.copyTop)
     else expect(layout.artTop).toBeLessThan(layout.copyBottom)
+    const center = await section.evaluate(el => {
+      const button = [...el.querySelectorAll('a')].find(link=>link.textContent?.trim()==='Все выпуски')!
+      const a = el.getBoundingClientRect(), b = button.getBoundingClientRect()
+      return Math.abs(a.left+a.width/2-b.left-b.width/2)
+    })
+    expect(center).toBeLessThan(1)
     expect(layout.sectionGap).toBeGreaterThan(layout.headingGap * 2)
     expect(layout.printGap).toBe(layout.sectionGap)
     const rows = await cards.evaluateAll(elements => elements.map(el => el.getBoundingClientRect().top))
@@ -167,6 +173,25 @@ test('actual GLB draws, rotates without navigation, restores angle, and survives
       return Reflect.apply(original, this, [type, type === 'webgl2' ? {...attrs, preserveDrawingBuffer:true} : attrs])
     }
   })
+  await page.addInitScript(() => {
+    const proto=WebGL2RenderingContext.prototype
+    const location=proto.getUniformLocation
+    const uniform=proto.uniformMatrix4fv
+    const names=new WeakMap<WebGLUniformLocation,string>()
+    const captured:Record<string,number[]>={}
+    Object.defineProperty(window,'__newtoneMatrices',{value:captured})
+    proto.getUniformLocation=function(program,name) {
+      const result=Reflect.apply(location,this,[program,name]) as WebGLUniformLocation|null
+      if(result) names.set(result,name)
+      return result
+    }
+    // @ts-expect-error Forward the other overloaded signatures unchanged.
+    proto.uniformMatrix4fv=function(loc:WebGLUniformLocation|null,transpose:boolean,data:Float32List,...rest:unknown[]) {
+      const name=loc && names.get(loc)
+      if(name && ['projectionMatrix','modelViewMatrix','viewMatrix'].includes(name)) captured[name]=Array.from(data).slice(0,16)
+      return Reflect.apply(uniform,this,[loc,transpose,data,...rest])
+    }
+  })
   const requests=await fixture(page)
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto('/')
@@ -211,21 +236,62 @@ test('actual GLB draws, rotates without navigation, restores angle, and survives
       stageWidth:box.width,stageHeight:box.height}
   })
   // Check real opaque WebGL pixels, not the transparent canvas dimensions.
-  // The enlarged desktop cover is ~1.25x the previous 252x323px silhouette.
+  // The fixed desktop lens preserves the enlarged neutral silhouette and
+  // a slightly wider rotation envelope; the focal scale never changes.
   if (page.viewportSize()!.width>=1200) {
     const b=await bounds()
-    expect(b.stageWidth).toBeCloseTo(384,0)
-    expect(b.stageHeight).toBeCloseTo(480,0)
+    expect(b.stageWidth).toBeCloseTo(512,0)
+    expect(b.stageHeight).toBeCloseTo(576,0)
     expect(b.width).toBeGreaterThan(300)
     expect(b.height).toBeGreaterThan(380)
-    expect(b.left).toBeLessThan(62)
+    expect(b.left).toBeLessThan(72)
     const gap=await model.evaluate(el=>el.getBoundingClientRect().left-el.closest('#magazine')!.querySelector('h2')!.parentElement!.getBoundingClientRect().right)
-    expect(gap+b.left).toBeLessThan(90)
+    expect(gap+b.left).toBeLessThan(100)
     await link.focus()
     // Sweeping through extreme pitch and yaw must keep the actual mesh
     // within the canvas. No CSS cropping or overlapping the copy.
     for(const key of ['ArrowUp','ArrowUp','ArrowUp','ArrowUp','ArrowLeft','ArrowLeft','ArrowLeft','ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowRight']) {
       await page.keyboard.press(key)
+      const pose=await bounds()
+      expect(Math.min(pose.left,pose.right,pose.top,pose.bottom)).toBeGreaterThan(2)
+    }
+    await page.keyboard.press('Home')
+    expect(await pixels()).toBe(initial)
+    const matrices=()=>page.evaluate(()=>(window as unknown as {__newtoneMatrices:Record<string,number[]>}).__newtoneMatrices)
+    const neutral=await matrices()
+    expect(neutral.projectionMatrix).toHaveLength(16)
+    expect(neutral.modelViewMatrix).toHaveLength(16)
+    const sameLens=(m:Record<string,number[]>)=>{
+      expect(m.projectionMatrix[0]).toBeCloseTo(neutral.projectionMatrix[0],6)
+      expect(m.projectionMatrix[5]).toBeCloseTo(neutral.projectionMatrix[5],6)
+      // Supplied GLB mesh origin is exactly centered, so the model-view Z
+      // translation is the camera distance and must remain fixed.
+      expect(m.modelViewMatrix[14]).toBeCloseTo(neutral.modelViewMatrix[14],6)
+    }
+    // Relative world-space X rotation between consecutive model-view matrices.
+    // The local glTF node transform cancels in R_after * transpose(R_before).
+    const relativePitch=(before:number[],after:number[])=>{
+      const r21=after[2]*before[1]+after[6]*before[5]+after[10]*before[9]
+      const r11=after[1]*before[1]+after[5]*before[5]+after[9]*before[9]
+      return Math.atan2(r21,r11)
+    }
+    await page.keyboard.press('ArrowDown')
+    const front=await matrices()
+    sameLens(front)
+    const frontPitch=relativePitch(neutral.modelViewMatrix,front.modelViewMatrix)
+    expect(frontPitch).toBeCloseTo(Math.PI/12,4)
+    for(let i=0;i<12;i++){
+      await page.keyboard.press('ArrowRight')
+      sameLens(await matrices())
+    }
+    const rear=await matrices()
+    await page.keyboard.press('ArrowDown')
+    const rearDown=await matrices()
+    sameLens(rearDown)
+    expect(relativePitch(rear.modelViewMatrix,rearDown.modelViewMatrix)).toBeCloseTo(frontPitch,4)
+    for(let i=0;i<7;i++){
+      await page.keyboard.press('ArrowUp')
+      sameLens(await matrices())
       const pose=await bounds()
       expect(Math.min(pose.left,pose.right,pose.top,pose.bottom)).toBeGreaterThan(2)
     }
@@ -372,6 +438,10 @@ test('NewTone rocks, coasts and returns after inactivity, respecting reduced mot
   await page.mouse.move(box.x+box.width*.3,box.y+box.height*.5)
   await page.mouse.down()
   await page.mouse.move(box.x+box.width*.45,box.y+box.height*.5,{steps:4})
+  const duringDrag=await pixels()
+  // The weighted model follows the pointer, rather than snapping to it.
+  await expect.poll(pixels).not.toBe(duringDrag)
+  await page.waitForTimeout(600)
   const held=await pixels()
   await page.waitForTimeout(3200)
   expect(await pixels()).toBe(held) // No return while the pointer is held.

@@ -6,11 +6,12 @@ The home print section uses the existing 4/8/12-column page grid, with 4+4
 tablet / 5+5 centered desktop tracks (outer tracks left empty) and stacked phone
 layout (model first, copy below), section typography and spacing roles. Only the title/3D row is inset;
 the archive button and 5/4/2 issue grid retain the full page width. On desktop
-the 384×480 portrait stage aligns to the inner edge of its five columns rather
-than centering a square canvas. A 1.25× preferred projection and a small
-framing shift enlarge the visible cover and reduce the transparent side gap;
-the camera fits projected model corners with a smooth maximum to avoid clipping
-while rotating at extreme angles. Tablet and phone preserve their former scale. On the
+the 512×576 rotation stage aligns to the inner edge of its five columns rather
+than centering a square canvas. A 1.25× preferred neutral size and a small
+framing shift keep the cover close to the copy. A fixed camera distance and
+focal scale are chosen once per viewport using the whole rotation envelope;
+only screen-space framing can pan when a projected edge approaches the canvas.
+The camera never zooms during rotation, idle or return. Tablet and phone preserve their former scale. On the
 homepage, the existing section gap role is 96/112/144 px on phone/tablet/desktop,
 including the newspaper-to-NewTone gap; heading/content spacing is unchanged. The supplied wireframe is implemented as an editorial
 description, one featured issue, the existing BaseButton archive link and a
@@ -60,10 +61,11 @@ viewport. On touch, drag or keyboard focus the hint stops
 at its current pose; it never interrupts manual control. After release and
 coasting, wait 3 s of inactivity, then return via the shortest yaw arc with
 a smooth 800 ms ease-in-out and resume the idle hint. Holding a pointer, a new
-gesture, or keyboard input cancels a pending/active return. Drag responds directly
-to the pointer and on release uses measured angular velocity, an exponential
-decay with a 180 ms time constant, speed cap, and imperceptible stop threshold.
-A new gesture stops inertia immediately. Both duration roles are exposed via
+gesture, or keyboard input cancels a pending/active return. Drag uses reduced sensitivity and a 65 ms damped angular follower for weight,
+then measured angular velocity and an exponential coast with a 230 ms time
+constant, speed cap, and imperceptible stop threshold. The vertical axis is
+relative to the viewer, so it remains consistent on the back of the magazine.
+A new gesture stops inertia immediately. Motion roles are exposed via
 the central motion-token bridge; prefers-reduced-motion disables the automatic
 hint, coasting and return but retains direct rotation. The custom RAF loop exists only
 while visible and moving, pauses when the page is hidden/offscreen, and is
