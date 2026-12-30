@@ -4,8 +4,13 @@
 
 The home print section uses the existing 4/8/12-column page grid, with 4+4
 tablet / 5+5 centered desktop tracks (outer tracks left empty) and stacked phone
-layout, section typography and spacing roles. Only the title/3D row is inset;
-the archive button and 5/4/2 issue grid retain the full page width. On the
+layout (model first, copy below), section typography and spacing roles. Only the title/3D row is inset;
+the archive button and 5/4/2 issue grid retain the full page width. On desktop
+the 384×480 portrait stage aligns to the inner edge of its five columns rather
+than centering a square canvas. A 1.25× preferred projection and a small
+framing shift enlarge the visible cover and reduce the transparent side gap;
+the camera fits projected model corners with a smooth maximum to avoid clipping
+while rotating at extreme angles. Tablet and phone preserve their former scale. On the
 homepage, the existing section gap role is 96/112/144 px on phone/tablet/desktop,
 including the newspaper-to-NewTone gap; heading/content spacing is unchanged. The supplied wireframe is implemented as an editorial
 description, one featured issue, the existing BaseButton archive link and a
@@ -43,7 +48,7 @@ or image proxy is introduced.
 
 The Three.js scene is the sole rotation owner. Match the supplied perspective
 reference with a 70° camera, the top receding and right edge closer, slight
-counterclockwise roll; fit the bounding sphere at any rotation. The original Blender Softbox/Strip/Rim rectangular
+counterclockwise roll; fit projected model bounds at any rotation. The original Blender Softbox/Strip/Rim rectangular
 emitters are recreated from their actual positions, rotations and dimensions,
 converting Z-up to Y-up and calibrating radiance for Three.js rather than treating
 Blender watts as Three intensity. Diffuse fill preserves the bright lettering
@@ -51,13 +56,16 @@ and the existing .3 roughness/normal map gives natural specular highlights.
 No new geometry or baked highlights.
 
 Before interaction, a gentle ±6° yaw rocks with a 4.8 s period, only in the actual
-viewport. Once the reader touches, drags or focuses by keyboard, the hint stops
-at its current pose; it never interrupts manual control. Drag responds directly
+viewport. On touch, drag or keyboard focus the hint stops
+at its current pose; it never interrupts manual control. After release and
+coasting, wait 3 s of inactivity, then return via the shortest yaw arc with
+a smooth 800 ms ease-in-out and resume the idle hint. Holding a pointer, a new
+gesture, or keyboard input cancels a pending/active return. Drag responds directly
 to the pointer and on release uses measured angular velocity, an exponential
 decay with a 180 ms time constant, speed cap, and imperceptible stop threshold.
 A new gesture stops inertia immediately. Both duration roles are exposed via
 the central motion-token bridge; prefers-reduced-motion disables the automatic
-hint and coasting but retains direct rotation. The custom RAF loop exists only
+hint, coasting and return but retains direct rotation. The custom RAF loop exists only
 while visible and moving, pauses when the page is hidden/offscreen, and is
 cancelled on disposal. There is no competing Motion-v transform. Respond to
 keyboard arrows and Home (initial angle), resize and viewport re-entry; touch
@@ -76,7 +84,8 @@ and context loss fall back to a normal optimized cover with the same link.
   next/last pages have correct IDs, pagination leaves the model angle intact.
 - Rotate with mouse and mobile touch; vertical scrolling and subsequent taps
   work; Arrow keys and Home work. Idle hint pauses out of view, coast settles
-  without navigation, and reduced motion disables both. No PDF fetch.
+  without navigation, the delayed return resumes the hint, and reduced motion
+  disables automatic movement. No PDF fetch.
 - Check normal and reduced motion and blocked WebGL/original texture.
 - Inspect actual device Safari/iOS, in addition to automated Chromium
   and Linux WebKit. Confirm the lighting and initial view visually.

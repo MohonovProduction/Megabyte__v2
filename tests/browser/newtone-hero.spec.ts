@@ -100,6 +100,7 @@ test('NewTone latest issue remains independent of the exact 5/4/2 archive grid',
       const print = el.closest('.print-grid')!
       return {copyLeft: copy.left - bounds.left, artRight: bounds.right - art.right,
         trackPlusGap: (bounds.width + gap) / 12,
+        copyTop:copy.top, copyBottom:copy.bottom, artTop:art.top, artBottom:art.bottom,
         sectionGap: parseFloat(getComputedStyle(home).rowGap),
         headingGap: parseFloat(getComputedStyle(home).getPropertyValue('--heading-gap')),
         printGap: parseFloat(getComputedStyle(print).rowGap)}
@@ -111,6 +112,8 @@ test('NewTone latest issue remains independent of the exact 5/4/2 archive grid',
       expect(layout.copyLeft).toBeCloseTo(0, 0)
       expect(layout.artRight).toBeCloseTo(0, 0)
     }
+    if (width < 768) expect(layout.artBottom).toBeLessThan(layout.copyTop)
+    else expect(layout.artTop).toBeLessThan(layout.copyBottom)
     expect(layout.sectionGap).toBeGreaterThan(layout.headingGap * 2)
     expect(layout.printGap).toBe(layout.sectionGap)
     const rows = await cards.evaluateAll(elements => elements.map(el => el.getBoundingClientRect().top))
@@ -189,6 +192,46 @@ test('actual GLB draws, rotates without navigation, restores angle, and survives
   await expect(link).toHaveCSS('touch-action','pan-y pinch-zoom')
   const pixels=()=>canvas.evaluate((el:HTMLCanvasElement)=>el.toDataURL())
   const initial=await pixels()
+  const bounds = () => canvas.evaluate((el:HTMLCanvasElement) => {
+    const gl = el.getContext('webgl2')!
+    const width=gl.drawingBufferWidth, height=gl.drawingBufferHeight
+    const rgba=new Uint8Array(width*height*4)
+    gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
+    let minX=width,maxX=0,minY=height,maxY=0
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+      if(rgba[(y*width+x)*4+3]<128)continue
+      minX=Math.min(minX,x); maxX=Math.max(maxX,x)
+      minY=Math.min(minY,y); maxY=Math.max(maxY,y)
+    }
+    const box=el.getBoundingClientRect()
+    const scaleX=box.width/width, scaleY=box.height/height
+    return {left:minX*scaleX,right:(width-1-maxX)*scaleX,
+      bottom:minY*scaleY,top:(height-1-maxY)*scaleY,
+      width:(maxX-minX+1)*scaleX,height:(maxY-minY+1)*scaleY,
+      stageWidth:box.width,stageHeight:box.height}
+  })
+  // Check real opaque WebGL pixels, not the transparent canvas dimensions.
+  // The enlarged desktop cover is ~1.25x the previous 252x323px silhouette.
+  if (page.viewportSize()!.width>=1200) {
+    const b=await bounds()
+    expect(b.stageWidth).toBeCloseTo(384,0)
+    expect(b.stageHeight).toBeCloseTo(480,0)
+    expect(b.width).toBeGreaterThan(300)
+    expect(b.height).toBeGreaterThan(380)
+    expect(b.left).toBeLessThan(62)
+    const gap=await model.evaluate(el=>el.getBoundingClientRect().left-el.closest('#magazine')!.querySelector('h2')!.parentElement!.getBoundingClientRect().right)
+    expect(gap+b.left).toBeLessThan(90)
+    await link.focus()
+    // Sweeping through extreme pitch and yaw must keep the actual mesh
+    // within the canvas. No CSS cropping or overlapping the copy.
+    for(const key of ['ArrowUp','ArrowUp','ArrowUp','ArrowUp','ArrowLeft','ArrowLeft','ArrowLeft','ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowRight']) {
+      await page.keyboard.press(key)
+      const pose=await bounds()
+      expect(Math.min(pose.left,pose.right,pose.top,pose.bottom)).toBeGreaterThan(2)
+    }
+    await page.keyboard.press('Home')
+    expect(await pixels()).toBe(initial)
+  }
   await link.focus()
   await page.keyboard.press('ArrowRight')
   const rotated=await pixels()
@@ -277,7 +320,7 @@ test('NewTone reserves the archive row and right model slot during metadata load
   await expect(grid.locator('.editorial-card')).toHaveCount(count)
 })
 
-test('NewTone gently rocks only in view and coasts after a released drag, respecting reduced motion', async ({page,browserName}, info) => {
+test('NewTone rocks, coasts and returns after inactivity, respecting reduced motion', async ({page,browserName}, info) => {
   test.setTimeout(60_000)
   test.skip(info.project.name !== 'desktop', 'The native mobile coast is tested in the gesture regression.')
   await page.addInitScript(() => {
@@ -330,6 +373,8 @@ test('NewTone gently rocks only in view and coasts after a released drag, respec
   await page.mouse.down()
   await page.mouse.move(box.x+box.width*.45,box.y+box.height*.5,{steps:4})
   const held=await pixels()
+  await page.waitForTimeout(3200)
+  expect(await pixels()).toBe(held) // No return while the pointer is held.
   // Sample the frame at the actual release event. Exporting a full WebGL
   // framebuffer between mousemove and mouseup can itself exceed the
   // stationary-release threshold in software rendering.
@@ -348,13 +393,39 @@ test('NewTone gently rocks only in view and coasts after a released drag, respec
   expect(await pixels()).toBe(landed)
   await expect(page).toHaveURL(/\/$/)
 
-  // Direct gesture/keyboard still work in reduced motion, but no coasting.
+  // Compare rendered frames, not a test-only scene angle. At the end of
+  // the delayed return, the appearance must be close to the exact neutral
+  // pose recorded with reduced motion, then smoothly resume the idle hint.
+  const neutralDistance=()=>canvas.evaluate(async (el:HTMLCanvasElement,reference)=>{
+    const sample=document.createElement('canvas')
+    sample.width=sample.height=96
+    const ctx=sample.getContext('2d',{willReadFrequently:true})!
+    const img=new Image()
+    img.src=reference
+    await img.decode()
+    ctx.drawImage(img,0,0,96,96)
+    const expected=ctx.getImageData(0,0,96,96).data
+    ctx.clearRect(0,0,96,96)
+    ctx.drawImage(el,0,0,96,96)
+    const actual=ctx.getImageData(0,0,96,96).data
+    let diff=0
+    for(let i=0;i<actual.length;i++) diff+=Math.abs(actual[i]-expected[i])
+    return diff/actual.length
+  },reduced)
+  const rotatedDistance=await neutralDistance()
+  expect(rotatedDistance).toBeGreaterThan(2)
+  await expect.poll(neutralDistance,{timeout:8500}).toBeLessThan(rotatedDistance*.25)
+  const returned=await pixels()
+  await expect.poll(pixels).not.toBe(returned)
+
+  // Direct gesture/keyboard still work in reduced motion, but no coasting
+  // or delayed automatic reset.
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.mouse.move(box.x+box.width*.3,box.y+box.height*.5)
   await page.mouse.down()
   await page.mouse.move(box.x+box.width*.65,box.y+box.height*.5,{steps:3})
   const direct=await pixels()
   await page.mouse.up()
-  await page.waitForTimeout(350)
+  await page.waitForTimeout(3500)
   expect(await pixels()).toBe(direct)
 })
