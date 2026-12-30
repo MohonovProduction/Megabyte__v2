@@ -234,19 +234,19 @@ test('catalog centered six-column inline filters, responsive right-aligned icon 
   }
 })
 
-test('footer shares editorial details with the About contacts and fits the existing responsive grid', async ({page}) => {
+test('footer unifies group spacing and shares editorial details in four desktop columns', async ({page}) => {
   await mockApi(page)
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto('/about')
   const footer = page.locator('.footer__inner')
   const details = footer.locator('.footer__details')
-  await expect(details.locator('dt')).toHaveText([
-    'Учредитель', 'Главный редактор', 'Адрес учредителя и редакции', 'Контакты',
-  ])
-  await expect(details.locator('dd')).toHaveText([
-    'Университет ИТМО', 'Алексей Леонидович Итин', '197101, г. Санкт-Петербург, Кронверкский проспект, д.49',
-    '+7 (812) 480-03-10', 'news@mbradio.ru',
-  ])
+  const address = footer.locator('.footer__address')
+  await expect(details.locator('dt')).toHaveText(['Учредитель', 'Главный редактор', 'Контакты'])
+  await expect(details.locator('dd').nth(0)).toHaveText('Университет ИТМО')
+  await expect(details.locator('dd').nth(1)).toHaveText('Алексей Леонидович Итин')
+  await expect(address.locator('dt')).toHaveText('Адрес учредителя и редакции')
+  await expect(address.locator('dd')).toHaveText('197101, г. Санкт-Петербург, Кронверкский проспект, д.49')
+  await expect(footer.locator('.footer__groups nav h2')).toHaveText(['Разделы','Редакция','Соцсети'])
   const contacts = page.locator('section[aria-labelledby="contacts"]')
   const phone = details.getByRole('link',{name:'+7 (812) 480-03-10',exact:true})
   const email = details.getByRole('link',{name:'news@mbradio.ru',exact:true})
@@ -257,22 +257,62 @@ test('footer shares editorial details with the About contacts and fits the exist
     await expect(link).toHaveCSS('outline-style','solid')
     await expect(link).toHaveCSS('color','rgb(255, 255, 255)')
   }
-  for(const width of [320,390,767,768,1200,1440,1920]){
+  const registration=footer.getByRole('link',{name:/Свидетельство СМИ/})
+  await expect(registration).toHaveAttribute('href','/legal#official')
+  await expect(registration).toHaveCSS('min-block-size','44px')
+  for(const width of [320,390,767,768,1024,1199,1200,1440,1920]){
     await page.setViewportSize({width,height:900})
-    expect(await footer.evaluate(el=>{
+    const geometry=await footer.evaluate(el=>{
       const details=el.querySelector('.footer__details')!
       const groups=el.querySelector('.footer__groups')!
       const bottom=el.querySelector('.footer__bottom')!
-      const rect=details.getBoundingClientRect()
-      const columns=[...details.children].map(c=>c.getBoundingClientRect())
-      const nav=[...groups.children].map(c=>c.getBoundingClientRect())
-      return rect.top >= groups.getBoundingClientRect().bottom
-        && rect.bottom<=bottom.getBoundingClientRect().top
-        && columns.every(c=>c.left>=rect.left-1&&c.right<=rect.right+1)
-        && (innerWidth<768
-          ? columns.every((c,i)=>!i||c.top>=columns[i-1].bottom)
-          : columns.every((c,i)=>Math.abs(c.left-nav[i].left)<1))
-        && document.documentElement.scrollWidth<=document.documentElement.clientWidth+1
-    }),`${width} px`).toBe(true)
+      const address=el.querySelector('.footer__address')!
+      const legal=el.querySelector('.footer__legal')!
+      const logo=el.querySelector('.footer__brand')!
+      const rect=groups.getBoundingClientRect()
+      const cells=[...groups.children].map(c=>c.getBoundingClientRect())
+      const rows=[...details.children].map(c=>c.getBoundingClientRect())
+      const labels=[...el.querySelectorAll('.footer__group')].map(g=>{
+        const label=g.firstElementChild!, content=g.children[1]
+        return {gap:content.getBoundingClientRect().top-label.getBoundingClientRect().bottom,font:getComputedStyle(label).font}
+      })
+      const hits=[...groups.querySelectorAll('a')].map(c=>c.getBoundingClientRect())
+      return {
+        cells:cells.map(c=>({left:c.left,right:c.right,top:c.top,bottom:c.bottom,width:c.width})),
+        tracks:getComputedStyle(groups).gridTemplateColumns.split(' ').map(parseFloat),
+        columnGap:parseFloat(getComputedStyle(groups).columnGap),
+        groupGap:parseFloat(getComputedStyle(groups).rowGap),
+        detailGaps:rows.slice(1).map((r,i)=>r.top-rows[i].bottom),
+        labels,
+        within:cells.every(c=>c.left>=rect.left-1&&c.right<=rect.right+1),
+        hitTargets:hits.every(c=>c.height>=44&&c.left>=rect.left-1&&c.right<=rect.right+1),
+        lowerGap:address.getBoundingClientRect().top-rect.bottom,
+        addressToLegal:legal.getBoundingClientRect().top-address.getBoundingClientRect().bottom,
+        addressBelowGrid:address.getBoundingClientRect().top>=rect.bottom&&address.getBoundingClientRect().bottom<=legal.getBoundingClientRect().top,
+        logoRight:logo.getBoundingClientRect().right,bottomRight:bottom.getBoundingClientRect().right,
+        logoBottom:logo.getBoundingClientRect().bottom,bottomBottom:bottom.getBoundingClientRect().bottom,
+        documentFits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1
+      }
+    })
+    const columnCount=width<768?1:width<1200?2:4
+    expect(geometry.tracks,`${width} px columns`).toHaveLength(columnCount)
+    expect(geometry.within&&geometry.hitTargets&&geometry.addressBelowGrid&&geometry.documentFits,`${width} px bounds`).toBe(true)
+    expect(geometry.groupGap).toBe(24)
+    expect(geometry.detailGaps).toEqual([24,24])
+    expect(geometry.lowerGap).toBeCloseTo(24,0)
+    expect(geometry.addressToLegal).toBeCloseTo(24,0)
+    expect(geometry.labels.every(l=>Math.abs(l.gap-8)<1&&l.font===geometry.labels[0].font)).toBe(true)
+    expect(geometry.logoRight).toBeCloseTo(geometry.bottomRight,0)
+    expect(geometry.logoBottom).toBeCloseTo(geometry.bottomBottom,0)
+    for(const [i,cell] of geometry.cells.entries()){
+      const row=Math.floor(i/columnCount), col=i%columnCount, first=geometry.cells[row*columnCount]
+      expect(cell.top).toBeCloseTo(first.top,0)
+      expect(cell.width).toBeCloseTo(geometry.tracks[col],0)
+      if(col) expect(cell.left-geometry.cells[i-1].right).toBeCloseTo(geometry.columnGap,0)
+      if(row&&col===0){
+        const previous=geometry.cells.slice((row-1)*columnCount,row*columnCount)
+        expect(cell.top-Math.max(...previous.map(c=>c.bottom))).toBeCloseTo(24,0)
+      }
+    }
   }
 })

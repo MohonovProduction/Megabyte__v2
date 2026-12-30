@@ -14,7 +14,7 @@ At 320, 390, 768, 1199, 1200, 1440 and at widths above the container maximum, co
 
 ### Editorial footer details
 
-The founder, editor, legal address, public contacts and media registration read from one local editorial source (`src/content/editorial.ts`), not independent copies of the verified text. Public office location remains separate from the legal address. The new definition lists align with the footer's existing three columns on tablet and desktop and stack on phones; the original navigation, registration row, clipped art and logo placement remain unchanged. Labels use footer-muted/badge tokens, values use meta typography, and contact links use the shared tap/focus/hover treatment.
+The founder, editor, legal address, public contacts and media registration read from one local editorial source (`src/content/editorial.ts`), not independent copies of the verified text. Public office location remains separate from the legal address. At the shared wide breakpoint (1200 px), the footer uses four equal columns: founder/editor/contacts first, then the three existing navigation groups. Tablet (768 px) uses two columns and phone stacks them. The long legal address spans the lower text region above copyright and registration; the clipped art and bottom-right logo remain unchanged. All groups use the same gap roles: 24 px between groups/rows (space-6), 8 px between label and content (space-2), shared column gap and 44 px tap targets for primary links. Labels use footer-muted/badge tokens, primary text uses body typography, and secondary registration uses meta typography. Contact and navigation links use the same focus/hover treatment.
 
 ### Legal information
 
