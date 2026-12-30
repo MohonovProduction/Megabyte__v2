@@ -11,12 +11,6 @@ export interface AboutProject {
   media: { type: 'image'; src: string }
 }
 
-export const mediaRegistration = {
-  number: 'ЭЛ № ФС 77-61140',
-  date: '30 марта 2015 года',
-  dateISO: '2015-03-30',
-}
-
 export const about = {
   lead: '«Мегабайт» — молодёжное медиа Университета ИТМО. Рассказываем о науке, учёбе и жизни Петербурга.',
   work: 'Делаем репортажи о жизни университета и города, говорим с исследователями и объясняем, как работают новые технологии. Проводим ScienceMedia — форум о научной журналистике.',
@@ -64,18 +58,6 @@ export const about = {
       description: 'Музыкальный проект «Мегабайта» и СЕАНСА: съёмка диджей-сетов, трансляций и джемов с резидентами и гостями на городских площадках.',
     },
   ] as readonly AboutProject[],
-  contacts: {
-    email: 'news@mbradio.ru',
-    phone: '+7 (812) 480-03-10',
-    phoneHref: 'tel:+78124800310',
-    address: 'Кронверкский проспект, 49, аудитория 1403',
-  },
-  official: {
-    editor: 'Алексей Леонидович Итин',
-    founder: 'Университет ИТМО',
-    address: '197101, Россия, Санкт-Петербург, Кронверкский проспект, 49',
-    ageRating: '18+',
-  },
 }
 
 /** Verbatim notice from the official section of the current production website.

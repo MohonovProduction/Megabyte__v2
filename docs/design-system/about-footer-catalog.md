@@ -11,3 +11,7 @@ The new card and footer examples are in the design-system registry, based on the
 ## Manual acceptance
 
 At 320, 390, 768, 1199, 1200, 1440 and at widths above the container maximum, confirm grid/alignment, the bottom-sheet breakpoint and sorting, wrapping/removing several authors, five project assets and both project links, footer art contrast and logo position, navigation changing a mask without changing its shape, reduced motion and /stories headings/descriptions. For the media-school card, the confirmed project's own illustration is used provisionally because the specified ITMO page doesn't list this project or give a photograph.
+
+### Editorial footer details
+
+The founder, editor, legal address, public contacts and media registration read from one local editorial source (`src/content/editorial.ts`), not independent copies of the verified text. Public office location remains separate from the legal address. The new definition lists align with the footer's existing three columns on tablet and desktop and stack on phones; the original navigation, registration row, clipped art and logo placement remain unchanged. Labels use footer-muted/badge tokens, values use meta typography, and contact links use the shared tap/focus/hover treatment.

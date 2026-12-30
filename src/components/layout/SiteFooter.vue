@@ -2,7 +2,7 @@
 import BrandLogo from '@/components/atoms/BrandLogo.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import FooterAsciiArt from '@/components/molecules/FooterAsciiArt.vue'
-import {about, mediaRegistration} from '@/content/about'
+import {editorialContacts, editorialOfficial, mediaRegistration} from '@/content/editorial'
 
 const sections = [
   {to: '/', label: 'Статьи'},
@@ -31,9 +31,26 @@ const sections = [
           <SocialLinks variant="text" tone="footer"/>
         </nav>
       </div>
+      <div class="footer__details tw:relative tw:z-10 tw:grid tw:gap-y-4 tw:gap-x-column tw:content:grid-cols-3 tw:mt-6 tw:min-w-0 tw:type-meta tw:break-anywhere">
+        <dl class="tw:grid tw:content-start tw:gap-1 tw:min-w-0 tw:m-0">
+          <dt>Учредитель</dt>
+          <dd>{{ editorialOfficial.founder }}</dd>
+          <dt class="tw:mt-3">Главный редактор</dt>
+          <dd>{{ editorialOfficial.editor }}</dd>
+        </dl>
+        <dl class="tw:grid tw:content-start tw:gap-1 tw:min-w-0 tw:m-0">
+          <dt>Адрес учредителя и редакции</dt>
+          <dd>{{ editorialOfficial.address }}</dd>
+        </dl>
+        <dl class="tw:grid tw:content-start tw:gap-1 tw:min-w-0 tw:m-0">
+          <dt>Контакты</dt>
+          <dd><a :href="editorialContacts.phoneHref">{{ editorialContacts.phone }}</a></dd>
+          <dd><a :href="'mailto:' + editorialContacts.email">{{ editorialContacts.email }}</a></dd>
+        </dl>
+      </div>
       <div class="footer__bottom tw:grid tw:gap-x-column tw:gap-y-3 tw:items-end tw:mt-5">
         <div class="footer__legal tw:relative tw:z-10 tw:flex tw:items-center tw:flex-wrap tw:pt-3 tw:gap-y-1 tw:gap-x-6 tw:text-footer-caption tw:type-meta tw:min-w-0">
-          <span>© Мегабайт Медиа, {{ about.official.ageRating }}</span>
+          <span>© Мегабайт Медиа, {{ editorialOfficial.ageRating }}</span>
           <RouterLink to="/about#official">
             Свидетельство СМИ {{ mediaRegistration.number }} от
             <time :datetime="mediaRegistration.dateISO">{{ mediaRegistration.date }}</time>
@@ -67,6 +84,23 @@ const sections = [
 
 .footer__group :deep(a) {
   display: flex;
+  align-items: center;
+  min-block-size: var(--size-tap);
+  overflow-wrap: anywhere;
+}
+
+.footer__details dt {
+  color: var(--color-footer-muted);
+  font: var(--type-badge);
+}
+
+.footer__details dd {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.footer__details a {
+  display: inline-flex;
   align-items: center;
   min-block-size: var(--size-tap);
   overflow-wrap: anywhere;

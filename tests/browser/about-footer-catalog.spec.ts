@@ -233,3 +233,46 @@ test('catalog centered six-column inline filters, responsive right-aligned icon 
     await expect(sortSheet).toHaveCount(0)
   }
 })
+
+test('footer shares editorial details with the About contacts and fits the existing responsive grid', async ({page}) => {
+  await mockApi(page)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/about')
+  const footer = page.locator('.footer__inner')
+  const details = footer.locator('.footer__details')
+  await expect(details.locator('dt')).toHaveText([
+    'Учредитель', 'Главный редактор', 'Адрес учредителя и редакции', 'Контакты',
+  ])
+  await expect(details.locator('dd')).toHaveText([
+    'Университет ИТМО', 'Алексей Леонидович Итин', '197101, г. Санкт-Петербург, Кронверкский проспект, д.49',
+    '+7 (812) 480-03-10', 'news@mbradio.ru',
+  ])
+  const contacts = page.locator('section[aria-labelledby="contacts"]')
+  const phone = details.getByRole('link',{name:'+7 (812) 480-03-10',exact:true})
+  const email = details.getByRole('link',{name:'news@mbradio.ru',exact:true})
+  for (const [link, href] of [[phone, 'tel:+78124800310'], [email, 'mailto:news@mbradio.ru']] as const) {
+    await expect(link).toHaveAttribute('href', href)
+    await expect(contacts.locator(`a[href="${href}"]`)).toHaveText((await link.textContent())!)
+    await link.focus()
+    await expect(link).toHaveCSS('outline-style','solid')
+    await expect(link).toHaveCSS('color','rgb(255, 255, 255)')
+  }
+  for(const width of [320,390,767,768,1200,1440,1920]){
+    await page.setViewportSize({width,height:900})
+    expect(await footer.evaluate(el=>{
+      const details=el.querySelector('.footer__details')!
+      const groups=el.querySelector('.footer__groups')!
+      const bottom=el.querySelector('.footer__bottom')!
+      const rect=details.getBoundingClientRect()
+      const columns=[...details.children].map(c=>c.getBoundingClientRect())
+      const nav=[...groups.children].map(c=>c.getBoundingClientRect())
+      return rect.top >= groups.getBoundingClientRect().bottom
+        && rect.bottom<=bottom.getBoundingClientRect().top
+        && columns.every(c=>c.left>=rect.left-1&&c.right<=rect.right+1)
+        && (innerWidth<768
+          ? columns.every((c,i)=>!i||c.top>=columns[i-1].bottom)
+          : columns.every((c,i)=>Math.abs(c.left-nav[i].left)<1))
+        && document.documentElement.scrollWidth<=document.documentElement.clientWidth+1
+    }),`${width} px`).toBe(true)
+  }
+})

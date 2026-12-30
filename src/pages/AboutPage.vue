@@ -8,7 +8,8 @@ import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import ProjectCard from '@/components/molecules/ProjectCard.vue'
-import {about, mediaRegistration, productionCookieNotice} from '@/content/about'
+import {about, productionCookieNotice} from '@/content/about'
+import {editorialContacts, editorialOfficial, mediaRegistration} from '@/content/editorial'
 
 const groups = ref<Awaited<ReturnType<typeof fetchTeam>>>([])
 const loading = ref(false)
@@ -91,11 +92,11 @@ onScopeDispose(() => controller.abort())
         <address class="about-panel about-contact tw:grid tw:content-start tw:gap-3 tw:min-w-0 tw:not-italic">
           <dl>
             <dt>Почта</dt>
-            <dd><a :href="'mailto:' + about.contacts.email">{{ about.contacts.email }}</a></dd>
+            <dd><a :href="'mailto:' + editorialContacts.email">{{ editorialContacts.email }}</a></dd>
             <dt>Телефон</dt>
-            <dd><a :href="about.contacts.phoneHref">{{ about.contacts.phone }}</a></dd>
+            <dd><a :href="editorialContacts.phoneHref">{{ editorialContacts.phone }}</a></dd>
             <dt>Адрес</dt>
-            <dd>{{ about.contacts.address }}</dd>
+            <dd>{{ editorialContacts.address }}</dd>
           </dl>
           <nav class="about-social tw:flex tw:flex-wrap tw:gap-y-2 tw:gap-x-column" aria-label="Социальные сети редакции">
             <SocialLinks variant="text"/>
@@ -114,19 +115,19 @@ onScopeDispose(() => controller.abort())
           </div>
           <div>
             <dt>Главный редактор</dt>
-            <dd>{{ about.official.editor }}</dd>
+            <dd>{{ editorialOfficial.editor }}</dd>
           </div>
           <div>
             <dt>Учредитель</dt>
-            <dd>{{ about.official.founder }}</dd>
+            <dd>{{ editorialOfficial.founder }}</dd>
           </div>
           <div>
             <dt>Адрес учредителя и редакции</dt>
-            <dd>{{ about.official.address }}</dd>
+            <dd>{{ editorialOfficial.address }}</dd>
           </div>
           <div>
             <dt>Возрастное ограничение</dt>
-            <dd>{{ about.official.ageRating }}</dd>
+            <dd>{{ editorialOfficial.ageRating }}</dd>
           </div>
         </dl>
         <section class="tw:grid tw:gap-3 tw:min-w-0" aria-labelledby="cookie-policy-title">
