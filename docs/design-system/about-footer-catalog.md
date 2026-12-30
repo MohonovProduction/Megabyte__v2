@@ -15,3 +15,7 @@ At 320, 390, 768, 1199, 1200, 1440 and at widths above the container maximum, co
 ### Editorial footer details
 
 The founder, editor, legal address, public contacts and media registration read from one local editorial source (`src/content/editorial.ts`), not independent copies of the verified text. Public office location remains separate from the legal address. The new definition lists align with the footer's existing three columns on tablet and desktop and stack on phones; the original navigation, registration row, clipped art and logo placement remain unchanged. Labels use footer-muted/badge tokens, values use meta typography, and contact links use the shared tap/focus/hover treatment.
+
+### Legal information
+
+`/legal` uses the ordinary outer page container and established reader measure, with a section-title H1, AnchorHeading sections, and the same header/footer. The official and cookie content previously on About has moved without changing the existing cookie policy prose or enabling analytics. The corrected shared legal address, registration and age rating are used consistently. Contacts remain on `/about#contacts`. Legacy `/about#official` and `/about?tab=official` resolve to `/legal#official`; the former cookie-policy fragment likewise resolves to the corresponding new legal anchor. The footer registration links to the official section and the cookie notice links directly to the cookie section. Static SEO metadata also creates the legal route's directory entry point in production builds.

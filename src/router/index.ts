@@ -88,6 +88,7 @@ const router = createRouter({
         {path: '/topics/:topic(study|science|daily|entertainment)', name: 'topic', props: true, component: () => import('@/pages/TopicPage.vue')},
         {path: '/stories', name: 'stories', component: () => import('@/pages/StoriesPage.vue')},
         {path: '/about', name: 'about', component: () => import('@/pages/AboutPage.vue')},
+        {path: '/legal', name: 'legal', component: () => import('@/pages/LegalPage.vue')},
         {path: '/articles', name: 'articles', component: () => import('@/pages/ArticlesPage.vue')},
         {path: '/search', name: 'search', redirect: {name: 'articles'}},
         {path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/pages/NotFoundPage.vue')},
@@ -97,10 +98,13 @@ const router = createRouter({
 router.beforeEach(to => {
     cancelWheelInertia()
     pendingScroll?.abort()
-    if (to.name === 'about' && to.query.tab === 'official') {
-        const query = { ...to.query }
-        delete query.tab
-        return { name: 'about', query, hash: '#official' }
+    if (to.name === 'about') {
+        const legalAnchor = to.hash === '#official' || to.hash === '#cookie-policy-title'
+        if (to.query.tab === 'official' || legalAnchor) {
+            const query = { ...to.query }
+            if (query.tab === 'official') delete query.tab
+            return { name: 'legal', query, hash: legalAnchor ? to.hash : '#official' }
+        }
     }
 })
 

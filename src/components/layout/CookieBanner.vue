@@ -19,7 +19,7 @@ useCookiePanelClearance(banner, toRef(props, 'stack'), toRef(props, 'visible'))
   <Transition name="cookie-notice" appear @before-leave="presence.leave" @before-enter="presence.enter" @after-leave="presence.done" @leave-cancelled="presence.enter">
     <aside v-if="visible" ref="banner" class="cookie-banner tw:flex tw:items-center tw:justify-between tw:gap-3 tw:p-1 tw:rounded-pill tw:bg-control"
            :class="inline ? 'cookie-banner--inline' : 'cookie-banner--floating'" aria-label="Уведомление о куки">
-      <p class="cookie-banner__copy tw:my-0 tw:ms-4 tw:break-anywhere">Мы используем <RouterLink class="cookie-banner__link tw:underline" to="/about#official">куки</RouterLink></p>
+      <p class="cookie-banner__copy tw:my-0 tw:ms-4 tw:break-anywhere">Мы используем <RouterLink class="cookie-banner__link tw:underline" to="/legal#cookie-policy-title">куки</RouterLink></p>
       <BaseButton class="cookie-banner__ack tw:flex-none" variant="quiet" size="lg" @click="$emit('dismiss')">Ок</BaseButton>
     </aside>
   </Transition>

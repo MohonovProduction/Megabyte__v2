@@ -22,7 +22,7 @@ test('About extends the existing projects section without duplicating or inventi
   await expect(projects.getByRole('link')).toHaveCount(2)
   await expect(projects.getByRole('link',{name:'Подробнее: ScienceMedia AI'})).toHaveAttribute('href','https://ai.mbradio.ru/')
   await expect(projects.getByRole('link',{name:'Подробнее: Медиашкола «Мегабайт» (MBschool)'})).toHaveAttribute('href','https://story.mbradio.ru/education')
-  for (const id of ['formats','team','contacts','official']) await expect(page.locator(`section[aria-labelledby="${id}"]`)).toHaveCount(1)
+  for (const id of ['formats','team','contacts']) await expect(page.locator(`section[aria-labelledby="${id}"]`)).toHaveCount(1)
 })
 
 const team = [
@@ -110,4 +110,59 @@ test('team keeps loading, error, retry and empty states independent of static pr
   await expect(section.locator('.editorial-status').getByRole('status')).toHaveText('Материалов пока нет.')
   await expect(section.locator('.about-panel')).toHaveCount(0)
   expect(requests).toBe(2)
+})
+
+test('legal page preserves the published official and cookie text, legacy anchors and footer links', async ({page}) => {
+  await mockAbout(page)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  const headings = page.locator('main')
+  for(const [oldPath,expected] of [
+    ['/about#official','/legal#official'],
+    ['/about?tab=official&ref=archive','/legal?ref=archive#official'],
+    ['/about?tab=official#cookie-policy-title','/legal#cookie-policy-title'],
+    ['/about#cookie-policy-title','/legal#cookie-policy-title'],
+  ]){
+    await page.goto(oldPath)
+    await expect.poll(()=>new URL(page.url()).pathname+new URL(page.url()).search+new URL(page.url()).hash).toBe(expected)
+    await expect(headings.getByRole('heading',{name:'Правовая информация',level:1})).toBeVisible()
+    await expect(headings.locator(new URL(page.url()).hash)).toBeInViewport()
+  }
+  await page.reload()
+  await expect(headings.locator('#cookie-policy-title')).toBeInViewport()
+  await expect(page).toHaveTitle('Правовая информация — Мегабайт')
+  await expect(headings.locator('section[aria-labelledby="official"] dt')).toHaveText([
+    'Регистрация СМИ', 'Главный редактор', 'Учредитель', 'Адрес учредителя и редакции', 'Возрастное ограничение',
+  ])
+  await expect(headings.locator('section[aria-labelledby="official"] dd')).toHaveText([
+    'ЭЛ № ФС 77-61140, 30 марта 2015 года', 'Алексей Леонидович Итин', 'Университет ИТМО',
+    '197101, г. Санкт-Петербург, Кронверкский проспект, д.49', '18+',
+  ])
+  const cookies = headings.locator('section[aria-labelledby="cookie-policy-title"]')
+  await expect(cookies.getByRole('heading',{name:'Использование Яндекс Метрики'})).toBeVisible()
+  await expect(cookies.locator('p')).toHaveCount(6)
+  await expect(cookies.locator('p').last()).toHaveText('Используя этот сайт, вы соглашаетесь на обработку данных о вас Яндексом в порядке и целях, указанных выше.')
+  await expect(cookies.getByRole('link',{name:'действующей версии сайта'})).toHaveAttribute('href','https://mbradio.ru/about?tab=official')
+  await expect(cookies.getByRole('link',{name:'блокировщик'})).toHaveAttribute('href','https://yandex.ru/support/metrika/general/opt-out.html')
+  const footer = page.locator('.footer')
+  const legal = footer.getByRole('link',{name:'Правовая информация',exact:true})
+  const registration = footer.getByRole('link',{name:/Свидетельство СМИ/})
+  await expect(legal).toHaveAttribute('href','/legal')
+  await expect(registration).toHaveAttribute('href','/legal#official')
+  await footer.getByRole('link',{name:'Контакты',exact:true}).focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/about#contacts$/)
+  await expect(headings.locator('#contacts')).toBeInViewport()
+  await expect(headings.locator('#official')).toHaveCount(0)
+  await expect(headings.locator('#cookie-policy-title')).toHaveCount(0)
+  await registration.focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/legal#official$/)
+  await expect(headings.locator('#official')).toBeInViewport()
+  await legal.focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/legal$/)
+  for(const width of [320,390,767,768,1200,1440,1920]){
+    await page.setViewportSize({width,height:900})
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),`${width} px`).toBe(true)
+  }
 })

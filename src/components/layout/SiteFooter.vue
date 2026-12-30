@@ -25,6 +25,7 @@ const sections = [
           <h2 id="footer-newsroom">Редакция</h2>
           <RouterLink to="/about">О нас</RouterLink>
           <RouterLink to="/about#contacts">Контакты</RouterLink>
+          <RouterLink to="/legal">Правовая информация</RouterLink>
         </nav>
         <nav class="footer__group tw:grid tw:content-start tw:justify-items-start tw:min-w-0" aria-labelledby="footer-social">
           <h2 id="footer-social">Соцсети</h2>
@@ -51,7 +52,7 @@ const sections = [
       <div class="footer__bottom tw:grid tw:gap-x-column tw:gap-y-3 tw:items-end tw:mt-5">
         <div class="footer__legal tw:relative tw:z-10 tw:flex tw:items-center tw:flex-wrap tw:pt-3 tw:gap-y-1 tw:gap-x-6 tw:text-footer-caption tw:type-meta tw:min-w-0">
           <span>© Мегабайт Медиа, {{ editorialOfficial.ageRating }}</span>
-          <RouterLink to="/about#official">
+          <RouterLink to="/legal#official">
             Свидетельство СМИ {{ mediaRegistration.number }} от
             <time :datetime="mediaRegistration.dateISO">{{ mediaRegistration.date }}</time>
           </RouterLink>

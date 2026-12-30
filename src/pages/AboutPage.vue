@@ -8,8 +8,8 @@ import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import ProjectCard from '@/components/molecules/ProjectCard.vue'
-import {about, productionCookieNotice} from '@/content/about'
-import {editorialContacts, editorialOfficial, mediaRegistration} from '@/content/editorial'
+import {about} from '@/content/about'
+import {editorialContacts} from '@/content/editorial'
 
 const groups = ref<Awaited<ReturnType<typeof fetchTeam>>>([])
 const loading = ref(false)
@@ -103,41 +103,6 @@ onScopeDispose(() => controller.abort())
           </nav>
         </address>
       </section>
-
-      <section class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="official">
-        <AnchorHeading id="official" class="about-heading" in-gutter>Официальная информация</AnchorHeading>
-        <dl class="about-panel about-official tw:grid tw:content-start tw:gap-3 tw:min-w-0">
-          <div>
-            <dt>Регистрация СМИ</dt>
-            <dd>{{ mediaRegistration.number }},
-              <time :datetime="mediaRegistration.dateISO">{{ mediaRegistration.date }}</time>
-            </dd>
-          </div>
-          <div>
-            <dt>Главный редактор</dt>
-            <dd>{{ editorialOfficial.editor }}</dd>
-          </div>
-          <div>
-            <dt>Учредитель</dt>
-            <dd>{{ editorialOfficial.founder }}</dd>
-          </div>
-          <div>
-            <dt>Адрес учредителя и редакции</dt>
-            <dd>{{ editorialOfficial.address }}</dd>
-          </div>
-          <div>
-            <dt>Возрастное ограничение</dt>
-            <dd>{{ editorialOfficial.ageRating }}</dd>
-          </div>
-        </dl>
-        <section class="tw:grid tw:gap-3 tw:min-w-0" aria-labelledby="cookie-policy-title">
-          <h3 id="cookie-policy-title">{{ productionCookieNotice.title }}</h3>
-          <p>Информация из <a class="reader-link" :href="productionCookieNotice.source">действующей версии сайта</a>.</p>
-          <p v-for="paragraph in productionCookieNotice.paragraphs" :key="paragraph">{{ paragraph }}</p>
-          <p>{{ productionCookieNotice.optOutBefore }} <a class="reader-link" :href="productionCookieNotice.optOutUrl">блокировщик</a>{{ productionCookieNotice.optOutAfter }}</p>
-          <p>{{ productionCookieNotice.final }}</p>
-        </section>
-      </section>
     </div>
   </div>
 </template>
@@ -161,8 +126,7 @@ onScopeDispose(() => controller.abort())
 }
 
 .about-panel p,
-.about-contact dt,
-.about-official dt {
+.about-contact dt {
   color: var(--text-muted);
 }
 
