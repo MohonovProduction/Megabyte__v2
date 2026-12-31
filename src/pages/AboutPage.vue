@@ -8,7 +8,8 @@ import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import SocialLinks from '@/components/molecules/SocialLinks.vue'
 import ProjectCard from '@/components/molecules/ProjectCard.vue'
-import {about, mediaRegistration, productionCookieNotice} from '@/content/about'
+import {about} from '@/content/about'
+import {editorialContacts} from '@/content/editorial'
 
 const groups = ref<Awaited<ReturnType<typeof fetchTeam>>>([])
 const loading = ref(false)
@@ -91,51 +92,16 @@ onScopeDispose(() => controller.abort())
         <address class="about-panel about-contact tw:grid tw:content-start tw:gap-3 tw:min-w-0 tw:not-italic">
           <dl>
             <dt>Почта</dt>
-            <dd><a :href="'mailto:' + about.contacts.email">{{ about.contacts.email }}</a></dd>
+            <dd><a :href="'mailto:' + editorialContacts.email">{{ editorialContacts.email }}</a></dd>
             <dt>Телефон</dt>
-            <dd><a :href="about.contacts.phoneHref">{{ about.contacts.phone }}</a></dd>
+            <dd><a :href="editorialContacts.phoneHref">{{ editorialContacts.phone }}</a></dd>
             <dt>Адрес</dt>
-            <dd>{{ about.contacts.address }}</dd>
+            <dd>{{ editorialContacts.address }}</dd>
           </dl>
           <nav class="about-social tw:flex tw:flex-wrap tw:gap-y-2 tw:gap-x-column" aria-label="Социальные сети редакции">
             <SocialLinks variant="text"/>
           </nav>
         </address>
-      </section>
-
-      <section class="editorial-section tw:grid tw:gap-content tw:min-w-0" aria-labelledby="official">
-        <AnchorHeading id="official" class="about-heading" in-gutter>Официальная информация</AnchorHeading>
-        <dl class="about-panel about-official tw:grid tw:content-start tw:gap-3 tw:min-w-0">
-          <div>
-            <dt>Регистрация СМИ</dt>
-            <dd>{{ mediaRegistration.number }},
-              <time :datetime="mediaRegistration.dateISO">{{ mediaRegistration.date }}</time>
-            </dd>
-          </div>
-          <div>
-            <dt>Главный редактор</dt>
-            <dd>{{ about.official.editor }}</dd>
-          </div>
-          <div>
-            <dt>Учредитель</dt>
-            <dd>{{ about.official.founder }}</dd>
-          </div>
-          <div>
-            <dt>Адрес учредителя и редакции</dt>
-            <dd>{{ about.official.address }}</dd>
-          </div>
-          <div>
-            <dt>Возрастное ограничение</dt>
-            <dd>{{ about.official.ageRating }}</dd>
-          </div>
-        </dl>
-        <section class="tw:grid tw:gap-3 tw:min-w-0" aria-labelledby="cookie-policy-title">
-          <h3 id="cookie-policy-title">{{ productionCookieNotice.title }}</h3>
-          <p>Информация из <a class="reader-link" :href="productionCookieNotice.source">действующей версии сайта</a>.</p>
-          <p v-for="paragraph in productionCookieNotice.paragraphs" :key="paragraph">{{ paragraph }}</p>
-          <p>{{ productionCookieNotice.optOutBefore }} <a class="reader-link" :href="productionCookieNotice.optOutUrl">блокировщик</a>{{ productionCookieNotice.optOutAfter }}</p>
-          <p>{{ productionCookieNotice.final }}</p>
-        </section>
       </section>
     </div>
   </div>
@@ -160,8 +126,7 @@ onScopeDispose(() => controller.abort())
 }
 
 .about-panel p,
-.about-contact dt,
-.about-official dt {
+.about-contact dt {
   color: var(--text-muted);
 }
 

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { spring } from 'motion-v'
-import { floatingEntry, readMotionTokens, seconds } from '../src/motion/tokens.ts'
-import { controlScale, controlTransition, resizeAnticipation, resizeTransition, segmentTransition, spatialTransition, filterRevealFrames } from '../src/motion/presets.ts'
+import { readMotionTokens, seconds } from '../src/motion/tokens.ts'
+import { controlScale, controlTransition, resizeAnticipation, resizeTransition, segmentTransition, spatialTransition, surfaceRevealFrames } from '../src/motion/presets.ts'
 
 const styles = readFileSync(new URL('../src/assets/styles/tokens.motion.css', import.meta.url), 'utf8')
 const oldStyles = readFileSync(new URL('../src/assets/styles/tokens.css', import.meta.url), 'utf8')
@@ -29,6 +29,7 @@ test('motion runtime consumes central token values and converts CSS time units',
   assert.equal(tokens.control.releaseDuration, 0.24)
   assert.equal(tokens.control.releaseBounce, 0.15)
   assert.equal(tokens.contentSwap, .18)
+  assert.deepEqual(tokens.model, {idlePeriod:4.8, inertiaDecay:.23, dragResponse:.065, dragGain:.78, returnDelay:3, returnDuration:.8})
   assert.equal(tokens.spatialPanel, .4)
   assert.equal(tokens.spatialList, .32)
   assert.equal(tokens.spatialExit, .18)
@@ -57,6 +58,7 @@ test('role-specific springs, feedback and shrink preparation are independent', (
 
 test('reduced motion is instant even when a candidate scope overrides CSS values', () => {
   const tokens = readMotionTokens(reader(true))
+  assert.deepEqual(tokens.model, {idlePeriod:0, inertiaDecay:0, dragResponse:0, dragGain:.78, returnDelay:0, returnDuration:0})
   assert.equal(tokens.control.hoverScale, 1)
   assert.equal(tokens.control.pressScale, 1)
   assert.equal(tokens.contentSwap, 0)
@@ -98,25 +100,42 @@ test('spatial tweens use shared monotonic timing without a control spring', () =
 
 test('filter entrance uses a separate positional spring with a bounded overshoot', () => {
   const tokens = readMotionTokens(reader())
-  assert.deepEqual(tokens.filterReveal, {duration:.32,bounce:.4,offset:24})
-  const frames = filterRevealFrames(tokens)
+  assert.deepEqual(tokens.surfaceReveal, {duration:.32,bounce:.4,offset:24,maxOvershoot:4})
+  const frames = surfaceRevealFrames(tokens)
   assert.ok(frames.duration>=320 && frames.duration<1000)
   const values = frames.progress
   assert.equal(values[0], 0)
   assert.equal(values.at(-1), 1)
   assert.ok(Math.max(...values) > 1.06 && Math.max(...values) < 1.15)
-  assert.deepEqual(filterRevealFrames(tokens,true),{duration:0,progress:[1]})
-  assert.deepEqual(filterRevealFrames(readMotionTokens(reader(true))),{duration:0,progress:[1]})
+  assert.deepEqual(surfaceRevealFrames(tokens,24,true),{duration:0,progress:[1]})
+  assert.deepEqual(surfaceRevealFrames(readMotionTokens(reader(true))),{duration:0,progress:[1]})
   assert.deepEqual(spatialTransition(tokens,'panel'),{type:'tween',duration:.4,ease:[.22,1,.36,1]})
-  assert.throws(()=>readMotionTokens(reader(false,{'--motion-filter-reveal-bounce':'.8'})),/outside/)
+  assert.throws(()=>readMotionTokens(reader(false,{'--motion-surface-reveal-bounce':'.8'})),/outside/)
 })
 
 
-test('floating entry uses a separate bounded crest token and reduced motion removes it', () => {
-  assert.deepEqual(floatingEntry(reader()), {overshoot:4,turn:.62})
-  assert.deepEqual(floatingEntry(reader(true)), {overshoot:0,turn:.62})
-  assert.throws(() => floatingEntry(reader(false, {'--motion-floating-entry-turn': '1.2'})), /outside/)
-  assert.throws(() => floatingEntry(reader(false, {'--motion-floating-entry-overshoot': '2rem'})), /Invalid motion token/)
+test('all surface reveals share the filter spring with smooth bounded large-travel crest', () => {
+  const tokens=readMotionTokens(reader())
+  const reference=surfaceRevealFrames(tokens)
+  for(const travel of [24,72,200,800]) {
+    const plan=surfaceRevealFrames(tokens,travel)
+    assert.equal(plan.duration,reference.duration)
+    const positions=plan.progress.map(p=>(1-p)*travel)
+    assert.equal(positions[0],travel)
+    assert.equal(positions.at(-1),0)
+    const crest=Math.min(...positions)
+    assert.ok(crest < -2 && crest >= -4.00001)
+    assert.equal(positions.indexOf(crest),reference.progress.indexOf(Math.max(...reference.progress)))
+    const last=positions.slice(-2)
+    assert.ok(Math.abs(last[0]-last[1])<.02)
+    // Do not flatten the positive peak: sampled position still moves
+    // smoothly into and away from the single main crest.
+    const index=positions.indexOf(crest)
+    assert.ok(positions[index-1]>crest && positions[index+1]>crest)
+    assert.ok(Math.max(...positions.slice(index))<.5)
+  }
+  assert.equal(readMotionTokens(reader(true)).surfaceReveal.maxOvershoot,0)
+  assert.throws(()=>readMotionTokens(reader(false,{'--motion-surface-reveal-max-overshoot':'2rem'})),/Invalid motion token/)
 })
 
 test('overshooting springs use role-specific near-zero landing thresholds without changing their peak', () => {
@@ -151,17 +170,8 @@ test('overshooting springs use role-specific near-zero landing thresholds withou
   assert.equal(controlTransition(tokens,'hover').restSpeed,undefined)
 })
 
-test('CSS menu and sheet overshoot curves approach their target with zero endpoint velocity', () => {
-  for (const role of ['menu','sheet']) {
-    const curve=reader()('--motion-'+role+'-enter-easing').slice('cubic-bezier('.length,-1).split(',').map(Number)
-    const [x1,y1,x2,y2]=curve
-    assert.ok(x1>0 && x2<1 && y1>1)
-    assert.equal(y2,1) // dy/dx = 0 at t=1, no velocity discontinuity at rest
-    let peak=0
-    for(let i=0;i<=1000;i++) {
-      const t=i/1000
-      peak=Math.max(peak,3*(1-t)**2*t*y1+3*(1-t)*t*t*y2+t**3)
-    }
-    assert.ok(role==='menu'?peak>1.15 && peak<1.17:peak>1.022 && peak<1.025)
-  }
+test('native sheet exit retains its independent anticipation curve', () => {
+  const curve=reader()('--motion-sheet-exit-easing').slice('cubic-bezier('.length,-1).split(',').map(Number)
+  assert.ok(curve[1]<0)
+  assert.equal(curve[3],1)
 })

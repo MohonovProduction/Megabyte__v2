@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BaseButton from '@/components/atoms/BaseButton.vue'
-import {useLeavingPresence} from '@/motion/presence'
+import {useSurfaceReveal} from '@/motion/surfaceReveal'
 import {useCookiePanelClearance} from '@/composables/useCookiePanelClearance'
 import {ref, toRef} from 'vue'
 
@@ -10,16 +10,24 @@ const props = withDefaults(defineProps<{
   inline?: boolean
 }>(), {inline:false})
 defineEmits<{dismiss:[]}>()
-const presence = useLeavingPresence()
+// Above a live player/reader, approach from the free side so the local
+// entrance never sweeps through the painted controls. The 4px crest remains
+// within the existing 8px clearance. A solo notice rises from the bottom.
+function direction() {
+  const stack=props.stack??(!props.inline?document.querySelector('.floating-panel-stack'):null)
+  return stack?.classList.contains('floating-panel-stack--has-player')||stack?.classList.contains('floating-panel-stack--reader-visible')?'down':'up'
+}
+const reveal=useSurfaceReveal({direction,anticipatedExit:true})
 const banner = ref<HTMLElement>()
 useCookiePanelClearance(banner, toRef(props, 'stack'), toRef(props, 'visible'))
 </script>
 
 <template>
-  <Transition name="cookie-notice" appear @before-leave="presence.leave" @before-enter="presence.enter" @after-leave="presence.done" @leave-cancelled="presence.enter">
+  <Transition :css="false" appear @before-enter="reveal.prepareEnter" @enter="reveal.enter" @enter-cancelled="reveal.cancelEnter"
+              @before-leave="reveal.prepareLeave" @leave="reveal.leave" @leave-cancelled="reveal.cancelLeave" @after-leave="reveal.afterLeave">
     <aside v-if="visible" ref="banner" class="cookie-banner tw:flex tw:items-center tw:justify-between tw:gap-3 tw:p-1 tw:rounded-pill tw:bg-control"
            :class="inline ? 'cookie-banner--inline' : 'cookie-banner--floating'" aria-label="Уведомление о куки">
-      <p class="cookie-banner__copy tw:my-0 tw:ms-4 tw:break-anywhere">Мы используем <RouterLink class="cookie-banner__link tw:underline" to="/about#official">куки</RouterLink></p>
+      <p class="cookie-banner__copy tw:my-0 tw:ms-4 tw:break-anywhere">Мы используем <RouterLink class="cookie-banner__link tw:underline" to="/legal#cookie-policy-title">куки</RouterLink></p>
       <BaseButton class="cookie-banner__ack tw:flex-none" variant="quiet" size="lg" @click="$emit('dismiss')">Ок</BaseButton>
     </aside>
   </Transition>
@@ -45,21 +53,29 @@ useCookiePanelClearance(banner, toRef(props, 'stack'), toRef(props, 'visible'))
    translated panel, rather than a potentially stale measured frame. */
 .floating-panel-root[data-player-reveal-motion] .cookie-banner--floating {
   --cookie-player-lift: calc(max(0px, var(--cookie-player-target, 0px) - var(--cookie-base)) * clamp(0, var(--player-reveal-progress), 1));
-  --cookie-reveal-floor: calc(var(--cookie-player-target, 0px) - max(calc(-1 * var(--motion-floating-entry-overshoot) * var(--cookie-player-scale, 1)), calc(var(--cookie-player-travel, 0px) * (1 - var(--player-reveal-progress)))));
+  --cookie-reveal-floor: calc(var(--cookie-player-target, 0px) - max(calc(-1 * var(--motion-surface-reveal-max-overshoot) * var(--cookie-player-scale, 1)), calc(var(--cookie-player-travel, 0px) * (1 - var(--player-reveal-progress)))));
 }
 .floating-panel-root[data-reader-reveal-motion] .cookie-banner--floating {
   --cookie-reader-lift: calc(max(0px, var(--cookie-reader-target, 0px) - var(--cookie-base)) * clamp(0, var(--reader-reveal-progress), 1));
-  --cookie-reader-floor: calc(var(--cookie-reader-target, 0px) - max(calc(-1 * var(--motion-floating-entry-overshoot) * var(--cookie-reader-scale, 1)), calc(var(--cookie-reader-travel, 0px) * (1 - var(--reader-reveal-progress)))));
+  --cookie-reader-floor: calc(var(--cookie-reader-target, 0px) - max(calc(-1 * var(--motion-surface-reveal-max-overshoot) * var(--cookie-reader-scale, 1)), calc(var(--cookie-reader-travel, 0px) * (1 - var(--reader-reveal-progress)))));
 }
 @media (max-width: 800px) {
   .cookie-banner--floating {
-    --cookie-floor: calc(var(--player-edge) + var(--size-tap) + var(--space-3) * 2);
+    --cookie-floor: var(--player-edge);
+    --cookie-base: var(--player-edge);
+    min-block-size: var(--mobile-floating-control-size);
+    /* Keep the compact notice centered unless its right edge intersects
+       the physical menu lane. Only its x position moves; y stays shared. */
+    inset-inline-start: 50%;
+    inset-inline-end: auto;
+    inline-size: max-content;
+    margin-inline: 0;
+    max-inline-size: calc(100% - max(var(--page-gutter), env(safe-area-inset-left)) - var(--player-menu-clearance));
+    translate: min(-50%, calc(50vw - var(--player-menu-clearance) - 100%)) 0;
+    gap: var(--space-2);
   }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .cookie-notice-enter-active { transition: opacity var(--motion-spatial-list) var(--motion-easing), translate var(--motion-spatial-list) var(--motion-easing); }
-  .cookie-notice-leave-active { pointer-events: none; transition: opacity var(--motion-spatial-exit) var(--motion-symmetric), translate var(--motion-spatial-exit) var(--motion-symmetric); }
-  .cookie-notice-enter-from, .cookie-notice-leave-to { opacity:0; }
-  .cookie-banner--inline:is(.cookie-notice-enter-from, .cookie-notice-leave-to) { translate: 0 var(--motion-spatial-offset); }
+  .cookie-banner--floating .cookie-banner__copy { margin-inline-start: var(--space-2); }
+  .cookie-banner--floating .cookie-banner__ack { padding-inline: var(--space-4);
+  }
 }
 </style>

@@ -1,9 +1,9 @@
 import {onMounted, onScopeDispose} from 'vue'
 import {currentMotionPreferences, subscribeMotionPreferences} from './preferences'
-import {floatingEntry, seconds, spatialBezier} from './tokens'
+import {seconds} from './tokens'
 import {useLeavingPresence} from './presence'
 
-import {hiddenPanelTransform as hiddenTransform, panelTravel, revealProgress, revealFrames} from './floatingReveal'
+import {hiddenPanelTransform as hiddenTransform, panelTravel, revealProgress, floatingReveal} from './floatingReveal'
 
 /** Managed player has one compositor owner for its own entrance and exit.
  * WebKit CSS transitions can report a stale intermediate transform on the
@@ -30,6 +30,7 @@ export function useManagedPlayerReveal() {
     if(job.host) {
       job.host.removeAttribute('data-player-reveal-motion')
       job.host.style.removeProperty('--player-reveal-progress')
+      job.host.style.removeProperty('--player-reveal-opacity')
     }
     element.removeAttribute('data-player-motion')
     element.dispatchEvent(new Event('player-reveal-change',{bubbles:true}))
@@ -62,8 +63,8 @@ export function useManagedPlayerReveal() {
     const travel=panelTravel(el)
     const progress=revealProgress(from.transform,travel,from.opacity)
     const read=(name:string)=>style.getPropertyValue(name)
-    const duration=seconds(read,entering?'--motion-player-enter':'--motion-player-leave')*1000
-    const easing=`cubic-bezier(${spatialBezier(read).join(',')})`
+    const plan=floatingReveal(read,progress,travel,Number(from.opacity),entering,seconds(read,'--motion-player-leave')*1000)
+    const duration=plan.duration
     // The boxless overlay root is the closest common ancestor of the player and the
     // cookie notice. Bind both to one registered scalar rather than tracking
     // the compositor's transform from a second RAF callback.
@@ -90,18 +91,21 @@ export function useManagedPlayerReveal() {
     if(host) {
       job.host=host
       host.style.setProperty('--player-reveal-progress',String(progress))
+      host.style.setProperty('--player-reveal-opacity',from.opacity)
       host.setAttribute('data-player-reveal-motion','')
       el.style.removeProperty('transform')
       el.style.removeProperty('opacity')
       // Measure the natural panel target synchronously before the first
       // animated frame, including a panel mounted from an empty state.
       el.dispatchEvent(new Event('player-reveal-change',{bubbles:true}))
-      animation=host.animate(revealFrames('--player-reveal-progress',progress,travel,read,entering),{duration,fill:'both'})
+      animation=host.animate(plan.frames.map(frame=>({
+        '--player-reveal-progress':String(frame.position),
+        '--player-reveal-opacity':String(frame.opacity),easing:frame.easing
+      })),{duration,fill:'both'})
     } else {
-      const {overshoot,turn}=floatingEntry(read)
-      const peak={transform:'translateY(calc(-1 * var(--motion-floating-entry-overshoot)))',opacity:'1',offset:turn,easing:read('--motion-symmetric').trim()}
-      animation=el.animate(entering&&overshoot&&progress<1 ? [{...from,easing},peak,to] : [{...from,easing},to],
-        {duration,fill:'both'})
+      animation=el.animate(plan.frames.map(frame=>({
+        transform:`translateY(${travel*(1-frame.position)}px)`,opacity:String(frame.opacity),easing:frame.easing
+      })),{duration,fill:'both'})
     }
     job.animation=animation
     const time=document.timeline.currentTime

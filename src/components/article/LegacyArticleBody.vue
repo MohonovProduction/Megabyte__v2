@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { h, type VNode } from 'vue'
+import DecodedImage from '@/components/atoms/DecodedImage.vue'
+import {articlePhoto} from '@/utils/responsiveImage'
+import {useReaderPhotoTarget} from '@/composables/useReaderPhotoTarget'
 import AnchorHeading from '@/components/molecules/AnchorHeading.vue'
 import { jumpToPageTarget } from '@/utils/pageScroll'
 import type { LegacyNode } from '@/utils/legacyArticle'
 
 const props = defineProps<{ nodes: LegacyNode[] }>()
+const target = useReaderPhotoTarget()
 
 // All element names and values come from the allowlisted presentation tree,
 // with no raw HTML or attributes spread into the live DOM.
@@ -27,9 +31,13 @@ function render(node: LegacyNode): VNode | string {
           jumpToPageTarget(destination)
         }
       } }, children)
-    case 'img':
-      return h('img', { ...attrs, src: node.src, alt: node.alt, width: node.width, height: node.height,
-        loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' })
+    case 'img': {
+      const preview = node.src ? articlePhoto(node.src, undefined, target.value) : undefined
+      const imageAttrs = { ...attrs, alt: node.alt, width: node.width, height: node.height,
+        loading: 'lazy' as const, referrerpolicy: 'no-referrer' as const }
+      if (preview && node.src) return h(DecodedImage, { ...imageAttrs, ...preview, fallbackSrc: node.src })
+      return h('img', { ...imageAttrs, decoding: 'async', src: node.src })
+    }
     case 'td':
     case 'th':
       return h(node.tag, { ...attrs, colspan: node.colspan, rowspan: node.rowspan, scope: node.scope }, children)

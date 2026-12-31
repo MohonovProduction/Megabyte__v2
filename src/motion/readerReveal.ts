@@ -1,7 +1,7 @@
 import {onMounted,onScopeDispose,watch,type Ref} from 'vue'
 import {currentMotionPreferences,subscribeMotionPreferences} from './preferences'
-import {floatingEntry,seconds} from './tokens'
-import {hiddenPanelTransform,panelTravel,revealFrames,revealProgress} from './floatingReveal'
+import {seconds} from './tokens'
+import {hiddenPanelTransform,panelTravel,floatingReveal,revealProgress} from './floatingReveal'
 
 /** One reveal owner, independent of the outer card's center/scale/peek.
  * CSS retains the existing monotonic opacity transition; native position
@@ -39,7 +39,8 @@ export function useReaderHotbarReveal(card:Readonly<Ref<HTMLElement|undefined>>,
     const travel=panelTravel(el)
     const progress=running?revealProgress(from,travel,opacity):wasVisible?1:0
     const read=(name:string)=>getComputedStyle(el).getPropertyValue(name)
-    const duration=seconds(read,'--motion-panel')*1000
+    const plan=floatingReveal(read,progress,travel,Number(opacity),entering,seconds(read,'--motion-panel')*1000,entering?undefined:read('--motion-symmetric').trim())
+    const duration=plan.duration
     const to=entering?'none':hiddenPanelTransform
     if(currentMotionPreferences().reduced||!duration||!el.animate||!travel){
       el.style.removeProperty('transform');changed(el);return
@@ -51,15 +52,11 @@ export function useReaderHotbarReveal(card:Readonly<Ref<HTMLElement|undefined>>,
       root.setAttribute(marker,'')
       el.style.removeProperty('transform')
       changed(el)
-      const frames=entering
-        ?revealFrames(key,progress,travel,read,true)
-        :[{[key]:String(progress),easing:read('--motion-symmetric').trim()},{[key]:'0'}]
-      animation=root.animate(frames,{duration,fill:'both'})
+      animation=root.animate(plan.frames.map(frame=>({[key]:String(frame.position),easing:frame.easing})),{duration,fill:'both'})
     }else{
-      const {overshoot,turn}=floatingEntry(read)
-      const start={transform:from,easing:read(entering?'--motion-easing':'--motion-symmetric').trim()}
-      const peak={transform:'translateY(calc(-1 * var(--motion-floating-entry-overshoot)))',offset:turn,easing:read('--motion-symmetric').trim()}
-      animation=el.animate(entering&&overshoot&&progress<1?[start,peak,{transform:to}]:[start,{transform:to}],{duration,fill:'both'})
+      animation=el.animate(plan.frames.map(frame=>({
+        transform:`translateY(${travel*(1-frame.position)}px)`,easing:frame.easing
+      })),{duration,fill:'both'})
     }
     const current={el,root,animation}
     job=current

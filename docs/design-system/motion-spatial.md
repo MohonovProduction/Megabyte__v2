@@ -11,7 +11,7 @@ Base: `1a8a1c7` (`motion-microinteractions`, [PR #24](https://github.com/Mohonov
 | `EditorialList` | Same measured Motion-v tween, using the list role. Existing WAAPI directional pagination/swipe remains: it is appropriate for two exact coordinated displaced grids. Capture current CSS translate + actual WAAPI transform **before** cancelling a prior animation. An inert, aria-hidden old-grid snapshot has no duplicate IDs; the live grid is the only interaction target. Remove the stale snapshot, retarget from the current visual offset, and clear snapshots/exits when reduced motion changes or the component unmounts. Retain skeleton→content fade and actual request/gesture behavior. Append-only archive/author lists use natural block size instead of a fixed old height, so the observer targets the real tail after insertion; existing numbered lists retain measured height and page transitions. |
 | `PodcastPage` episode ordering | Existing Vue TransitionGroup FLIP, using the panel role; reorders real node identities with no spring/overshoot. Do not move to a second simultaneous layout transform executor. |
 | `SiteHeader`, `MobileMenu`, route page | Keep current CSS choreography, native links, search focus restoration, header scroll suppression. Explicit spatial timing roles: list enter (320ms), exit (180ms), panel (400ms). Mobile menu uses its own bounded entry role below. Route-page is opacity-only. Leaving surfaces are marked inert/aria-hidden until removal or transition cancellation, not merely pointer-events:none. Header geometry uses existing calm tokens; no new width or scroll behavior. |
-| `MobileMenu` surface and item reveal | Menu enters over 400ms from 24px below with a local upward overshoot under 4px and monotonic opacity; leave remains unchanged. Plain links reveal upward 4px over 180ms, starting 80ms into entrance with 45ms staggering (the last completes at 440ms). A focused link is immediately painted; interrupted entrance retains in-progress item animation and never restarts it on close. Reduced motion is immediate. The toggle icon and native navigation/focus contract stay unchanged. |
+| `MobileMenu` surface and item reveal | Menu enters from 24px below using the shared surface reveal spring (see current profile below), with a local upward overshoot under 4px and monotonic opacity; leave remains unchanged. Plain links reveal upward 4px over 180ms, starting 80ms into entrance with 45ms staggering (the last completes at 440ms). A focused link is immediately painted; interrupted entrance retains in-progress item animation and never restarts it on close. Reduced motion is immediate. The toggle icon and native navigation/focus contract stay unchanged. |
 | `FilterPopover` | Desktop stays anchored absolute overlay. On compact layout use a real in-flow wrapper, shared measured height (no snap in neighbouring filters). The dedicated local positional entrance spring and monotonic native exit are described in the follow-up below. Outgoing panel is inert/aria-hidden. |
 | `DialogSheet`, `BottomSheet`, catalog filters, article TOC | Native dialog, not a custom overlay. Calm translate/opacity entry; desktop short exit, mobile dedicated 400ms exit with restrained anticipation and a later monotonic fade. With CSS overlay/discrete support (confirmed Chromium) close immediately releases modal/focus while CSS keeps a visual, inert exit. Linux WebKit supports discrete transitions but **not** CSS overlay; normal dismissal there first plays the actual exit while the native modal remains inert, then closes it and restores focus. No timeout guesses; use the actual transition promises and guard stale completion/reopening. Reduced motion closes immediately. Navigation (`close(false)`, such as TOC jump) always releases the native modal synchronously, including WebKit; on engines without overlay support this navigation exit may be instant rather than block the heading focus. Conditional BottomSheet mounts until its visual exit finishes, not a second accessible dialog. |
 | TOC expanded/collapsed rail and heading links | Existing geometry and focus retained, use spatial list role for width/height/ink transitions. |
@@ -64,7 +64,7 @@ Median interval stayed ~16.7ms in all samples; median mobile frame count improve
 
 ## Follow-up — local filter reveal (approved 2026-12-29)
 
-- A distinct `--motion-filter-reveal-visual-duration` (320ms), `--motion-filter-reveal-bounce` (.4) and `--motion-filter-reveal-offset` (24px) drive **only the vertical translation of FilterPopover on opening**. Motion-v generates a spring sampled at 60Hz and WAAPI interpolates the small positional keyframes. Its first positive peak is approximately 2.3px beyond the final position, then it settles. It does not scale the panel, modify horizontal centering, or drive its actual layout height. Opacity stays monotonic (180ms); closing remains the existing 320ms positional/180ms opacity tween, with no overshoot. No new dependency or change to profile B, reader/fullscreen or global easing.
+- The original filter-only entrance values (320ms visual duration, .4 bounce, 24px offset; now the shared `--motion-surface-reveal-*` tokens below) drive **only local vertical translation on opening**. Motion-v generates a spring sampled at 60Hz and WAAPI interpolates the small positional keyframes. Its first positive peak is approximately 2.3px beyond the final position, then it settles. It does not scale the panel, modify horizontal centering, or drive its actual layout height. Opacity stays monotonic (180ms); closing remains the existing 320ms positional/180ms opacity tween, with no overshoot. No new dependency or change to profile B, reader/fullscreen or global easing.
 - `useFilterReveal` keeps one animation owner per surface. An interrupted enter freezes its computed pose before the calm exit; departing surfaces immediately become inert and aria-hidden. Both WAAPI animations retain their fill until the equivalent final inline state is installed, then release; on enter the final inline state is cleared, on leave the invisible state persists through Vue removal. Native WAAPI does not depend on CSS `linear()` support. A reproduced Linux WebKit frame trace of a CSS-only implementation showed a near-opaque frame returning just before removal; the WAAPI handoff is chosen to prevent that class-cleanup flash. The mobile measured-height wrapper still uses the shared bounded tween and clips during layout; resize does not spring the neighbours. Live reduced-motion preference finishes active transitions before releasing their owners.
 - Showcase `#motion`, section 08 points to the actual catalog filter example. New regression samples the downwards overshoot, unit scale, monotonic opacity and mobile height, calm visible exit without rebrightening, rapid interruption, live reduced motion, focus/outside dismissal and compact↔desktop remount. Test verifies production tokens before locally extending time to compensate for sparse software-rendered WebKit frames. A targeted WebKit run of the WAAPI implementation passed all six filter and TOC cases (desktop/mobile); full CI remains the release gate.
 - CI #52376458777: 210/212 Chromium passed, but both TOC checks encountered strict-mode ambiguity between “Оглавление” and “Закрыть оглавление”. The preceding separate test-only commit uses exact accessible-name matching, and preserves assertions for synchronous native closure, focus transfer and Escape restoration; no TOC production change.
@@ -89,3 +89,73 @@ return using the established symmetric easing. Cookie clearance still uses
 that same clock; fullscreen entry/exit, physical page turns and ordinary
 exit remain independent. Tested using actual native seeks near the end of
 the curve and measured spring-generator residual distance/velocity.
+
+## Shared surface reveal (next iteration)
+
+The catalog `FilterPopover` is the reference, not an average of previous
+menu/sheet/player curves. Its original Motion-v visual duration (320 ms),
+bounce (.4), local offset (24 px), and scalar rest thresholds (.0002/.004)
+are preserved as the semantic `--motion-surface-reveal-*` tokens.
+`surfaceRevealFrames()` samples the single spring at 60 Hz. At the approved
+values the actual sampled travel crosses the target at about 170 ms,
+peaks around 233 ms (2.26 px for that 24 px offset; normalized peak 1.0942),
+and reaches the quiet landing threshold around 866.7 ms. The latter is not
+a fixed animation duration and includes the subpixel settling tail.
+
+| Surface | One position owner | Entry / exit |
+|---|---|---|
+| Catalog FilterPopover | WAAPI transform via `useSurfaceReveal` | Downward 24 px, unchanged reference. Existing measured height, horizontal centering, opacity and exit remain independent. |
+| MobileMenu | Same WAAPI surface hook | 24 px upwards. Sequential native link animations (80/45/180 ms) and focus-visible override are unchanged. Existing 8 px exit/180 ms symmetric curve. |
+| DialogSheet / BottomSheet | Native WAAPI transform on entry; native CSS transition on exit | Use actual sheet travel, including TOC mobile safe-area edge. The native dialog owns top-layer display, backdrop, focus, Escape and exit anticipation in both native discrete-overlay and fallback lifecycle. |
+| Managed PodcastPlayer | WAAPI position scalar + independent monotonic opacity on the existing overlay root | Measured offscreen travel. Same sample drives actual transform and the cookie clearance floor; exit remains monotonic 320 ms. |
+| Normal PDF hot bar | WAAPI position scalar | Measured offscreen travel; CSS opacity unchanged, 400 ms symmetric exit unchanged. No change to fullscreen handoff/snapshots or the outer stack. |
+
+For a 24 px or shorter local offset the raw sampled trajectory is unchanged.
+For longer travel, the role limits the crest to the 4 px spacing token; near
+the target the approach smoothly blends into the smaller displacement
+scale, then the settling tail uses that same scale. This preserves the
+peak timing and a curved (not flat/clipped) crest even for a tall sheet.
+No spring drives layout sizing, scroll, or opacity. A leaving surface is
+still inert; interrupted movement starts from its actual position. Native
+animation fill is released only after the actual final style matches its
+settled pose. Reduced motion bypasses or finishes the positional animation.
+
+Scope: header search swaps content inside a fixed shell; it is not a new
+floating surface. Cookie notice entry/exit remains its existing monotonic
+fade (no new overshoot approved), and its follower keeps using actual panel
+geometry and the shared native progress samples. Button/resize/segment
+springs, page flip, fullscreen, Lenis and skeletons remain independent.
+The inline managed player showcase uses the same production reveal hook;
+see Motion Lab sections 08/09 and the linked component demonstrations.
+
+Native-sheet interruption regression: WebKit initially coalesced the
+WAAPI cancellation and native CSS owner change, starting the exit from the
+underlying resting style rather than the visible entrance pose. Commit
+the frozen computed transform before re-enabling native transform
+transitions. The seek-based regression checks both enter→exit and
+exit→enter continuity within 1 px, then focus and a live reduced-motion
+switch. The filter regression seeks its actual WAAPI crest before
+resuming the live entrance: sparse software WebKit RAF delivery can skip
+the first positive lobe entirely, but the original position, monotonic
+layout/opacity, cleanup and interruption checks remain.
+
+### Mobile floating controls and stack
+
+The solo PDF navigation and cookie notice share the burger's safe-area-aware bottom floor and 56px outer control height (44px tap targets). Keep each horizontally centered if it fits; when its edge would meet the burger, clamp only its horizontal position into the available lane. The playing podcast/reader stack reserves that lane, retaining its deliberate front-card lift and rear-card peek. Fullscreen keeps its independent PDF navigation.
+
+Hover entry, hover exit, and panel exchange retarget the outer cards' native transform transitions from the actual current matrices. The same sampled catalog surface spring supplies the easing; the travel budget includes vertical displacement and scaled edges, limiting overshoot to the existing 4px crest and retaining the soft landing. The separate switch hit target/z-order and the inner native player/PDF reveal clocks remain independent. The unacknowledged cookie follows their painted geometry; its own local appearance uses the shared reveal spring and disappearance uses the existing anticipated sheet exit. If a reader/player is already visible the notice approaches/leaves from the free side, preserving clearance. Reduced motion removes local transitions without disabling navigation or dismissal.
+
+The sticky site header uses the same bounded surface-reveal spring when
+returning after user scroll, a route change, or keyboard focus. Its native CSS
+transform transition retargets from the current painted matrix; hiding remains
+monotonic and opacity/background retain their existing roles. The crest is
+limited to the shared surface maximum (4 px) and reduced motion snaps. The
+PDF reader's navigation and fullscreen guards continue to suppress unintended
+header state changes during programmatic reading scroll.
+
+The desktop article TOC measures its real natural expanded width and height in
+an inert, invisible measuring rail; its native width/row-height transitions
+use the same bounded surface spring on expansion, but a monotonic collapse.
+The shared cap applies to the whole rail, not separately to every row. The
+mobile TOC retains the native DialogSheet spring and has a 4px line gap;
+inactive indicator fill mixes the previous muted color halfway toward paper.

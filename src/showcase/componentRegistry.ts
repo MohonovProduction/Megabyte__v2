@@ -95,6 +95,8 @@ export const componentRegistry: { id: string; title: string; rows: RegistryRow[]
       legacy('HeroSection', 'Старый вид главной /?hero=old; проверяется отдельно.'),
       example('HeroSectionTabs', 'hero-tabs-demo', 'Основной экран: статьи, истории, подкасты.'),
       example('LatestPaper', 'paper-section-demo', 'Карточка, загрузка, ошибка и повтор.'),
+      routeTested('NewtoneHero', 'Главная: журнал NewTone и отдельная адаптивная пагинация остальных выпусков.'),
+      routeTested('NewtoneModel', 'Главная: отложенная загрузка 3D, вращение и резервная обложка.'),
       example('PaperSection', 'paper-section-demo', 'Архив печатных выпусков.'),
       example('PodcastChart', 'podcast-chart-demo', 'Чарт, строки и шкала на демонстрационных данных.'),
       example('PodcastRail', 'podcast-rail-demo', 'Свежие выпуски и серии.'),

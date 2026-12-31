@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {useLeavingPresence} from '@/motion/presence'
+import {useSurfaceReveal} from '@/motion/surfaceReveal'
 import ControlContent from '@/components/atoms/ControlContent.vue'
 import AppIcon from '@/components/atoms/AppIcon.vue'
 import {useId, ref} from 'vue'
@@ -11,7 +11,7 @@ export interface MobileNavLink {
 }
 
 defineProps<{ open: boolean; links: MobileNavLink[] }>()
-const presence = useLeavingPresence()
+const reveal = useSurfaceReveal({direction:'up',menu:true})
 const emit = defineEmits<{ toggle: []; close: [] }>()
 const menuId = useId()
 const trigger = ref<HTMLButtonElement>()
@@ -19,7 +19,7 @@ const trigger = ref<HTMLButtonElement>()
 const revealGenerations = new WeakMap<Element, symbol>()
 
 function beginReveal(element: Element) {
-  presence.enter(element)
+  reveal.prepareEnter(element)
   revealGenerations.set(element, Symbol())
   element.setAttribute('data-menu-revealing', '')
 }
@@ -40,7 +40,8 @@ function closeMenu() {
 </script>
 
 <template>
-  <Transition name="mobile-menu" @before-leave="presence.leave" @before-enter="beginReveal" @after-enter="endReveal" @after-leave="presence.done" @leave-cancelled="presence.enter">
+  <Transition :css="false" @before-enter="beginReveal" @enter="reveal.enter" @enter-cancelled="reveal.cancelEnter"
+              @before-leave="reveal.prepareLeave" @leave="reveal.leave" @after-enter="endReveal" @after-leave="reveal.afterLeave" @leave-cancelled="reveal.cancelLeave">
     <nav v-if="open" :id="menuId" class="mobile-menu" @keydown.esc.prevent="closeMenu" aria-label="Мобильная навигация">
       <template v-for="(link, index) in links" :key="link.label">
         <a v-if="link.href" :href="link.href" :style="{ '--mobile-menu-link-index': index }" @click="$emit('close')">{{ link.label }}</a>

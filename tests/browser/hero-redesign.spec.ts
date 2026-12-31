@@ -1,12 +1,12 @@
 import {expect, test, type Page} from '@playwright/test'
 
 const long = 'Длинное описание материала редакции с подробностями и продолжением текста, которое не должно выталкивать главный материал за первый экран. '.repeat(8)
-const titles = Array.from({length: 4}, (_, i) => `Статья ${i+1}: ${'длинный редакционный заголовок '.repeat(5)}`)
+const titles = Array.from({length: 6}, (_, i) => `Статья ${i+1}: ${'длинный редакционный заголовок '.repeat(5)}`)
 const articleItems = titles.map((title, i) => ({id: i+1, title, description: long,
   published_date: `2026-12-${20-i}`, topic: 'science', cover: 'https://mbradio.ru/fixture-hero.svg'}))
-const podcast = {id: 1, title: 'Проверочная серия', description: 'Серия', episodes_count: 5, cover: 'https://mbradio.ru/fixture-hero.svg',
-  series: [0,1,2,3,4].map(i=>({id:i+1, title:`Выпуск ${i+1}: ${'длинный заголовок '.repeat(7)}`, description:long,
-    releaseDate:i===4?'2099-12-01':`2026-12-${20-i}`, source:`https://mbradio.ru/fixture-hero-${i+1}.wav`}))}
+const podcast = {id: 1, title: 'Проверочная серия', description: 'Серия', episodes_count: 8, cover: 'https://mbradio.ru/fixture-hero.svg',
+  series: [0,1,2,3,4,5,6,7].map(i=>({id:i+1, title:`Выпуск ${i+1}: ${'длинный заголовок '.repeat(7)}`, description:long,
+    releaseDate:i===7?'2099-12-01':`2026-12-${20-i}`, source:`https://mbradio.ru/fixture-hero-${i+1}.wav`}))}
 const cors = {'Access-Control-Allow-Origin': '*'}
 const list = (items: unknown[])=>({count:items.length,results:items,next:null})
 const audio = () => {
@@ -16,14 +16,17 @@ const audio = () => {
   wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(length,40)
   return wav
 }
-async function fixture(page:Page, mode:'normal'|'empty'|'error'='normal', waitForCatalog?:Promise<void>) {
+async function fixture(page:Page, mode:'normal'|'empty'|'error'|'compact'='normal', waitForCatalog?:Promise<void>) {
   let errors=0
   await page.route('https://mbradio.ru/api/**', async route=>{
-    const path=new URL(route.request().url()).pathname
+    const url=new URL(route.request().url()), path=url.pathname
     if(path==='/api/catalog/' && waitForCatalog) await waitForCatalog
     if(mode==='error' && path==='/api/catalog/' && errors++<2) return route.fulfill({status:503,headers:cors,json:{}})
-    const payload=path==='/api/catalog/' ? list(mode==='empty'?[]:articleItems) :
-      path==='/api/podcasts/' ? list(mode==='empty'?[]:[podcast]) : path==='/api/podcasts/1' ? podcast :
+    const offset=Number(url.searchParams.get('offset') ?? 0), limit=Number(url.searchParams.get('limit') ?? 6)
+    const records=mode==='compact'?articleItems.map((item,i)=>({...item,title:'Статья '+(i+1),description:i===0?'Краткое описание.':long})):articleItems
+    const series=mode==='compact'?{...podcast,series:podcast.series.map((item,i)=>({...item,title:'Выпуск '+(i+1)}))}:podcast
+    const payload=path==='/api/catalog/' ? {count:mode==='empty'?0:records.length,results:mode==='empty'?[]:records.slice(offset,offset+limit)} :
+      path==='/api/podcasts/' ? list(mode==='empty'?[]:[series]) : path==='/api/podcasts/1' ? series :
       path==='/api/authors/' ? [] : list([])
     return route.fulfill({json:payload,headers:cors})
   })
@@ -48,7 +51,7 @@ async function select(page:Page,name:string) {
   await expect(side(page)).toHaveCount(1)
 }
 
-test('hero: all three states have a different featured material, three text links, fixed chips and desktop fit',async ({page})=>{
+test('hero: all three states have a different featured material, responsive text links, fixed chips and desktop fit',async ({page})=>{
   await fixture(page)
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto('/')
@@ -61,20 +64,20 @@ test('hero: all three states have a different featured material, three text link
     for(const name of ['Статьи','Большие истории','Подкасты']) {
       await select(page,name)
       await expect(primary(page).getByRole('heading',{level:1})).toBeVisible()
-      await expect(side(page).getByRole('heading',{level:2})).toHaveCount(3)
+      await expect(side(page).getByRole('heading',{level:2})).toHaveCount(name==='Статьи'?5:6)
       await expect(side(page).locator('img,.editorial-cover')).toHaveCount(0)
       if(name==='Статьи') {
-        expect(await side(page).getByRole('link').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href')))).toEqual(['/publication/2','/publication/3','/publication/4'])
-        await expect(side(page).locator('.editorial-meta')).toHaveCount(3)
+        expect(await side(page).getByRole('link').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href')))).toEqual(['/publication/2','/publication/3','/publication/4','/publication/5','/publication/6'])
+        await expect(side(page).locator('.editorial-meta')).toHaveCount(5)
       } else if(name==='Большие истории') {
         await expect(primary(page).getByRole('heading',{level:1})).toHaveText('Waacking. История танцевального движения')
-        await expect(side(page).locator('p')).toHaveCount(3)
+        await expect(side(page).locator('p')).toHaveCount(6)
         await expect(side(page).locator('.editorial-meta')).toHaveCount(0)
         await expect(side(page).getByRole('link').first()).toHaveAttribute('href','https://story.mbradio.ru/windows_xp')
       } else {
         await expect(primary(page).getByRole('heading',{level:1})).toHaveText(podcast.series[0]!.title)
-        await expect(side(page).getByRole('button')).toHaveCount(3)
-        await expect(side(page).getByRole('heading',{level:2})).toHaveText(podcast.series.slice(1,4).map(x=>x.title))
+        await expect(side(page).getByRole('button')).toHaveCount(6)
+        await expect(side(page).getByRole('heading',{level:2})).toHaveText(podcast.series.slice(1,7).map(x=>x.title))
         await expect(primary(page).locator('.podcast-play-button')).toHaveCount(1)
       }
       const geometry=await hero(page).evaluate(el=>{
@@ -100,16 +103,62 @@ test('hero: all three states have a different featured material, three text link
   }
 })
 
+test('desktop hero distributes rows to the featured card and adapts description lines',async ({page})=>{
+  await fixture(page,'compact')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:1280,height:720})
+  await page.goto('/')
+  const read=()=>hero(page).evaluate(el=>{
+    const primary=el.querySelector('.hero-primary__panel:not([inert])')!.getBoundingClientRect()
+    const list=el.querySelector<HTMLElement>('.selection:not([inert])')!
+    const rows=Array.from(list.children).map(row=>row.getBoundingClientRect())
+    const gaps=rows.slice(1).map((row,i)=>row.top-rows[i]!.bottom)
+    const descriptions=Array.from(list.querySelectorAll('p')).map(p=>Number(getComputedStyle(p).webkitLineClamp))
+    return {delta:rows.at(-1)!.bottom-primary.bottom, gaps, descriptions,
+      clamp:Number(list.dataset.descriptionLines), bottom:el.getBoundingClientRect().bottom+scrollY}
+  })
+  const observed=new Set<number>()
+  for(const [width,height] of [[1280,720],[1440,900],[1920,1080],[1280,720]]) {
+    await page.setViewportSize({width,height})
+    await page.evaluate(()=>document.fonts.ready)
+    for(const name of ['Статьи','Большие истории','Подкасты']) {
+      await select(page,name)
+      await expect.poll(async()=>Math.abs((await read()).delta)).toBeLessThanOrEqual(2)
+      const g=await read()
+      expect(g.bottom).toBeLessThanOrEqual(height+1)
+      expect(g.clamp).toBeGreaterThanOrEqual(1)
+      expect(g.clamp).toBeLessThanOrEqual(3)
+      expect(g.descriptions.every(n=>n===g.clamp)).toBe(true)
+      expect(Math.min(...g.gaps)).toBeGreaterThanOrEqual(11.9)
+      expect(Math.max(...g.gaps)-Math.min(...g.gaps)).toBeLessThanOrEqual(1)
+      observed.add(g.clamp)
+    }
+  }
+  expect(observed.size).toBeGreaterThan(1)
+  expect([...observed].some(n=>n>=2)).toBe(true)
+  await page.setViewportSize({width:1199,height:900})
+  await expect(side(page)).not.toHaveAttribute('data-description-lines',/./)
+  await expect(side(page).locator('p').first()).toHaveCSS('-webkit-line-clamp','2')
+  await expect(side(page).locator('h2')).toHaveCount(3)
+  await page.setViewportSize({width:1440,height:900})
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  for (const name of ['Статьи','Большие истории','Подкасты']) {
+    await select(page,name)
+    await expect(hero(page).locator('.panel-swap-leave-active,[data-spatial-resizing]')).toHaveCount(0)
+    await expect.poll(async()=>Math.abs((await read()).delta)).toBeLessThanOrEqual(2)
+  }
+})
+
 test('hero mobile and tablet retain accessible chips, scroll, and stable cover proportions',async ({page})=>{
   await fixture(page)
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto('/')
-  for(const width of [320,390,767,768,1024,1199]) {
+  for(const width of [320,390,767,768,1024,1199,1200,1199,1200,390]) {
     await page.setViewportSize({width,height:844})
     for(const name of ['Статьи','Большие истории','Подкасты']) {
       await select(page,name)
       await expect(primary(page).getByRole('heading',{level:1})).toBeVisible()
-      await expect(side(page).getByRole('heading',{level:2})).toHaveCount(3)
+      await expect(side(page).getByRole('heading',{level:2})).toHaveCount(width>=1200?(name==='Статьи'?5:6):3)
       const g=await hero(page).evaluate(el=>{
         const rect=(selector:string)=>el.querySelector(selector)!.getBoundingClientRect()
         const chip=rect('.hero-tabs'), feature=rect('.hero-primary'), list=rect('.hero-side'), cover=rect('.hero-primary__panel:not([inert]) .editorial-cover')
@@ -130,18 +179,20 @@ test('hero podcast buttons play the matching release and other tabs never alter 
   await page.goto('/')
   await page.emulateMedia({reducedMotion:'reduce'})
   await select(page,'Подкасты')
-  await expect(side(page).getByRole('button')).toHaveCount(3)
+  const wide=page.viewportSize()!.width>=1200
+  await expect(side(page).getByRole('button')).toHaveCount(wide?6:3)
+  const chosen=podcast.series[wide?6:1]!
   expect(requests).toEqual([])
-  await side(page).getByRole('button',{name:`Воспроизвести: ${podcast.series[1]!.title}`}).click()
-  const playing=page.locator('.mini-player').getByRole('button',{name:`Пауза: ${podcast.series[1]!.title}`})
+  await side(page).getByRole('button',{name:`Воспроизвести: ${chosen.title}`}).click()
+  const playing=page.locator('.mini-player').getByRole('button',{name:`Пауза: ${chosen.title}`})
   await expect(playing).toBeVisible({timeout:15000})
   await select(page,'Большие истории')
   await select(page,'Статьи')
   await select(page,'Подкасты')
   await expect(playing).toBeVisible()
-  await expect(side(page).getByRole('button',{name:`Пауза: ${podcast.series[1]!.title}`})).toBeVisible()
+  await expect(side(page).getByRole('button',{name:`Пауза: ${chosen.title}`})).toBeVisible()
   expect(requests.length).toBeGreaterThan(0)
-  expect(requests.every(url=>url.endsWith('fixture-hero-2.wav'))).toBe(true)
+  expect(requests.every(url=>url===chosen.source)).toBe(true)
   await page.locator('.mini-player').getByRole('button',{name:'Закрыть плеер'}).click()
   await expect(page.locator('.mini-player')).toHaveCount(0)
   await primary(page).getByRole('button',{name:`Воспроизвести: ${podcast.series[0]!.title}`}).click()
@@ -194,7 +245,7 @@ test('hero delays use shape-matched skeletons and API failure offers a working r
   try {
     await page.goto('/')
     await expect(hero(page).locator('.editorial-skeleton--hero-landscape')).toBeVisible()
-    await expect(hero(page).locator('.editorial-skeleton--hero-text')).toHaveCount(3)
+    await expect(hero(page).locator('.editorial-skeleton--hero-text')).toHaveCount(5)
     const skeleton=await hero(page).locator('.editorial-skeleton--hero-landscape .editorial-skeleton__cover').boundingBox()
     expect(skeleton!.width/skeleton!.height).toBeCloseTo(1.6,2)
     expect(await hero(page).evaluate(el=>el.getBoundingClientRect().bottom+scrollY)).toBeLessThanOrEqual(721)
@@ -202,7 +253,7 @@ test('hero delays use shape-matched skeletons and API failure offers a working r
   await expect(primary(page).getByRole('status')).toContainText('Не удалось загрузить материалы.')
   await primary(page).getByRole('button',{name:'Повторить'}).click()
   await expect(primary(page).getByRole('heading',{level:1})).toHaveText(titles[0]!)
-  await expect(side(page).getByRole('heading',{level:2})).toHaveCount(3)
+  await expect(side(page).getByRole('heading',{level:2})).toHaveCount(5)
   const ready=await primary(page).locator('.editorial-cover').boundingBox()
   expect(ready!.width/ready!.height).toBeCloseTo(1.6,2)
   await side(page).getByRole('link').first().click()

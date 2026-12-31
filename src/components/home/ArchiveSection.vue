@@ -18,6 +18,7 @@ const props = defineProps<{
   catalog?: boolean
   pageHeading?: boolean
   infinite?: boolean
+  visuallyHiddenHeading?: boolean
 }>()
 const section = ref<HTMLElement>()
 const tail = ref<HTMLElement>()
@@ -51,6 +52,7 @@ defineExpose({retry})
 <template>
   <section ref="section" class="editorial-section paged-section tw:grid tw:gap-content tw:min-w-0" :aria-labelledby="`${id}-title`">
     <h1 v-if="pageHeading" :id="`${id}-title`" class="editorial-section__heading">{{ title }}</h1>
+    <h2 v-else-if="visuallyHiddenHeading" :id="`${id}-title`" class="sr-only">{{ title }}</h2>
     <AnchorHeading v-else :id="`${id}-title`" class="editorial-section__heading">{{ title }}</AnchorHeading>
     <EditorialList
         :id="`${id}-list`"

@@ -12,7 +12,7 @@ const pages = [
   ['/paper-materials', 'Газета'], ['/paper-materials/newspaper', 'Газета'], ['/paper-materials/newtone', 'Журнал NewTone'],
   ['/paper-materials/newspaper/1', 'Проверочная газета'], ['/paper-materials/newtone/2', 'Проверочный журнал'],
   ['/newspapers?tab=newtone', 'Журнал NewTone'], ['/newspapers/1', 'Проверочная газета'], ['/newspapers/2', 'Проверочный журнал'],
-  ['/stories', 'Большие истории'], ['/about', 'О нас'], ['/search', 'Статьи'],
+  ['/stories', 'Большие истории'], ['/about', 'О нас'], ['/legal', 'Правовая информация'], ['/search', 'Статьи'],
   ['/publication/999', '404'], ['/no-such-route', '404'],
 ] as const
 

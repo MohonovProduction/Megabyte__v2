@@ -1,0 +1,35 @@
+# Article reader image optimization
+
+Applied only inside `/publication/:id`: the standard and editorial cover, `ArticleFigure` (including gallery slides), and images rendered from the allowlisted legacy article AST. The homepage, archive cards, and recommendation card geometry are unchanged. The existing `responsiveImage.ts` and `DecodedImage` own optimization, lazy/decode state, and bounded fallback; no second image service or new design tokens are introduced.
+
+## Image-source contract
+
+- Send only HTTPS public photo objects at the two existing Megabyte Yandex storage hosts or the confirmed `mbradio.ru/images/post/<id>/` legacy paths to `_next/image`. The path must be in `images/post/covers/`, numeric `images/post/<id>/`, or `images/editorjs/YYYY/MM/`, with a JPEG/JPG, PNG or WebP extension (case-insensitive). Reject credentials, nonstandard ports, encoded separators, unknown paths/hosts, non-HTTP(S) sources and already-optimized URLs. Other URLs are displayed directly under the original safety rules. Legacy AST source `srcset`/handlers/styles remain discarded; any generated responsive candidate comes exclusively from the trusted helper.
+- Standard cover source sizes correspond to `--reader-cover-width` (960px), editorial cover to the page container (1280px), with existing 16/24/48px gutters. Known inline physical dimensions enable native `srcset`/`sizes` for the `--reader-measure` prose, preserving declared aspect and avoiding fictitious upscaled width candidates. For very small known images, retain the original. Unknown-dimension photos instead use a viewport/DPR-selected `_next/image` URL, bounded at 1920px. Next never upscales; advertising a fictitious `1080w` for a 480px response would shrink its intrinsic CSS width on a high-density screen. These URLs retain ordinary intrinsic sizing; the shared viewport subscription can upgrade a candidate when the viewport grows without requesting lower resolutions on shrink. Legacy width/height attributes are display hints, not verified intrinsic metadata, and are preserved but not treated as physical source sizes.
+- Cover loads remain high priority. The existing cover-derived accent requires canvas-readable pixels: try the optimized candidate with anonymous CORS, then the original with anonymous CORS, then original without CORS if necessary. Only display failure removes the cover. For cross-origin optimizer failure, defer further optimized-cover attempts for five minutes in the current SPA session, avoiding another known failing request on the next article; retry later. Inline images do not require canvas access and continue optimizing even if cover CORS is denied. No separate full-size cover download is initiated solely to sample a palette.
+- `DecodedImage` now binds crossorigin, loading, referrer policy, dimensions and priority before source attributes. A Linux WebKit trace had shown an unintended no-CORS request followed by a second anonymous-CORS request of the same cover, including the original fallback; binding request attributes first eliminated this duplicate in regression tests. Native external legacy images set their referrer/lazy attributes before `src` as well.
+- Body and legacy optimized image failure falls back once to the original and clears `srcset`/`sizes`. Alt, captions, article structure, gallery controls, legacy referrer policy, source dimensions when available, and lazy loading are retained. The API does not presently return intrinsic dimensions for most body photos, so a fully reserved aspect-ratio box before image decode cannot be guaranteed without server-provided metadata; the existing unknown-image placeholder remains unchanged.
+
+## Live service verification, 2026-12-30
+
+Tested direct GET on `https://mbradio.ru/api/catalog/articles/{id}` and image GET with `Accept: image/avif,image/webp,image/*,*/*;q=0.8`, `Origin: https://mohonovproduction.github.io`. The following are actual response body byte counts, not aggregate production page-transfer measurements; cache, selected width, browser format and viewport may change the result. Optimized responses returned WebP, HTTP 200, `Cache-Control: public, max-age=31536000, must-revalidate`; originals returned JPEG/PNG, HTTP 200, `Access-Control-Allow-Origin: *`. Optimizer responses and a separate HEAD on the #6134 cover returned no `Access-Control-Allow-Origin`.
+
+| Article / source | Original bytes | 640px optimizer bytes | 1080px optimizer bytes (where checked) |
+| --- | ---: | ---: | ---: |
+| [6134](https://mbradio.ru/publication/6134), cover `stefanie-jockschat-2kUGcNKHDbA-unsplash.jpg` | 942,939 | 13,468 | 25,680 |
+| 6134, portrait `54UVBqilmVI.jpg` | 616,152 | 102,884 | 238,406 |
+| 6134, photo `33q6RQTG7to.jpg` | 598,142 | 12,452 | 35,144 |
+| [6120](https://mbradio.ru/publication/6120), `zlh-AyHqV5k.JPG` | 397,330 | 44,898 | 84,174 |
+| 6120, `dczrwoQZYNk.PNG` | 1,327,307 | 50,022 | 93,592 |
+| [6112](https://mbradio.ru/publication/6112), gallery `RrXpOSw6A8U.jpg` | 6,174,145 | 19,932 | — |
+| 6112, gallery `GaZfJSyGuJc.jpg` | 4,854,052 | 7,286 | — |
+| [3000](https://mbradio.ru/publication/3000), legacy `https://mbradio.ru/images/post/3000/Podpis.jpg` | 70,253 | 7,530 | — |
+
+The legacy same-site path and both Yandex host aliases returned byte-identical originals/640px optimizations for `Podpis.jpg`; storage legacy numeric-directory covers (sample articles #63, #1550, #1800, #2900, #3000) also returned HTTP 200. #47 and #60 are generation 1 without cover or embedded photos, so these still exercise text/legacy structure rather than image savings. #1550 contains arbitrary external VK images; unknown external hosts are intentionally not proxied. #2900 contains a GIF; animated/unsupported formats remain direct to avoid changing content. The 30 latest catalog items yielded 114 generation-2 inline/gallery media entries: all known public bucket URLs, 81 JPG (including uppercase), 24 PNG, 9 JPEG; none included width/height metadata. #6112 has a two-photo carousel, and #6100 has five carousel blocks.
+
+**Backend/storage follow-up:** [#46](https://github.com/MohonovProduction/Megabyte__v2/issues/46) tracks missing optimizer CORS. On cross-origin GitHub Pages today, the original cover remains necessary for the existing canvas accent and thus cover savings are not claimed there. The body/gallery optimization is independent of CORS. Separately, returning verified original width and height in generation-2 `Image.file` and carousel entries would allow truthful `srcset` candidates and stable pre-decode geometry; no new API fields are assumed by this change.
+
+## Verification
+
+- Utility tests exercise safe paths, width/gutter hints, exact source encoding, bypasses, known/unknown dimensions, and temporary cover retry suppression.
+- Browser tests intercept actual route contracts for generation 1/2, cover layouts, both CORS states, native candidate selection, gallery, responsive small-original geometry, preservation of captions/attrs, optimizer failure and finite cover failure. Physical device/browser and deployed Pages acceptance still require the publication review; Linux WebKit is not macOS Safari.

@@ -226,8 +226,8 @@ test('mobile native sheet overshoots above its resting position and anticipates 
     const sheet=document.querySelector<HTMLDialogElement>('dialog[aria-label="Пример панели"]')!
     void getComputedStyle(sheet).transform
     const animations=sheet.getAnimations()
-    const movement=animations.find(a=>(a as CSSTransition).transitionProperty==='transform')!
-    if(!movement)throw new Error('No native sheet entrance transition')
+    const movement=animations.find(a=>a.effect instanceof KeyframeEffect && a.effect.getKeyframes().length>2 && a.effect.getKeyframes().some(k=>k.transform))!
+    if(!movement)throw new Error('No sampled native sheet entrance spring')
     for(const animation of animations)animation.pause()
     await Promise.all(animations.map(a=>a.ready))
     const duration=Number(movement.effect!.getTiming().duration)
@@ -246,11 +246,12 @@ test('mobile native sheet overshoots above its resting position and anticipates 
   expect(entering.samples[0].y).toBeGreaterThan(entering.height*.95)
   const peak=Math.min(...entering.samples.map(sample=>sample.y))
   expect(peak).toBeLessThan(-1)
-  expect(peak).toBeGreaterThan(-entering.height*.05)
+  expect(peak).toBeGreaterThanOrEqual(-4.1)
   expect(Math.abs(entering.samples.at(-1)!.y)).toBeLessThan(.5)
   expect(Math.abs(entering.samples[28]!.y/entering.samples[0]!.y)).toBeLessThan(.0015)
   expect(entering.samples.every(s=>s.x===0&&s.sx===1&&s.sy===1)).toBe(true)
-  expect(entering.duration).toBe(400)
+  expect(entering.duration).toBeGreaterThan(320)
+  expect(entering.duration).toBeLessThan(1000)
 
   const leaving=await dialog.evaluate(async el=>{
     const sheet=el as HTMLDialogElement
@@ -300,6 +301,57 @@ test('mobile native sheet overshoots above its resting position and anticipates 
   await expect(dialog).toHaveCSS('transform','none')
   await page.keyboard.press('Escape')
   await expect(dialog).not.toHaveAttribute('open','')
+  await expect(opener).toBeFocused()
+})
+
+test('native sheet interruption starts exit and reopening at the actual sampled pose', async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/showcase.html')
+  const opener=page.getByRole('button',{name:'Открыть пример диалога'})
+  const dialog=page.locator('dialog[aria-label="Пример панели"]')
+  await opener.scrollIntoViewIfNeeded()
+  const trace=await opener.evaluate(async button=>{
+    const sheet=document.querySelector<HTMLDialogElement>('dialog[aria-label="Пример панели"]')!
+    const enter=()=>sheet.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().length>2&&a.effect.getKeyframes().some(k=>k.transform))!
+    const y=()=>new DOMMatrix(getComputedStyle(sheet).transform).m42
+    ;(button as HTMLButtonElement).click()
+    const first=enter()
+    first.pause()
+    await first.ready
+    first.currentTime=100
+    const before=y()
+    sheet.querySelector<HTMLButtonElement>('button')!.click()
+    void getComputedStyle(sheet).transform
+    const exit=sheet.getAnimations().find(a=>(a as CSSTransition).transitionProperty==='transform')!
+    exit.pause()
+    await exit.ready
+    exit.currentTime=0
+    const exitStart=y()
+    exit.currentTime=200
+    const reverse=y()
+    ;(button as HTMLButtonElement).click()
+    const second=enter()
+    second.pause()
+    await second.ready
+    second.currentTime=0
+    const reopenStart=y()
+    second.finish()
+    return {before,exitStart,reverse,reopenStart}
+  })
+  expect(trace.before).toBeGreaterThan(5)
+  expect(Math.abs(trace.exitStart-trace.before)).toBeLessThan(1)
+  expect(Math.abs(trace.reopenStart-trace.reverse)).toBeLessThan(1)
+  await expect(dialog).toHaveCSS('transform','none')
+  await expect(dialog.getByRole('button',{name:'Закрыть'})).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toHaveAttribute('open','')
+  await expect(opener).toBeFocused()
+  await opener.click()
+  await expect(dialog).toHaveAttribute('data-sheet-entering','')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(dialog).not.toHaveAttribute('data-sheet-entering','')
+  await expect(dialog).toHaveCSS('transform','none')
+  await page.keyboard.press('Escape')
   await expect(opener).toBeFocused()
 })
 
@@ -410,15 +462,32 @@ test('filter entrance overshoots down without scaling, retains monotonic layout 
     const trigger=root.querySelector<HTMLButtonElement>('[data-filter-trigger]')!
     const flow=root.querySelector<HTMLElement>('.filter-panel-flow')!
     const style=getComputedStyle(root)
-    const duration=style.getPropertyValue('--motion-filter-reveal-visual-duration').trim()
-    const bounce=style.getPropertyValue('--motion-filter-reveal-bounce').trim()
-    const offset=style.getPropertyValue('--motion-filter-reveal-offset').trim()
+    const duration=style.getPropertyValue('--motion-surface-reveal-visual-duration').trim()
+    const bounce=style.getPropertyValue('--motion-surface-reveal-bounce').trim()
+    const offset=style.getPropertyValue('--motion-surface-reveal-offset').trim()
     // Verify real defaults, then prolong only the local test scope to reliably
     // capture the positive spring peak on slow software-rendered WebKit.
-    root.style.setProperty('--motion-filter-reveal-visual-duration','650ms')
+    root.style.setProperty('--motion-surface-reveal-visual-duration','650ms')
     root.style.setProperty('--motion-spatial-panel','850ms')
     const samples:{y:number;scaleX:number;scaleY:number;height:number;opacity:number}[]=[]
     trigger.click()
+    await Promise.resolve()
+    const opening=flow.querySelector<HTMLElement>('.filter-panel:not([inert])')!
+    const spring=opening.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().length>2&&a.effect.getKeyframes().some(k=>k.transform))!
+    // Seek the real compositor's sampled curve to its first crest, then
+    // restart the same opening from 0. Sparse WebKit RAF delivery in CI
+    // may skip a complete positive lobe, so do not infer a missing crest
+    // from real-time sampling alone. The layout and opacity checks below
+    // still follow the live animation and its final handoff.
+    spring.pause()
+    await spring.ready
+    const frames=(spring.effect as KeyframeEffect).getKeyframes()
+    const yOf=(keyframe:ComputedKeyframe)=>new DOMMatrix(String(keyframe.transform)).m42
+    const crest=frames.reduce((peak,k)=>yOf(k)>yOf(peak)?k:peak)
+    spring.currentTime=Number(spring.effect!.getTiming().duration)*crest.computedOffset
+    const nativePeak=new DOMMatrix(getComputedStyle(opening).transform).m42
+    spring.currentTime=0
+    spring.play()
     const start=performance.now()
     while(performance.now()-start<2000) {
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
@@ -427,17 +496,17 @@ test('filter entrance overshoots down without scaling, retains monotonic layout 
       const cs=getComputedStyle(p),matrix=new DOMMatrix(cs.transform==='none'?undefined:cs.transform)
       samples.push({y:matrix.m42,scaleX:matrix.a,scaleY:matrix.d,height:flow.getBoundingClientRect().height,opacity:Number(cs.opacity)})
     }
-    root.style.removeProperty('--motion-filter-reveal-visual-duration')
+    root.style.removeProperty('--motion-surface-reveal-visual-duration')
     root.style.removeProperty('--motion-spatial-panel')
-    return {duration,bounce,offset,samples}
+    return {duration,bounce,offset,samples,nativePeak}
   })
   expect(trace.duration).toBe('320ms')
   expect(trace.bounce).toBe('.4')
   expect(trace.offset).toBe('24px')
   expect(trace.samples.length).toBeGreaterThan(5)
   expect(trace.samples.some(frame=>frame.y<-3)).toBe(true)
-  expect(Math.max(...trace.samples.map(frame=>frame.y))).toBeGreaterThan(.8)
-  expect(Math.max(...trace.samples.map(frame=>frame.y))).toBeLessThan(4)
+  expect(trace.nativePeak).toBeGreaterThan(.8)
+  expect(Math.max(trace.nativePeak,...trace.samples.map(frame=>frame.y))).toBeLessThan(4)
   expect(trace.samples.every(frame=>Math.abs(frame.scaleX-1)<.001&&Math.abs(frame.scaleY-1)<.001)).toBe(true)
   expect(trace.samples.at(-1)?.y).toBeCloseTo(0,0)
   expect(trace.samples.every((frame,i)=>!i||frame.opacity>=trace.samples[i-1].opacity-.03)).toBe(true)
@@ -766,30 +835,34 @@ test('mobile menu has a bounded local upward overshoot and lets the last link fi
     reveal.pause()
     const raf=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
     const start=performance.now()
-    const seek=()=>nav.getAnimations().filter(a=>['translate','opacity'].includes((a as CSSTransition).transitionProperty))
+    const seek=()=>nav.getAnimations().filter(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform||k.opacity))
     while(seek().length<2 && performance.now()-start<2000) await raf()
     const transitions=seek()
-    const timing=transitions.map(a=>[(a as CSSTransition).transitionProperty,a.effect!.getTiming().duration])
+    const timing=transitions.map(a=>[(a.effect as KeyframeEffect).getKeyframes().some(k=>k.transform)?'transform':'opacity',Number(a.effect!.getTiming().duration)])
+    const movement=transitions.find(a=>(a.effect as KeyframeEffect).getKeyframes().some(k=>k.transform))!
+    const duration=Number(movement.effect!.getTiming().duration)
     const sample=()=>{
       const css=getComputedStyle(nav)
-      return {y:css.translate==='none'?0:Number.parseFloat(css.translate.split(' ')[1]!),opacity:Number(css.opacity)}
+      return {y:new DOMMatrix(css.transform==='none'?undefined:css.transform).m42,opacity:Number(css.opacity)}
     }
     transitions.forEach(a=>a.pause())
     await Promise.all([...transitions,reveal].map(a=>a.ready))
     const frames=[]
-    for (const ms of [0,80,160,200,225,250,300,360,380,400]) {
+    for (const ms of [0,80,160,200,233,250,300,400,500,duration*.9,duration*.95,duration]) {
       transitions.forEach(a=>a.currentTime=ms)
       frames.push(sample())
     }
     reveal.currentTime=400
     transitions.forEach(a=>a.finish())
     const markerStart=performance.now()
-    while(nav.classList.contains('mobile-menu-enter-active')&&performance.now()-markerStart<1000) await raf()
-    const held={parentSettled:!nav.classList.contains('mobile-menu-enter-active'),marker:nav.hasAttribute('data-menu-revealing'),sameAnimation:last.getAnimations().includes(reveal),opacity:Number(getComputedStyle(last).opacity)}
+    while(nav.style.transform&&performance.now()-markerStart<1000) await raf()
+    const held={parentSettled:!nav.style.transform,marker:nav.hasAttribute('data-menu-revealing'),sameAnimation:last.getAnimations().includes(reveal),opacity:Number(getComputedStyle(last).opacity)}
     reveal.finish()
     return {timing,frames,held}
   })
-  expect(trace.timing).toEqual(expect.arrayContaining([['translate',400],['opacity',400]]))
+  expect(trace.timing).toContainEqual(['opacity',400])
+  expect(Number(trace.timing.find(([key])=>key==='transform')?.[1])).toBeGreaterThan(320)
+  expect(Number(trace.timing.find(([key])=>key==='transform')?.[1])).toBeLessThan(1000)
   expect(trace.frames[0]!.y).toBeCloseTo(24,0)
   const peak=Math.min(...trace.frames.map(f=>f.y))
   expect(peak).toBeGreaterThanOrEqual(-4.1)
@@ -801,8 +874,192 @@ test('mobile menu has a bounded local upward overshoot and lets the last link fi
   expect(trace.held.opacity).toBeGreaterThan(0)
   expect(trace.held.opacity).toBeLessThan(1)
   await expect(menu).not.toHaveAttribute('data-menu-revealing','')
-  await expect(menu).toHaveCSS('translate','none')
+  await expect(menu).toHaveCSS('transform','none')
   await expect(menu).toHaveCSS('opacity','1')
   await trigger.click()
   await expect(menu).toHaveCount(0)
+})
+
+test('scrolling brings the header back on a bounded native spring and safely interrupts it', async ({page}) => {
+  const articles=Array.from({length:80},(_,i)=>({id:i+1,title:`Статья ${i+1}`,published_date:'2026-12-01',topic:'science'}))
+  await page.route('https://mbradio.ru/api/**', route=>{
+    const url=new URL(route.request().url()),offset=Number(url.searchParams.get('offset')??0),limit=Number(url.searchParams.get('limit')??10)
+    const result=url.pathname==='/api/catalog/'?{count:articles.length,results:articles.slice(offset,offset+limit)}:{count:0,results:[],next:null}
+    return route.fulfill({json:result,headers:{'Access-Control-Allow-Origin':'*'}})
+  })
+  await page.goto('/topics/science')
+  await expect(page.locator('#topic-list .editorial-card')).not.toHaveCount(0)
+  const header=page.locator('.header')
+  const scroll=(delta:number)=>page.evaluate(delta=>window.scrollBy({top:delta,behavior:'instant'}),delta)
+  await scroll(450)
+  await expect(header).toHaveClass(/header--scroll-hidden/)
+  await expect.poll(()=>header.evaluate(el=>el.getAnimations().filter(a=>a.playState==='running').length)).toBe(0)
+  const trace=await header.evaluate(async el=>{
+    const matrix=()=>new DOMMatrixReadOnly(getComputedStyle(el).transform)
+    const y=()=>matrix().m42
+    const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    const find=()=>el.getAnimations().find(a=>(a as CSSTransition).transitionProperty==='transform')
+    async function start(delta:number,previous?:Animation) {
+      const before=y()
+      window.scrollBy({top:delta,behavior:'instant'})
+      let next:Animation|undefined
+      for(let i=0;i<60;i++) {
+        await frame()
+        void getComputedStyle(el).transform
+        const candidate=find()
+        if(candidate && candidate!==previous) {next=candidate;break}
+      }
+      if(!next)throw new Error('Header transform transition did not start')
+      next.pause();await next.ready
+      next.currentTime=0
+      return {before,first:y(),animation:next}
+    }
+    function sample(a:Animation) {
+      const duration=Number(a.effect!.getTiming().duration)
+      const values:number[]=[]
+      for(let i=0;i<=60;i++) {a.currentTime=duration*i/60;values.push(y())}
+      return {duration,values}
+    }
+    const reveal=await start(-100)
+    const entry=sample(reveal.animation)
+    const crest=entry.values.indexOf(Math.max(...entry.values))
+    reveal.animation.currentTime=entry.duration*crest/60
+    const hide=await start(100,reveal.animation)
+    const leaving=sample(hide.animation)
+    hide.animation.currentTime=leaving.duration*.45
+    const showAgain=await start(-100,hide.animation)
+    const repeated=sample(showAgain.animation)
+    showAgain.animation.finish();await frame()
+    return {entry,leaving,repeated,hideJump:Math.abs(hide.before-hide.first),
+      showJump:Math.abs(showAgain.before-showAgain.first),settled:y()}
+  })
+  for(const entry of [trace.entry,trace.repeated]) {
+    expect(entry.values[0]).toBeLessThan(-5)
+    expect(Math.max(...entry.values)).toBeGreaterThan(.6)
+    expect(Math.max(...entry.values)).toBeLessThanOrEqual(4.1)
+    expect(entry.values.at(-1)).toBeCloseTo(0,1)
+    expect(Math.abs(entry.values.at(-4)!)).toBeLessThan(.5)
+  }
+  expect(trace.leaving.values.every((value,i)=>!i||value<=trace.leaving.values[i-1]+.2)).toBe(true)
+  expect(trace.hideJump).toBeLessThanOrEqual(2)
+  expect(trace.showJump).toBeLessThanOrEqual(2)
+  expect(trace.settled).toBeCloseTo(0,1)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await scroll(100)
+  await expect(header).toHaveClass(/header--scroll-hidden/)
+  await expect.poll(()=>header.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)).toBeLessThan(-50)
+  await scroll(-100)
+  await expect(header).not.toHaveClass(/header--scroll-hidden/)
+  await expect.poll(()=>header.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)).toBe(0)
+  expect(await header.evaluate(el=>el.getAnimations().filter(a=>(a as CSSTransition).transitionProperty==='transform').length)).toBe(0)
+})
+
+test('article contents expands with a real bounded spring, lighter inactive bars and mobile breathing room',async({page})=>{
+  const blocks=['Первый раздел','Второй раздел с пояснением','Третий раздел'].flatMap(text=>[
+    {type:'header',data:{text,level:2}},
+    ...Array.from({length:6},()=>({type:'paragraph',data:{text:'Пример редакционного текста. '.repeat(20)}}))
+  ])
+  const article={id:1,title:'Проверка раскрытия TOC',published_date:'2026-12-01',generation:2,authors:[],tag:[],body:{blocks}}
+  await page.route('https://mbradio.ru/api/**',route=>{
+    const path=new URL(route.request().url()).pathname
+    return route.fulfill({json:path==='/api/catalog/articles/1'?article:path.endsWith('/recommended/')?[]:{count:0,results:[],next:null},headers:{'Access-Control-Allow-Origin':'*'}})
+  })
+  await page.goto('/publication/1')
+  await expect(page.getByRole('heading',{name:'Первый раздел'})).toBeVisible()
+  const toc=page.locator('.toc')
+  const desktop=await toc.isVisible()
+  const host=desktop?toc:page.locator('.toc-trigger')
+  await expect(host.locator('i')).toHaveCount(3)
+  const colors=await host.evaluate(el=>{
+    const probe=document.createElement('span')
+    el.append(probe)
+    probe.style.backgroundColor='color-mix(in srgb, var(--color-muted) 50%, var(--color-surface))'
+    const expected=getComputedStyle(probe).backgroundColor
+    const inactive=getComputedStyle(el.querySelectorAll('i')[2]).backgroundColor
+    probe.style.backgroundColor='var(--surface-accent)'
+    const active=getComputedStyle(el.querySelectorAll('i')[0]).backgroundColor
+    const accent=getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return {expected,inactive,active,accent,gap:getComputedStyle(el).rowGap}
+  })
+  expect(colors.inactive).toBe(colors.expected)
+  expect(colors.active).toBe(colors.accent)
+  if(!desktop) {
+    expect(colors.gap).toBe('4px')
+    await host.click()
+    const dialog=page.getByRole('dialog',{name:'Оглавление'})
+    await expect(dialog).toBeVisible()
+    const sample=await dialog.evaluate(async el=>{
+      const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+      const y=()=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m42
+      let animation:Animation|undefined
+      for(let i=0;i<30;i++) {
+        animation=el.getAnimations().find(a=>a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>k.transform))
+        if(animation)break
+        await frame()
+      }
+      if(!animation)throw new Error('No native TOC sheet spring')
+      animation.pause();await animation.ready
+      const duration=Number(animation.effect!.getTiming().duration),values:number[]=[]
+      for(let i=0;i<=60;i++){animation.currentTime=duration*i/60;values.push(y())}
+      animation.finish();await frame()
+      return values
+    })
+    expect(sample[0]).toBeGreaterThan(0)
+    expect(-Math.min(...sample)).toBeGreaterThan(.1)
+    expect(-Math.min(...sample)).toBeLessThanOrEqual(4.1)
+    expect(sample.at(-1)).toBeCloseTo(0,1)
+    await dialog.getByRole('button',{name:'Закрыть оглавление'}).click()
+    await expect(dialog).not.toBeVisible()
+    await expect(host).toBeFocused()
+    return
+  }
+  const trace=await toc.evaluate(async el=>{
+    const width=()=>el.getBoundingClientRect().width
+    const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    const find=()=>el.getAnimations().find(a=>(a as CSSTransition).transitionProperty==='width')
+    async function start(type:string,previous?:Animation) {
+      const before=width()
+      el.dispatchEvent(new MouseEvent(type))
+      let a:Animation|undefined
+      for(let i=0;i<40;i++) {
+        await Promise.resolve();void getComputedStyle(el).width
+        const candidate=find()
+        if(candidate&&candidate!==previous){a=candidate;break}
+        await frame()
+      }
+      if(!a)throw new Error('No native TOC width transition')
+      a.pause();await a.ready;a.currentTime=0
+      return {a,before,first:width()}
+    }
+    function sample(a:Animation) {
+      const duration=Number(a.effect!.getTiming().duration)
+      const widths:number[]=[],heights:number[]=[]
+      for(let i=0;i<=60;i++) {
+        a.currentTime=duration*i/60
+        widths.push(width());heights.push(el.getBoundingClientRect().height)
+      }
+      return {duration,widths,heights}
+    }
+    const enter=await start('mouseenter')
+    const entry=sample(enter.a)
+    const peak=entry.widths.indexOf(Math.max(...entry.widths))
+    enter.a.currentTime=entry.duration*peak/60
+    const leave=await start('mouseleave',enter.a)
+    const exit=sample(leave.a)
+    leave.a.finish();await frame()
+    return {entry,exit,jump:Math.abs(leave.before-leave.first),settled:width()}
+  })
+  const widthCrest=Math.max(...trace.entry.widths)-trace.entry.widths.at(-1)!
+  const heightCrest=Math.max(...trace.entry.heights)-trace.entry.heights.at(-1)!
+  expect(widthCrest).toBeGreaterThan(.4)
+  expect(Math.max(widthCrest,heightCrest)).toBeLessThanOrEqual(4.1)
+  expect(trace.entry.widths.at(-1)!).toBeGreaterThan(trace.entry.widths[0]+40)
+  expect(trace.exit.widths.every((w,i)=>!i||w<=trace.exit.widths[i-1]+.2)).toBe(true)
+  expect(trace.jump).toBeLessThanOrEqual(1.5)
+  expect(trace.settled).toBeCloseTo(44,0)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await toc.dispatchEvent('mouseenter')
+  await expect(toc).toHaveClass(/expanded/)
+  await expect(toc).toHaveCSS('transition-duration','0s')
 })

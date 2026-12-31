@@ -15,7 +15,7 @@ const reader = new Set(['publication'])
 const paperIssue = computed(() => Boolean(route.meta.paperIssue))
 const {
   shell, podcastCard, readerCard, hasPlayer, fullscreen, readerVisible, shared, front, preview,
-  playerInteractive, readerInteractive, switchLabel, raisedReader, geometry, reveal, hidePreview, swap,
+  playerInteractive, readerInteractive, switchLabel, geometry, reveal, hidePreview, swap,
 } = useReaderPanelStack(paperIssue)
 const {acknowledged: cookieAcknowledged,dismiss: dismissCookieNotice} = useCookieNotice()
 const theme = computed(() => (reader.has(String(route.name)) || route.meta.paperIssue) ? 'reader' : 'editorial')
@@ -46,7 +46,6 @@ watch(() => route.path, path => {
              'floating-panel-stack--shared': shared,
              'floating-panel-stack--preview': shared && preview,
              'floating-panel-stack--fullscreen': fullscreen,
-             'floating-panel-stack--reader-raised': paperIssue && raisedReader,
            }"
            :data-front="shared ? front : undefined" :style="geometry">
         <div id="podcast-panel-card" ref="podcastCard" class="floating-panel-stack__player"

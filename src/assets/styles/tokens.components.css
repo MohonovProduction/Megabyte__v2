@@ -1,5 +1,12 @@
 /* Shared component geometry; local and measured values stay with owners. */
 :root {
+    --newtone-cover-ratio: 215 / 270; /* supplied model dimensions */
+    --newtone-fallback-width: 64%;
+    --newtone-model-width: calc(var(--space-24) * 5);
+    --newtone-model-ratio: var(--cover-square);
+    --newtone-model-zoom: 1;
+    --newtone-model-framing-shift: 0;
+    --newtone-archive-columns: 2;
     --about-team-group-gap: calc(var(--space-6) * 3);
     --footer-logo-width: calc(var(--space-24) * 3);
     --footer-brand-region: calc(var(--space-20) * 2);
@@ -7,9 +14,11 @@
     --project-media-size: var(--author-avatar-size);
     --sheet-height: 80svh;
     --toc-line-height: var(--space-1);
-    --toc-line-gap: calc(var(--space-1) / 2);
+    --toc-line-gap: var(--space-1);
+    --toc-line-idle: color-mix(in srgb, var(--color-muted) 50%, var(--color-surface));
     --toc-collapsed-item: var(--space-4);
     --toc-width: 20rem;
+    --toc-expanded-max-width: min(calc(var(--toc-width) + var(--space-12)), 36vw);
     --paper-ratio: 1 / 1.414;
     --toc-panel-max-width: 46rem;
     --player-width: 50rem;
@@ -22,11 +31,12 @@
     /* One control/timeline row on desktop; copy uses its natural two lines. */
     --player-viewport-space: calc(var(--player-edge) + var(--player-control-size) + 2 * var(--player-padding) + var(--space-2));
     /* Room alongside the fixed mobile-menu toggle, including its tap target and gutter. */
-    --player-menu-clearance: calc(var(--space-16) + var(--space-6));
+    --player-menu-clearance: calc(max(var(--space-4), env(safe-area-inset-right)) + var(--mobile-floating-control-size) + var(--space-4));
 }
 
 @media (min-width: 768px) {
     :root {
+        --newtone-archive-columns: 4;
         --footer-brand-region: var(--space-28);
         --footer-art-height: calc(var(--space-24) * 2);
     }
@@ -75,5 +85,17 @@
     :root {
         --panel-stack-peek: calc(var(--space-6) + var(--space-1));
         --reader-hotbar-viewport-space: calc(var(--player-edge) + var(--mobile-floating-control-size) + var(--space-2));
+    }
+}
+
+@media (min-width: 1200px) {
+    :root {
+        /* A fixed lens needs a larger rotation envelope, not pose-dependent zoom. */
+        --newtone-model-width: calc(var(--space-24) * 5 + var(--space-8));
+        --newtone-model-ratio: 8 / 9;
+        --newtone-fallback-width: 64%;
+        --newtone-model-zoom: 1.25;
+        --newtone-model-framing-shift: .12;
+        --newtone-archive-columns: 5;
     }
 }

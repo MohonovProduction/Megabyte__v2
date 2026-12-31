@@ -9,7 +9,10 @@ const entries = computed(() => {
   if (pages <= 4) return Array.from({length: pages}, (_, index) => index + 1)
 
   const visible = new Set([1, page, pages])
-  if (page === 1) visible.add(2)
+  if (page === 1) {
+    visible.add(2)
+    visible.add(3)
+  }
   if (page === pages) visible.add(pages - 1)
 
   const result: (number | string)[] = []

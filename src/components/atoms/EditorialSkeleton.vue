@@ -21,7 +21,7 @@ defineProps<{ variant?: 'featured' | 'compact' | 'paper' | 'episode' | 'article'
         <div class="editorial-skeleton__hero-lead">
           <span class="editorial-skeleton__line"/>
           <span class="editorial-skeleton__line"/>
-          <span v-if="hero === 'landscape' || hero === 'square'" class="editorial-skeleton__line editorial-skeleton__line--short"/>
+          <span class="editorial-skeleton__line editorial-skeleton__line--short"/>
         </div>
         <div v-if="heroDate" class="editorial-meta tw:grid tw:items-center"><span class="editorial-skeleton__line editorial-skeleton__line--short"/></div>
       </div>
@@ -57,6 +57,7 @@ defineProps<{ variant?: 'featured' | 'compact' | 'paper' | 'episode' | 'article'
 }
 .editorial-skeleton__hero-title { font: var(--type-card); }
 .editorial-skeleton__hero-lead { font: var(--type-body); }
+:is(.editorial-skeleton--hero-text, .editorial-skeleton--hero-episode) .editorial-skeleton__hero-lead > :nth-child(3) { display: none; }
 :is(.editorial-skeleton--hero-landscape, .editorial-skeleton--hero-square) .editorial-skeleton__hero-title { font: var(--type-display); }
 :is(.editorial-skeleton--hero-landscape, .editorial-skeleton--hero-square) .editorial-skeleton__hero-lead { font: var(--type-reader); min-block-size: 3lh; }
 .editorial-skeleton__hero-copy > .editorial-meta { min-block-size: 1lh; }

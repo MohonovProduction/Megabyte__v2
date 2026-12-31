@@ -106,13 +106,6 @@
   },
   {
     "file": "assets/styles/reader-controls.css",
-    "prop": "max-width",
-    "value": "min(calc(var(--toc-width) + var(--space-12)), 36vw)",
-    "count": 1,
-    "reason": "Viewport/character-relative sizing and responsive layout mechanics."
-  },
-  {
-    "file": "assets/styles/reader-controls.css",
     "prop": "max-block-size",
     "value": "min(var(--sheet-height), calc(100dvh - var(--toc-sheet-edge) - max(var(--space-4), env(safe-area-inset-top))))",
     "count": 1,

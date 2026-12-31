@@ -103,7 +103,6 @@ test('paper carousels swipe both ways, wrap and preserve the selected cover link
   const native = browserName === 'chromium' && info.project.name === 'mobile'
   for (const [format, route, title, firstId] of [
     ['newspaper', 'newspaper', 'Газета', 100],
-    ['newton', 'newtone', 'Журнал', 200],
   ] as const) {
     await page.goto('/')
     const hero = page.locator('.release-hero--' + format)
@@ -187,11 +186,9 @@ test('paper carousels swipe both ways, wrap and preserve the selected cover link
 test('a release swipe leaves the real cover tap navigable in both motion modes', async ({page, browserName}, info) => {
   await fixture(page)
   const native = browserName === 'chromium' && info.project.name === 'mobile'
-  for (const [format, route, title, firstId] of [
-    ['newspaper', 'newspaper', 'Газета', 100],
-    ['newton', 'newtone', 'Журнал', 200],
-  ] as const) {
-    await page.emulateMedia({reducedMotion: format === 'newton' ? 'reduce' : 'no-preference'})
+  const [format, route, title, firstId] = ['newspaper', 'newspaper', 'Газета', 100] as const
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({reducedMotion})
     await page.goto('/')
     const hero = page.locator('.release-hero--' + format)
     const art = hero.locator('.release-hero__art')
@@ -205,7 +202,7 @@ test('a release swipe leaves the real cover tap navigable in both motion modes',
     // CDP synthesizes the next gesture immediately when the reduced-motion
     // flip has no transition. Give Chromium's native gesture recognizer its
     // own settling interval before testing the separate trusted tap.
-    if (native && format === 'newton') await page.waitForTimeout(600)
+    if (native && reducedMotion === 'reduce') await page.waitForTimeout(600)
     if (info.project.name === 'mobile') await selected.tap()
     else await selected.click()
     await expect(page).toHaveURL(new RegExp('/paper-materials/' + route + '/' + (firstId + 1) + '$'))

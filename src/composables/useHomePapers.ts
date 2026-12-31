@@ -4,7 +4,7 @@ import type { Paper } from '@/types/content'
 import { publishedReleases } from '@/utils/latestRelease'
 
 type Format = 'newspaper' | 'newton'
-export type HomePaperSnapshot = { first?: Paper; releases: Paper[]; loading: boolean; error: boolean }
+export type HomePaperSnapshot = { first?: Paper; releases: Paper[]; archive?: Paper[]; loading: boolean; error: boolean }
 
 export function useHomePapers() {
   const papers = reactive<Record<Format, HomePaperSnapshot>>({
@@ -22,15 +22,19 @@ export function useHomePapers() {
     const candidates: Paper[] = []
     try {
       while (!controller.signal.aborted) {
-        const page = await fetchPapers(type, offset, 6, controller.signal)
+        // NewTone needs an exact published count and stable pagination excluding the featured issue.
+        // Collect only its small metadata catalogue; covers still load on demand.
+        const page = await fetchPapers(type, offset, type === 'newton' ? 100 : 6, controller.signal)
         candidates.push(...publishedReleases(page.items))
-        if (candidates.length >= 5 || page.nextOffset === null || page.nextOffset <= offset) break
+        if ((type !== 'newton' && candidates.length >= 5) || page.nextOffset === null || page.nextOffset <= offset) break
         offset = page.nextOffset
       }
     } catch {
       state.error = !controller.signal.aborted
     } finally {
-      state.releases = publishedReleases(candidates).slice(0, 5)
+      const unique = publishedReleases([...new Map(candidates.map(item => [item.id, item])).values()])
+      state.releases = unique.slice(0, 5)
+      if (type === 'newton') state.archive = state.error ? undefined : unique.slice(1)
       state.first = state.releases[0]
       state.loading = false
     }

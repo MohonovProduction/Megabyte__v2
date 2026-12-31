@@ -1,11 +1,18 @@
 .header {
     top: var(--header-top);
     height: var(--header-height);
+    --header-reveal-duration: var(--motion-spatial-list);
+    --header-reveal-easing: var(--motion-easing);
+    --header-transform-duration: var(--header-reveal-duration);
+    --header-transform-easing: var(--header-reveal-easing);
     transition: background-color var(--motion-spatial-list) var(--motion-easing),
-      transform var(--motion-spatial-list) var(--motion-easing), opacity var(--motion-spatial-list) var(--motion-easing)
+      transform var(--header-transform-duration) var(--header-transform-easing), opacity var(--motion-spatial-list) var(--motion-easing)
 }
 
 .header--scroll-hidden:not(:has(:focus-visible)) {
+    /* Hiding stays monotonic; only the returning header has a spring crest. */
+    --header-transform-duration: var(--motion-spatial-list);
+    --header-transform-easing: var(--motion-easing);
     transform: translateY(calc(-100% - var(--space-6)));
     opacity: 0;
     pointer-events: none;
@@ -142,7 +149,7 @@
 
 @media (max-width: 800px) {
   .mobile-menu-button, .mobile-menu {
-    --menu-edge: max(var(--space-4), env(safe-area-inset-bottom));
+    --menu-edge: var(--player-edge);
     --menu-size: var(--mobile-floating-control-size);
     position: fixed;
     inset-inline-end: max(var(--space-4), env(safe-area-inset-right));

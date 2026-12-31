@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import {resolveMotionTokens} from '@/motion/tokens'
+import {surfaceRevealFrames} from '@/motion/presets'
+import {currentMotionPreferences, subscribeMotionPreferences} from '@/motion/preferences'
 import DialogSheet from '@/components/molecules/DialogSheet.vue'
 import { jumpToPageTarget } from '@/utils/pageScroll'
 const sections = ref<{id:string; title:string}[]>([])
@@ -8,6 +11,37 @@ const dialog = ref<InstanceType<typeof DialogSheet>>()
 const trigger = ref<HTMLButtonElement>()
 const sheetOpen = ref(false)
 const expanded = ref(false)
+const navigation = ref<HTMLElement>()
+let unsubscribeMotion: (()=>void) | undefined
+
+function configureExpansion() {
+  const nav = navigation.value
+  if (!nav?.parentElement || !expanded.value || nav.offsetWidth === 0) return
+  const from = nav.getBoundingClientRect()
+  // max-content + a max-width cap previously stopped painting the width
+  // before the transition landed. Measure its actual natural expanded width
+  // without mutating the interactive rail or letting the twin enter layout.
+  const measurement = nav.cloneNode(true) as HTMLElement
+  measurement.classList.add('expanded')
+  measurement.inert = true
+  measurement.setAttribute('aria-hidden','true')
+  measurement.style.cssText = 'visibility:hidden;pointer-events:none;transition:none;width:max-content;max-width:var(--toc-expanded-max-width)'
+  nav.parentElement.append(measurement)
+  const target = measurement.getBoundingClientRect()
+  measurement.remove()
+  // Bound the *whole rail's* vertical/horizontal crest, not every row
+  // independently. CSS still owns actual width/height and interruption.
+  const travel = Math.max(Math.abs(target.width-from.width),Math.abs(target.height-from.height))
+  const plan = surfaceRevealFrames(resolveMotionTokens(nav),travel,currentMotionPreferences().reduced)
+  const easing = 'linear(' + plan.progress.map(value=>Number(value.toFixed(5))).join(', ') + ')'
+  const supported = CSS.supports('transition-timing-function',easing)
+  const style = getComputedStyle(nav)
+  nav.style.setProperty('--toc-expanded-width',target.width+'px')
+  nav.style.setProperty('--toc-expand-duration',supported ? plan.duration+'ms' : style.getPropertyValue('--motion-spatial-list'))
+  nav.style.setProperty('--toc-expand-easing',supported ? easing : style.getPropertyValue('--motion-easing'))
+}
+
+watch(expanded, configureExpansion, {flush:'pre'})
 let pointerInside = false
 function pointerEnter() {
   pointerInside = true
@@ -32,9 +66,13 @@ onMounted(() => {
   sections.value = headings.map(el => ({ id: el.id, title: el.querySelector<HTMLElement>('.anchor-heading__title')?.innerText ?? el.innerText }))
   update()
   window.addEventListener('scroll', update, { passive: true })
+  window.addEventListener('resize',configureExpansion,{passive:true})
+  unsubscribeMotion=subscribeMotionPreferences(configureExpansion)
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', update)
+  window.removeEventListener('resize',configureExpansion)
+  unsubscribeMotion?.()
 })
 function jump(id: string) {
   if (sheetOpen.value) dialog.value?.close(false)
@@ -63,7 +101,7 @@ function onClose() {
 </script>
 <template>
   <template v-if="sections.length">
-    <nav class="toc" aria-label="Оглавление" :class="{expanded}"
+    <nav ref="navigation" class="toc" aria-label="Оглавление" :class="{expanded}"
       @mouseenter="pointerEnter" @mouseleave="pointerLeave"
       @focusin="expanded = true" @focusout="leaveFocus"
       @keydown.esc.stop="expanded = false">
