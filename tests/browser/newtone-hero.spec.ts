@@ -396,6 +396,41 @@ test('NewTone rocks, coasts and returns after inactivity, respecting reduced mot
       return Reflect.apply(original, this, [type, type === 'webgl2' ? {...attrs, preserveDrawingBuffer:true} : attrs])
     }
   })
+  await page.addInitScript(() => {
+    // Capture actual renderer matrices, without a synchronous GPU readback.
+    // A CI runner can finish the entire weighted response before Playwright
+    // returns from mouse.move() plus a PNG export. Start the sampling at the
+    // native pointer event instead, retaining distinct rendered frame poses.
+    const proto=WebGL2RenderingContext.prototype
+    const location=proto.getUniformLocation
+    const uniform=proto.uniformMatrix4fv
+    const names=new WeakMap<WebGLUniformLocation,string>()
+    const trace={enabled:false, generation:0, pose:'', frames:[] as string[]}
+    Object.defineProperty(window,'__newtoneDragTrace',{value:trace})
+    proto.getUniformLocation=function(program,name) {
+      const result=Reflect.apply(location,this,[program,name]) as WebGLUniformLocation|null
+      if(result) names.set(result,name)
+      return result
+    }
+    // @ts-expect-error Forward the other overloaded signatures unchanged.
+    proto.uniformMatrix4fv=function(loc:WebGLUniformLocation|null,transpose:boolean,data:Float32List,...rest:unknown[]) {
+      if(loc && names.get(loc)==='modelViewMatrix') trace.pose=Array.from(data).slice(0,16).join(',')
+      return Reflect.apply(uniform,this,[loc,transpose,data,...rest])
+    }
+    document.addEventListener('pointermove',event=>{
+      if(!trace.enabled || event.buttons!==1 || !(event.target instanceof Element) ||
+        !event.target.closest('.newtone-model')) return
+      const generation=++trace.generation
+      trace.frames=[trace.pose]
+      let ticks=0
+      function sample() {
+        if(!trace.enabled || generation!==trace.generation || ++ticks>240) return
+        if(trace.pose && trace.pose!==trace.frames.at(-1)) trace.frames.push(trace.pose)
+        requestAnimationFrame(sample)
+      }
+      requestAnimationFrame(sample)
+    },{capture:true})
+  })
   await fixture(page)
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.goto('/')
@@ -437,10 +472,14 @@ test('NewTone rocks, coasts and returns after inactivity, respecting reduced mot
   const box=(await canvas.boundingBox())!
   await page.mouse.move(box.x+box.width*.3,box.y+box.height*.5)
   await page.mouse.down()
+  const traceFrames=()=>page.evaluate(()=>(window as unknown as {__newtoneDragTrace:{frames:string[]}}).__newtoneDragTrace.frames)
+  await page.evaluate(()=>(window as unknown as {__newtoneDragTrace:{enabled:boolean}}).__newtoneDragTrace.enabled=true)
   await page.mouse.move(box.x+box.width*.45,box.y+box.height*.5,{steps:4})
-  const duringDrag=await pixels()
-  // The weighted model follows the pointer, rather than snapping to it.
-  await expect.poll(pixels).not.toBe(duringDrag)
+  // Before the last input, then at least two distinct rendered poses after
+  // that same event: a single deferred snap is not a weighted response.
+  await expect.poll(async()=>new Set(await traceFrames()).size).toBeGreaterThanOrEqual(3)
+  expect((await traceFrames())[0]).not.toBe('')
+  await page.evaluate(()=>(window as unknown as {__newtoneDragTrace:{enabled:boolean}}).__newtoneDragTrace.enabled=false)
   await page.waitForTimeout(600)
   const held=await pixels()
   await page.waitForTimeout(3200)
